@@ -4,20 +4,34 @@ Target [LENTERA Frontend, Project #4](https://github.com/orgs/rocolabscoorperati
 
 Acuan modul adalah LENTERA FRONTEND IMPLEMENTATION. Acuan final butir, skala 1–4, dan deskripsi pilihan adalah Instrumen Rekomendasi Penentuan Keputusan Versi Responden (WEB DEVELOPER). Kedua dokumen tersedia di folder `references`.
 
+Tim frontend mengintegrasikan instrumen yang disediakan pemiliknya ke web. Kriteria penerimaan instrumen menguji tampilan dan alur jawaban berdasarkan sumber tersebut.
+
+Bagian **Panduan implementasi** memberi titik awal, acuan, batas, dan skenario uji untuk setiap task. Gunakan `AGENTS.md` untuk aturan kerja, pemeriksaan, dan laporan per issue.
+
 Jalankan `python3 scripts/import-lentera-project.py` untuk memeriksa backlog secara lokal. Tambahkan `--apply` untuk mengimpor ke Project dengan GitHub CLI yang sudah login dan memiliki akses tulis Project. Skrip membuat draft di Project privat, memeriksa duplikat, mengatur Modul dan Todo, lalu memverifikasi assignment.
 
-## [FON-01] Selaraskan kontrak frontend dengan Go API
+## [FON-01] Integrasikan frontend dengan API lentera-backend
 
 - Modul **Fondasi**
 - Penanggung jawab **@akangromeo**
 - Dependensi —
 
-Cocokkan `src/services`, `src/types`, Axios, dan mock dengan kontrak final Go + Fiber. Buat pemetaan endpoint/DTO dan catat keputusan bersama backend.
+Sambungkan `src/services`, `src/types`, dan Axios ke API Go + Fiber di `rocolabscoorperation/lentera-backend`. Gunakan router dan OpenAPI backend sebagai acuan pemetaan endpoint dan DTO. Koordinasikan perubahan melalui [L01 fondasi API](https://github.com/rocolabscoorperation/lentera-backend/issues/1) dan [L15 QA integrasi](https://github.com/rocolabscoorperation/lentera-backend/issues/17).
 
 ### Kriteria penerimaan
 
 - [ ] Verifikasi autentikasi, profil, anak, asesmen, hasil, sekolah, dan PDF terhadap contoh respons nyata. Catat ID string/angka, nullability, format tanggal, dan bentuk error.
-- [ ] Gunakan `VITE_API_BASE_URL` dan normalisasi error di service terpusat. DSS, otorisasi data, dan PostgreSQL berada di backend.
+- [ ] Selaraskan pembacaan respons JSON berbungkus `data`, token `accessToken`, serta pemuatan pertanyaan sesuai rute dan payload backend. Pertahankan penanganan respons kosong dan PDF sesuai kontrak masing-masing.
+- [ ] Atur `VITE_API_BASE_URL` dan normalisasi error di service terpusat. Verifikasi dari web dengan mock dimatikan dan backend berjalan. DSS, otorisasi data, dan PostgreSQL berada di backend.
+
+### Panduan implementasi
+
+Ikuti [AGENTS.md](https://github.com/rocolabscoorperation/lentera-frontend/blob/main/AGENTS.md) dan tautkan laporan perubahan serta hasil uji di respons akhir.
+
+- **Mulai dari** `src/services/api.ts`, service domain di `src/services/`, tipe di `src/types/`, dan `src/mocks/index.ts`.
+- **Acuan** [router Fiber](https://github.com/rocolabscoorperation/lentera-backend/blob/main/internal/delivery/http/router.go) dan `/openapi.json` dari backend yang berjalan. Catat commit backend yang diperiksa, rute, contoh respons tersanitasi, tipe ID, dan kode error untuk diteruskan ke task modul.
+- **Batas** Tangani transport bersama dan pemetaan kontrak. Serahkan perilaku form, router, dan layar domain kepada task modul. Selaraskan mock transport dan kontrak bersama dengan pemakaiannya.
+- **Uji** Dengan mock dimatikan, periksa login (`data.accessToken`), satu GET terautentikasi, error JSON, respons 204, dan respons PDF. Tegaskan bahwa JSON dibuka sesuai envelope, 204 tidak dipaksa dibaca sebagai JSON, dan PDF tetap berupa blob. Catat rute yang belum tersedia.
 
 ## [AKU-01] Integrasikan daftar, masuk, dan sesi pengguna
 
@@ -32,6 +46,15 @@ Selesaikan integrasi `services/auth.ts`, store autentikasi, form, dan guard rout
 - [ ] Pendaftaran dan masuk mengikuti kontrak akun berbasis nomor telepon. Pulihkan sesi dari endpoint pengguna dan kosongkan sesi saat logout atau 401.
 - [ ] Route privat mengarahkan pengguna ke login dan kembali ke tujuan yang valid setelah berhasil masuk. Form menangani validasi, status menunggu, dan error API.
 
+### Panduan implementasi
+
+Ikuti [AGENTS.md](https://github.com/rocolabscoorperation/lentera-frontend/blob/main/AGENTS.md) dan tautkan laporan perubahan serta hasil uji di respons akhir.
+
+- **Mulai dari** `src/services/auth.ts`, `src/stores/auth.ts`, `src/router/index.ts`, `src/views/auth/LoginView.vue`, dan `src/views/auth/RegisterView.vue`.
+- **Acuan** Pemetaan FON-01 dan [L02 akun dan sesi](https://github.com/rocolabscoorperation/lentera-backend/issues/3) untuk register, login, `/auth/me`, dan logout. Periksa bentuk profil, token, serta perilaku sesi aktual.
+- **Batas** Tangani form, penyimpanan sesi, dan navigasi pengguna. Gunakan klien bersama dari FON-01. Tujuan setelah login harus rute internal yang valid.
+- **Uji** Daftarkan akun uji, masuk, muat ulang rute privat, lalu logout. Sesi yang valid pulih, permintaan tanpa izin mengarahkan ke login, dan token ditolak mengosongkan sesi. Coba kredensial salah dan pastikan form tetap bisa dipakai.
+
 ## [PRO-01] Selesaikan profil orang tua
 
 - Modul **Profil**
@@ -44,6 +67,15 @@ Selaraskan tampilan dan perubahan profil di `ParentProfileView`, form, dan servi
 
 - [ ] Form memuat dan menyimpan nama, tanggal lahir, jenis kelamin, alamat, dan koordinat sesuai DTO. Usia diturunkan dari tanggal lahir dan nomor telepon berasal dari akun.
 - [ ] Geolokasi bersifat opsional sesuai kontrak. Alamat dapat diisi manual dan penolakan izin ditangani. Field yang disimpan mengikuti DTO yang disepakati.
+
+### Panduan implementasi
+
+Ikuti [AGENTS.md](https://github.com/rocolabscoorperation/lentera-frontend/blob/main/AGENTS.md) dan tautkan laporan perubahan serta hasil uji di respons akhir.
+
+- **Mulai dari** `src/views/profile/ParentProfileView.vue`, `src/components/profile/ParentProfileForm.vue`, `src/stores/parent.ts`, `src/services/parent.ts`, dan `src/types/parent.ts`.
+- **Acuan** GET dan PUT `/parents/me` dari FON-01 dan [L03 profil orang tua](https://github.com/rocolabscoorperation/lentera-backend/issues/6). Cek nilai opsional, format tanggal, dan field koordinat yang diterima.
+- **Batas** Tangani profil orang tua. Baca nomor telepon dari sesi dan turunkan usia dari tanggal lahir di UI. Simpan field yang didukung DTO.
+- **Uji** Buka profil kosong dan profil terisi. Tolak izin lokasi, isi alamat manual, simpan, lalu muat ulang. Alamat tersimpan, usia tampil dari tanggal lahir, dan kegagalan simpan menyisakan input untuk dicoba lagi.
 
 ## [PRO-02] Kelola profil banyak anak dan pemilihan anak
 
@@ -58,6 +90,15 @@ Selesaikan daftar anak, tambah, edit, dan pilih anak untuk asesmen melalui store
 - [ ] Akun dapat mengelola lebih dari satu anak dan memilih anak yang tepat. Tampilkan usia dari tanggal lahir. Payload anak mengikuti field profil yang tersedia dalam API.
 - [ ] Tangani daftar kosong, kegagalan simpan, dan penolakan akses terhadap child ID di luar akun.
 
+### Panduan implementasi
+
+Ikuti [AGENTS.md](https://github.com/rocolabscoorperation/lentera-frontend/blob/main/AGENTS.md) dan tautkan laporan perubahan serta hasil uji di respons akhir.
+
+- **Mulai dari** `src/views/profile/ChildrenView.vue`, `src/components/profile/ChildForm.vue`, `src/stores/children.ts`, dan `src/services/children.ts`. Telusuri perpindahan dari `src/views/assessment/AssessmentView.vue`.
+- **Acuan** `/children` dan `/children/:id` dari FON-01 serta [L04 profil anak dan kepemilikan](https://github.com/rocolabscoorperation/lentera-backend/issues/10).
+- **Batas** Tangani daftar, tambah, edit, dan pengiriman ID anak terpilih ke alur asesmen. Pembuatan attempt berada di ASE-01 dan kepemilikan anak ditegakkan oleh backend.
+- **Uji** Mulai dari daftar kosong, tambah dua anak, edit satu, lalu pilih anak lainnya. ID yang diteruskan harus milik anak yang dipilih. Gunakan dua akun uji untuk memastikan ID anak akun lain menghasilkan state akses gagal tanpa menampilkan datanya.
+
 ## [ASE-01] Selesaikan pemilihan anak, template, dan awal asesmen
 
 - Modul **Asesmen**
@@ -70,6 +111,15 @@ Sambungkan daftar template aktif, pengantar, dan pembuatan attempt di `Assessmen
 
 - [ ] Pengantar menampilkan petunjuk dari versi instrumen yang dipilih, lalu memulai attempt untuk anak dan template yang benar.
 - [ ] Pertanyaan mengikuti urutan API. Tangani template atau daftar pertanyaan kosong, request gagal, serta akses langsung ke tautan pengantar.
+
+### Panduan implementasi
+
+Ikuti [AGENTS.md](https://github.com/rocolabscoorperation/lentera-frontend/blob/main/AGENTS.md) dan tautkan laporan perubahan serta hasil uji di respons akhir.
+
+- **Mulai dari** `src/views/assessment/AssessmentView.vue`, `src/views/assessment/AssessmentIntroView.vue`, `src/stores/assessment.ts`, dan `src/services/assessments.ts`.
+- **Acuan** FON-01 dan INS-01 untuk sumber pertanyaan. Cocokkan GET `/assessments` dan POST `/assessments/:id/start` dengan [L06 template](https://github.com/rocolabscoorperation/lentera-backend/issues/4) serta [L09 attempt](https://github.com/rocolabscoorperation/lentera-backend/issues/11).
+- **Batas** Kerjakan pemilihan hingga attempt berhasil dimulai. Pakai ID anak dari PRO-02 dan template dari INS-01. Navigasi setelah mulai, review, serta submit berada di ASE-02 dan ASE-03.
+- **Uji** Pilih anak kedua dan template aktif, lalu cek request mulai membawa kedua ID yang dipilih. Coba deep link valid, ID tidak valid, template kosong, dan request gagal. Halaman memberi tindakan yang jelas dan hanya membuka pengisian setelah attempt berhasil.
 
 ## [ASE-02] Validasi navigasi, review, submit, dan cooldown
 
@@ -85,6 +135,15 @@ Selesaikan alur di store dan view asesmen dari pengisian hingga hasil backend.
 - [ ] Kirim jawaban lalu finalisasi attempt sesuai kontrak. Cegah klik ganda, uji kegagalan parsial dan retry sesuai semantik backend, lalu arahkan ke `resultId` yang valid.
 - [ ] Tampilkan waktu cooldown dari backend dengan format lokal dan uji percobaan ulang. Selaraskan pemulihan attempt dengan kemampuan API.
 
+### Panduan implementasi
+
+Ikuti [AGENTS.md](https://github.com/rocolabscoorperation/lentera-frontend/blob/main/AGENTS.md) dan tautkan laporan perubahan serta hasil uji di respons akhir.
+
+- **Mulai dari** `src/stores/assessment.ts`, `src/views/assessment/AssessmentIntroView.vue`, `src/components/assessment/AssessmentNavigation.vue`, dan `src/services/assessments.ts`.
+- **Acuan** [L08 cooldown](https://github.com/rocolabscoorperation/lentera-backend/issues/8), [L09 simpan jawaban](https://github.com/rocolabscoorperation/lentera-backend/issues/11), dan [L10 finalisasi](https://github.com/rocolabscoorperation/lentera-backend/issues/13). Konfirmasi bentuk error, waktu coba ulang, status attempt, dan respons hasil pada backend yang dipakai.
+- **Batas** Kelola progres, perpindahan, submit, dan pemulihan sesuai kontrak. Pakai komponen pilihan/review dari ASE-03. Jika integrasi menemukan aturan retry atau cooldown yang belum didefinisikan, catat kondisi dan bukti untuk issue backend terkait.
+- **Uji** Jawab, kembali, edit dari review, lalu klik submit dua kali. Coba kegagalan simpan jawaban dan kegagalan finalisasi setelah jawaban tersimpan. Pilihan tetap tersedia, UI mencegah submit serentak, dan hasil hanya dibuka dengan ID yang valid. Uji cooldown dengan waktu dari backend.
+
 ## [ASE-03] Tampilkan deskripsi opsi di pengisian dan review
 
 - Modul **Asesmen**
@@ -99,31 +158,59 @@ Ganti skala statis pada `AnswerScale`, lalu hubungkan opsi dari DTO pertanyaan k
 - [ ] Review menampilkan skor dan deskripsi pilihan yang sama. Setelah diedit, pilihan dan ringkasan diperbarui. Opsi khusus Regulasi Emosi memakai deskripsi durasi dari tabel instrumen.
 - [ ] Validasi pilihan terhadap opsi butir dan versi template. Tangani opsi API yang hilang atau cacat dengan pesan yang dapat ditindaklanjuti.
 
-## [INS-01] Tetapkan versi instrumen dan kontrak opsi skala 1–4
+### Panduan implementasi
+
+Ikuti [AGENTS.md](https://github.com/rocolabscoorperation/lentera-frontend/blob/main/AGENTS.md) dan tautkan laporan perubahan serta hasil uji di respons akhir.
+
+- **Mulai dari** `src/components/assessment/AnswerScale.vue`, `AssessmentQuestion.vue` dan `AssessmentReview.vue` di folder yang sama, serta `src/types/assessment.ts`.
+- **Acuan** DTO dan fixture versi responden dari INS-01. Gunakan daftar opsi untuk butir aktif, termasuk teks durasi pada Regulasi Emosi.
+- **Batas** Kerjakan satu komponen pilihan dan satu pola review yang dipakai semua kategori. Serahkan urutan halaman dan submit attempt kepada ASE-02.
+- **Uji** Pilih opsi melalui klik label dan keyboard pada satu butir biasa dan butir durasi. Di review, skor serta deskripsi harus sama dengan pilihan. Ubah jawaban, lalu uji data opsi kosong atau rusak; UI memberi pesan dan tidak menyimpan nilai di luar opsi butir.
+
+## [INS-01] Integrasikan template instrumen versi responden dan opsi skala 1–4
 
 - Modul **Instrumen**
 - Penanggung jawab **@akangromeo**
 - Dependensi FON-01
 
-Gunakan dokumen Instrumen Versi Responden sebagai acuan final butir, pilihan, dan skala. Sepakati kontrak `questionId`, kategori, urutan, versi template, dan opsi per butir yang memuat skor dan deskripsi.
+Hubungkan frontend ke template instrumen versi responden yang disediakan `lentera-backend`. Selaraskan kontrak `questionId`, kategori, urutan, versi template, serta skor dan deskripsi tiap opsi dengan [L05 kontrak instrumen](https://github.com/rocolabscoorperation/lentera-backend/issues/2), [L06 template asesmen](https://github.com/rocolabscoorperation/lentera-backend/issues/4), dan [L07 katalog butir](https://github.com/rocolabscoorperation/lentera-backend/issues/7).
 
 ### Kriteria penerimaan
 
-- [ ] Versi responden menyediakan 48 butir, tiap butir memiliki satu pilihan wajib dari empat opsi. Identitas responden dan profil cara komunikasi dipetakan ke data pendukung sesuai kontrak. Profil cara komunikasi berada di luar skor.
-- [ ] Versikan template dan selaraskan mock, DTO, validasi, dan payload untuk skala 1–4. Konfirmasi penanganan percobaan lama dan pertahankan interpretasinya sesuai versi asal.
-- [ ] Catat selisih skala 1–5 di dokumen implementasi. Untuk rujukan Regulasi Emosi di petunjuk, minta penanggung jawab instrumen mengonfirmasi selisih nomor 11 dan baris 7, dengan teks dan urutan tabel tetap digunakan.
+- [ ] Web memuat 48 butir untuk versi responden dan menerima satu jawaban wajib dari empat opsi per butir. Identitas responden dan profil cara komunikasi dipetakan ke data pendukung sesuai kontrak. Profil cara komunikasi berada di luar skor.
+- [ ] Frontend menggunakan versi template dari API serta menyelaraskan mock, DTO, validasi, dan payload dengan skala 1–4. Untuk percobaan lama, ikuti versi dan interpretasi yang diberikan backend.
+- [ ] Catat selisih skala 1–5 di dokumen implementasi dan rujukan nomor Regulasi Emosi di petunjuk sebagai catatan sumber. Gunakan skala, teks, dan urutan dari tabel instrumen yang telah disediakan.
 
-## [INS-02] Verifikasi butir Komunikasi dan Interaksi Sosial
+### Panduan implementasi
+
+Ikuti [AGENTS.md](https://github.com/rocolabscoorperation/lentera-frontend/blob/main/AGENTS.md) dan tautkan laporan perubahan serta hasil uji di respons akhir.
+
+- **Mulai dari** `src/types/assessment.ts`, `src/services/assessments.ts`, dan `src/mocks/index.ts`. Jika fixture berubah, sesuaikan ekspektasi terkait di `scripts/check-mock-flow.mjs`.
+- **Acuan** Hasil pemetaan FON-01, kontrak L05–L07, serta dokumen Instrumen Versi Responden di `references/`. Catat sumber kategori, versi, urutan, dan deskripsi per opsi pada payload backend yang diuji.
+- **Batas** Sediakan pemetaan data template bersama untuk ASE-01, ASE-03, dan kategori instrumen. Isi dan urutan mengikuti sumber yang disediakan. Jika API dan tabel berbeda, dokumentasikan selisih untuk pemilik instrumen.
+- **Uji** Dengan fixture dan API yang tersedia, cek 48 butir, 192 deskripsi, empat opsi per butir, urutan stabil, dan profil komunikasi di luar skor. Bila backend menyediakan attempt lama, cek bahwa UI mengikuti versi asalnya.
+
+## [INS-02] Tampilkan Komunikasi dan Interaksi Sosial di asesmen web
 
 - Modul **Instrumen**
 - Penanggung jawab **@Boy-Brahmanda03**
-- Dependensi INS-01
+- Dependensi INS-01, ASE-03
 
-Petakan 11 butir dan 44 deskripsi di bawah ke data template versi responden. Sertakan profil cara komunikasi sebagai informasi pendukung di luar skor.
+Sambungkan kategori Komunikasi dan Interaksi Sosial dari template ke alur asesmen web melalui komponen pilihan bersama. Gunakan 11 butir dan 44 deskripsi yang disediakan.
 
 ### Kriteria penerimaan
 
-- [ ] Teks dan pemetaan skor cocok dengan tabel C.1. Pilihan profil meliputi Lisan, Gestur, Gambar/kartu, Tulisan, AAC, dan Kombinasi dengan isian rincian sesuai sumber.
+- [ ] Asesmen menampilkan 11 butir dengan empat opsi sesuai tabel C.1. Review menampilkan deskripsi opsi yang dipilih.
+- [ ] Tampilkan profil cara komunikasi sebagai data pendukung di luar skor, dengan pilihan Lisan, Gestur, Gambar/kartu, Tulisan, AAC, dan Kombinasi serta isian rincian sesuai sumber.
+
+### Panduan implementasi
+
+Ikuti [AGENTS.md](https://github.com/rocolabscoorperation/lentera-frontend/blob/main/AGENTS.md) dan tautkan laporan perubahan serta hasil uji di respons akhir.
+
+- **Mulai dari** `src/types/assessment.ts` dan `src/components/assessment/AssessmentQuestion.vue`. Telusuri lokasi data pendukung melalui alur profil atau asesmen sesuai pemetaan INS-01.
+- **Acuan** Tabel C.1 di bawah, data template INS-01, dan komponen bersama ASE-03. Gunakan tempat penyimpanan profil komunikasi yang didukung kontrak.
+- **Batas** Sambungkan kategori dan data pendukung melalui komponen bersama. Profil komunikasi tetap di luar payload jawaban berskor. Catat gap bila kontrak belum menyediakan tempat untuk menyimpan data pendukung.
+- **Uji** Cek 11 butir dan 44 deskripsi pada kategori, pilih satu opsi dan verifikasi review, lalu uji metode komunikasi dan isian rincian. Mengubah profil komunikasi tidak mengubah jawaban berskor.
 
 ### Pertanyaan dan deskripsi opsi dari instrumen
 
@@ -226,17 +313,27 @@ Bagaimana kemampuan anak dalam mengikuti aturan dalam kegiatan bersama?
 - **3** Anak mengikuti aturan setelah diberi bantuan ringan, misalnya diingatkan "tunggu giliran ya", diberi isyarat atau contoh, ditunjukkan kartu gambar/jadwal giliran, atau dipakaikan penanda waktu
 - **4** Anak mengikuti aturan atas kesadaran sendiri, misalnya menunggu giliran, bergantian memakai mainan, tetap di tempat yang ditentukan, atau mengikuti langkah permainan sederhana, tanpa diingatkan atau dibantu
 
-## [INS-03] Verifikasi butir Regulasi Emosi
+## [INS-03] Tampilkan Regulasi Emosi di asesmen web
 
 - Modul **Instrumen**
 - Penanggung jawab **@akangromeo**
-- Dependensi INS-01
+- Dependensi INS-01, ASE-03
 
-Petakan 7 butir dan 28 deskripsi di bawah ke data template versi responden.
+Sambungkan kategori Regulasi Emosi dari template ke alur asesmen web melalui komponen pilihan bersama. Gunakan 7 butir dan 28 deskripsi yang disediakan.
 
 ### Kriteria penerimaan
 
-- [ ] Pertanyaan kembali tenang setelah tantrum ada pada butir 7 di tabel C.2. Pertahankan empat deskripsi durasi persis dari sumber dan cocokkan ID dengan backend. Petunjuk menyebut nomor 11, sehingga rujuk baris tabel sampai nomor dikonfirmasi.
+- [ ] Asesmen menampilkan 7 butir dengan empat opsi sesuai tabel C.2. Review menampilkan deskripsi opsi yang dipilih.
+- [ ] Pada pertanyaan kembali tenang setelah tantrum, tampilkan empat deskripsi durasi yang disediakan pada baris 7 tabel dan gunakan ID pertanyaan dari template API untuk menyimpan pilihan.
+
+### Panduan implementasi
+
+Ikuti [AGENTS.md](https://github.com/rocolabscoorperation/lentera-frontend/blob/main/AGENTS.md) dan tautkan laporan perubahan serta hasil uji di respons akhir.
+
+- **Mulai dari** `src/components/assessment/AssessmentQuestion.vue` dan `AssessmentReview.vue` di folder yang sama, serta pemetaan template di `src/services/assessments.ts`.
+- **Acuan** Tabel C.2 di bawah dan opsi dari INS-01. Identifikasi butir durasi dari data pertanyaan dan ID template.
+- **Batas** Pakai komponen bersama ASE-03. Empat durasi berasal dari opsi butir yang disediakan, dengan nilai dan ID mengikuti template.
+- **Uji** Cek 7 butir dan 28 deskripsi. Pilih satu opsi durasi, buka review, lalu ubah pilihannya. Review dan payload harus mengikuti deskripsi, nilai, dan ID pilihan terbaru.
 
 ### Pertanyaan dan deskripsi opsi dari instrumen
 
@@ -303,17 +400,26 @@ Setelah tantrum, berapa lama biasanya anak membutuhkan waktu hingga kembali tena
 - **3** Anak membutuhkan waktu sekitar 5 sampai 15 menit untuk kembali tenang
 - **4** Anak dapat kembali tenang dalam waktu kurang dari 5 menit
 
-## [INS-04] Verifikasi butir Kemandirian (ADL)
+## [INS-04] Tampilkan Kemandirian (ADL) di asesmen web
 
 - Modul **Instrumen**
 - Penanggung jawab **@krisnajuniartha**
-- Dependensi INS-01
+- Dependensi INS-01, ASE-03
 
-Petakan 8 butir dan 32 deskripsi di bawah ke data template versi responden.
+Sambungkan kategori Kemandirian (ADL) dari template ke alur asesmen web melalui komponen pilihan bersama. Gunakan 8 butir dan 32 deskripsi yang disediakan.
 
 ### Kriteria penerimaan
 
-- [ ] Teks dan pemetaan skor cocok dengan tabel C.3 dan urutan API mengikuti versi instrumen.
+- [ ] Asesmen menampilkan 8 butir dengan empat opsi sesuai tabel C.3 dan urutan template aktif. Review menampilkan deskripsi opsi yang dipilih.
+
+### Panduan implementasi
+
+Ikuti [AGENTS.md](https://github.com/rocolabscoorperation/lentera-frontend/blob/main/AGENTS.md) dan tautkan laporan perubahan serta hasil uji di respons akhir.
+
+- **Mulai dari** `src/services/assessments.ts`, lalu ikuti data ke `src/components/assessment/AssessmentQuestion.vue` dan review.
+- **Acuan** Tabel C.3 di bawah, pemetaan INS-01, dan komponen bersama ASE-03.
+- **Batas** Kerjakan pemetaan dan tampilan kategori ADL dalam alur yang sama dengan kategori lain. Gunakan ID, urutan, dan deskripsi dari template.
+- **Uji** Cek 8 butir dan 32 deskripsi sesuai urutan template. Jawab butir pertama dan terakhir, masing-masing dengan opsi berbeda. Review harus menunjukkan pilihan yang tepat untuk kedua butir.
 
 ### Pertanyaan dan deskripsi opsi dari instrumen
 
@@ -389,17 +495,26 @@ Bagaimana kemampuan anak dalam mendekati orang dewasa yang dipercaya (misal guru
 - **3** Anak mendekati orang dewasa setelah diberi bantuan ringan, misalnya dipanggil ("sini, sama Ibu"), orang dewasa membuka tangan menawarkan pelukan, atau orang dewasa mendekat sebagian lalu anak menghampiri
 - **4** Anak langsung mendekati orang dewasa yang dipercaya atas inisiatif sendiri saat berada dalam bahaya, misalnya berlari menghampiri, memeluk, minta digendong, berlindung di belakangnya, atau memegang tangannya
 
-## [INS-05] Verifikasi butir Kesiapan Akademik
+## [INS-05] Tampilkan Kesiapan Akademik di asesmen web
 
 - Modul **Instrumen**
 - Penanggung jawab **@krisnajuniartha**
-- Dependensi INS-01
+- Dependensi INS-01, ASE-03
 
-Petakan 9 butir dan 36 deskripsi di bawah ke data template versi responden.
+Sambungkan kategori Kesiapan Akademik dari template ke alur asesmen web melalui komponen pilihan bersama. Gunakan 9 butir dan 36 deskripsi yang disediakan.
 
 ### Kriteria penerimaan
 
-- [ ] Teks dan pemetaan skor cocok dengan tabel C.4 dan urutan API mengikuti versi instrumen.
+- [ ] Asesmen menampilkan 9 butir dengan empat opsi sesuai tabel C.4 dan urutan template aktif. Review menampilkan deskripsi opsi yang dipilih.
+
+### Panduan implementasi
+
+Ikuti [AGENTS.md](https://github.com/rocolabscoorperation/lentera-frontend/blob/main/AGENTS.md) dan tautkan laporan perubahan serta hasil uji di respons akhir.
+
+- **Mulai dari** `src/services/assessments.ts`, lalu ikuti data ke `src/components/assessment/AssessmentQuestion.vue` dan review.
+- **Acuan** Tabel C.4 di bawah, pemetaan INS-01, dan komponen bersama ASE-03.
+- **Batas** Kerjakan tampilan kategori Kesiapan Akademik memakai alur dan komponen yang sama. Urutan dan ID mengikuti template aktif.
+- **Uji** Cek 9 butir dan 36 deskripsi. Pilih jawaban, pindah ke butir berikutnya, lalu kembali. Pilihan bertahan dan review mengambil deskripsi dari opsi butir yang benar.
 
 ### Pertanyaan dan deskripsi opsi dari instrumen
 
@@ -484,17 +599,26 @@ Bagaimana kemampuan anak dalam menyelesaikan seluruh bagian tugas yang diberikan
 - **3** Anak menyelesaikan tugas dengan bantuan ringan, misalnya diingatkan "sedikit lagi", ditunjukkan bagian yang belum selesai, tugas dipecah menjadi bagian kecil, diberi pujian atau hadiah kecil, atau ditunjukkan kartu "kerja dulu, lalu main"
 - **4** Anak menyelesaikan seluruh bagian tugas sampai tuntas tanpa diingatkan, dituntun, atau diberi bantuan lain
 
-## [INS-06] Verifikasi butir Persepsi Sensorik dan Kemampuan Motorik
+## [INS-06] Tampilkan Persepsi Sensorik dan Kemampuan Motorik di asesmen web
 
 - Modul **Instrumen**
 - Penanggung jawab **@akangromeo**
-- Dependensi INS-01
+- Dependensi INS-01, ASE-03
 
-Petakan 13 butir dan 52 deskripsi di bawah ke data template versi responden.
+Sambungkan kategori Persepsi Sensorik dan Kemampuan Motorik dari template ke alur asesmen web melalui komponen pilihan bersama. Gunakan 13 butir dan 52 deskripsi yang disediakan.
 
 ### Kriteria penerimaan
 
-- [ ] Teks dan pemetaan skor cocok dengan tabel C.5 dan urutan API mengikuti versi instrumen.
+- [ ] Asesmen menampilkan 13 butir dengan empat opsi sesuai tabel C.5 dan urutan template aktif. Review menampilkan deskripsi opsi yang dipilih.
+
+### Panduan implementasi
+
+Ikuti [AGENTS.md](https://github.com/rocolabscoorperation/lentera-frontend/blob/main/AGENTS.md) dan tautkan laporan perubahan serta hasil uji di respons akhir.
+
+- **Mulai dari** `src/services/assessments.ts`, lalu ikuti data ke `src/components/assessment/AssessmentQuestion.vue` dan review.
+- **Acuan** Tabel C.5 di bawah, pemetaan INS-01, dan komponen bersama ASE-03.
+- **Batas** Kerjakan tampilan kategori Persepsi Sensorik dan Kemampuan Motorik melalui komponen bersama. Gunakan teks lengkap dan ikuti urutan template.
+- **Uji** Cek 13 butir dan 52 deskripsi. Pilih opsi dengan deskripsi panjang pada lebar layar ponsel. Seluruh teks tetap terbaca di pengisian dan review, dan label bisa dipilih.
 
 ### Pertanyaan dan deskripsi opsi dari instrumen
 
@@ -628,6 +752,15 @@ Selaraskan `ResultView`, `ResultDetailView`, dan `AssessmentHistoryView` dengan 
 - [ ] Daftar menampilkan tanggal, anak, klasifikasi/skor jika tersedia, jalur, dan tautan detail. Detail memakai interpretasi dan penjelasan dari backend serta menjelaskan fungsi pendukung keputusan.
 - [ ] Uji state kosong, gagal, memuat, hasil milik akun lain, dan nilai opsional yang absen.
 
+### Panduan implementasi
+
+Ikuti [AGENTS.md](https://github.com/rocolabscoorperation/lentera-frontend/blob/main/AGENTS.md) dan tautkan laporan perubahan serta hasil uji di respons akhir.
+
+- **Mulai dari** `src/services/results.ts`, `src/types/result.ts`, `src/views/result/ResultView.vue`, `src/views/result/ResultDetailView.vue`, dan `src/views/assessment/AssessmentHistoryView.vue`.
+- **Acuan** Pemetaan FON-01, [L11 riwayat dan detail hasil](https://github.com/rocolabscoorperation/lentera-backend/issues/15), dan [L12 DSS](https://github.com/rocolabscoorperation/lentera-backend/issues/5) untuk bentuk hasil yang diproduksi backend.
+- **Batas** Tampilkan hasil dan interpretasi dari API. Unduhan PDF berada di HAS-02 dan daftar sekolah berada di SEK-01. Tampilkan nilai opsional hanya bila tersedia.
+- **Uji** Buka riwayat kosong, lalu hasil milik sendiri melalui riwayat dan URL langsung. Gunakan contoh tanpa skor opsional dan ID hasil akun uji lain. UI menampilkan state yang sesuai tanpa bocoran data atau nilai yang diisi sendiri.
+
 ## [HAS-02] Integrasikan unduhan PDF hasil
 
 - Modul **Hasil**
@@ -640,6 +773,15 @@ Unduh dokumen dari endpoint PDF backend di detail hasil.
 
 - [ ] Uji unduhan PDF yang valid, nama file, status menunggu, kegagalan, dan akses terhadap hasil milik akun lain.
 - [ ] Cocokkan isi PDF dari backend dengan identitas, pertanyaan, jawaban, hasil, dan rekomendasi yang tersedia.
+
+### Panduan implementasi
+
+Ikuti [AGENTS.md](https://github.com/rocolabscoorperation/lentera-frontend/blob/main/AGENTS.md) dan tautkan laporan perubahan serta hasil uji di respons akhir.
+
+- **Mulai dari** `src/services/results.ts` dan tombol unduh di `src/views/result/ResultDetailView.vue`.
+- **Acuan** GET `/results/:id/pdf` dan header respons pada backend aktual, serta [L14 unduhan PDF](https://github.com/rocolabscoorperation/lentera-backend/issues/16).
+- **Batas** Frontend menangani permintaan, blob, nama file, status tombol, dan pesan gagal. Backend menghasilkan dokumen. Ketidaksesuaian isi contoh PDF dicatat ke L14.
+- **Uji** Dengan hasil akun uji, unduh PDF dan buka dokumennya. Pastikan nama mengikuti header yang tersedia atau menggunakan nama fallback yang konsisten. Uji respons gagal dan akses hasil akun lain; UI memberi pesan dan tidak menyimpan respons error sebagai PDF.
 
 ## [SEK-01] Integrasikan rekomendasi sekolah dari backend
 
@@ -654,6 +796,15 @@ Hubungkan kartu rekomendasi dan halaman sekolah ke endpoint berdasarkan `resultI
 - [ ] Tampilkan nama, tipe, alamat, kota, peringkat, dan alasan jika disediakan. Peringkat dan tipe sekolah mengikuti API.
 - [ ] Tampilan menangani daftar kosong, data opsional, dan error. Skor internal rekomendasi mengikuti keputusan produk untuk publikasi.
 
+### Panduan implementasi
+
+Ikuti [AGENTS.md](https://github.com/rocolabscoorperation/lentera-frontend/blob/main/AGENTS.md) dan tautkan laporan perubahan serta hasil uji di respons akhir.
+
+- **Mulai dari** `src/services/schools.ts`, `src/types/school.ts`, `src/views/schools/SchoolRecommendationView.vue`, dan `src/components/result/SchoolRecommendationCard.vue`.
+- **Acuan** GET `/recommendations/result/:id` dari FON-01 dan [L13 rekomendasi sekolah](https://github.com/rocolabscoorperation/lentera-backend/issues/9). Gunakan daftar, peringkat, dan urutan dari API.
+- **Batas** Tampilkan data yang ditetapkan untuk pengguna. Tampilkan skor internal hanya jika ada keputusan produk untuk memublikasikannya. Hasil asesmen utama berada di HAS-01.
+- **Uji** Gunakan satu hasil dengan rekomendasi, satu daftar kosong, dan satu respons gagal. Pastikan urutan sama dengan API, ketiadaan kolom opsional ditangani, dan perpindahan ke hasil lain memuat rekomendasi berdasarkan ID baru.
+
 ## [PUB-01] Selaraskan Beranda, Panduan, dan Kontak
 
 - Modul **Halaman Publik**
@@ -667,6 +818,15 @@ Perbarui `HomeView`, `GuideView`, dan `ContactView` sesuai dokumen implementasi 
 - [ ] Beranda menjelaskan tujuan dan alur serta memiliki CTA. Panduan menjelaskan cara memilih jawaban, proses kirim, hasil DSS, rekomendasi sekolah, dan batas penggunaan.
 - [ ] Kontak memakai informasi resmi jika tersedia atau pesan yang menyatakan informasi kontak belum tersedia. Uji tautan, navigasi, dan tampilan ponsel.
 
+### Panduan implementasi
+
+Ikuti [AGENTS.md](https://github.com/rocolabscoorperation/lentera-frontend/blob/main/AGENTS.md) dan tautkan laporan perubahan serta hasil uji di respons akhir.
+
+- **Mulai dari** `src/views/HomeView.vue`, `src/views/GuideView.vue`, `src/views/ContactView.vue`, dan `src/router/index.ts` untuk memeriksa tujuan tautan.
+- **Acuan** Dokumen Implementasi Frontend dan Instrumen Versi Responden di `references/`. Informasi kontak resmi menggunakan sumber yang diberikan pemilik proyek.
+- **Batas** Kerjakan salinan dan navigasi halaman publik. Jelaskan skala 1–4 dan batas penggunaan sesuai sumber. Gunakan pesan ketersediaan jika informasi kontak belum disediakan.
+- **Uji** Buka setiap halaman sebagai pengunjung, ikuti CTA dan tautan navigasi, lalu cek pada lebar layar ponsel. Tujuan tautan valid, langkah pengisian terbaca, dan informasi kontak sesuai sumber atau state yang tersedia.
+
 ## [RIL-01] Verifikasi aksesibilitas dan alur sebelum rilis
 
 - Modul **Rilis**
@@ -679,3 +839,12 @@ Jalankan verifikasi rilis bersama Boy untuk alur akun hingga pengisian dan Krisn
 
 - [ ] `npm run build` dan `npm run check:mock` lulus. Uji di staging dengan mock dimatikan, akun baru/lama, 48 butir dan 192 deskripsi, submit ulang/cooldown, hasil, PDF, serta rekomendasi.
 - [ ] Periksa keyboard, label radio dan form, fokus, pesan validasi, pembaca layar, ponsel, dan state memuat/gagal/kosong. Uji tautan langsung ke route SPA dan tangani temuan sebelum rilis.
+
+### Panduan implementasi
+
+Ikuti [AGENTS.md](https://github.com/rocolabscoorperation/lentera-frontend/blob/main/AGENTS.md) dan tautkan laporan perubahan serta hasil uji di respons akhir.
+
+- **Mulai dari** `Readme.md`, `scripts/check-mock-flow.mjs`, `src/router/index.ts`, `vercel.json`, dan laporan task pendahulu di `docs/issue-reports/`.
+- **Acuan** [L15 QA integrasi](https://github.com/rocolabscoorperation/lentera-backend/issues/17) dan [L18 checkpoint rilis](https://github.com/rocolabscoorperation/lentera-backend/issues/18). Catat versi frontend/backend, lingkungan yang diuji, dan data akun uji yang digunakan tanpa kredensial.
+- **Batas** Jalankan pemeriksaan lintas modul dan kaitkan temuan ke task pemilik. Catat pemeriksaan staging yang tertunda bila URL, backend, atau akun uji belum tersedia. Gunakan hasil pengujian aktual sebagai bukti.
+- **Uji** Jalankan build dan mock, lalu gunakan backend nyata dengan mock dimatikan untuk akun baru dan lama, profil, 48 butir/192 deskripsi, submit/cooldown, hasil, PDF, dan sekolah. Jalankan keyboard dan pembaca layar untuk alur pilihan, serta buka langsung URL hasil. Rekam bukti lulus/gagal per skenario.
