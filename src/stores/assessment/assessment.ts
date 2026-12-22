@@ -3,7 +3,7 @@ import { ref, computed } from 'vue'
 import type { AssessmentQuestion, AssessmentAttempt, AssessmentAttemptDetail, AssessmentAnswerInput } from '@/types/assessment/assessment'
 import type { Child } from '@/types/profile/child'
 import { isEntityId, type EntityId } from '@/types/common'
-import { submitAnswers, submitAttempt } from '@/services/assessment/assessments'
+import { getAttempt, isValidAnswer, submitAnswers, submitAttempt } from '@/services/assessment/assessments'
 import { getResults } from '@/services/result/results'
 import type { ApiError } from '@/types/api'
 
@@ -18,29 +18,35 @@ export const useAssessmentStore = defineStore('assessment', () => {
 
   const currentQuestion = computed(() => questions.value[currentIndex.value] ?? null)
   const totalQuestions = computed(() => questions.value.length)
-  const answeredCount = computed(() => answers.value.size)
+  const isAnswered = (question: AssessmentQuestion) =>
+    isValidAnswer(question, answers.value.get(String(question.id))?.answer)
+  const answeredCount = computed(() => questions.value.filter(isAnswered).length)
   const allAnswered = computed(() => totalQuestions.value > 0 && answeredCount.value === totalQuestions.value)
 
   function setSelectedChild(child: Child): void {
     selectedChild.value = child
   }
 
-  function loadAttempt(detail: AssessmentAttemptDetail): void {
+  function validateQuestions(detail: AssessmentAttemptDetail): void {
     if (!Array.isArray(detail.questions) || detail.questions.length === 0) {
       throw new Error('Belum ada pertanyaan untuk asesmen ini.')
     }
     if (detail.questions.some((question) =>
-      !question || !isEntityId(question.id) || typeof question.questionText !== 'string' || !question.questionText.trim() ||
-      !Array.isArray(question.options) || question.options.length !== 4 ||
-      [1, 2, 3, 4].some((value) => !question.options?.some((option) =>
-        option?.value === value && typeof option.description === 'string' && option.description.trim())),
+      !question || !isEntityId(question.id) || typeof question.questionText !== 'string' || !question.questionText.trim(),
     )) {
-      throw new Error('Pertanyaan atau pilihan jawaban instrumen belum lengkap. Muat ulang atau hubungi pengelola.')
+      throw new Error('Pertanyaan asesmen belum lengkap. Muat ulang atau hubungi pengelola.')
+    }
+    if (detail.questions.some((question) => question.assessmentId != null &&
+        String(question.assessmentId) !== String(detail.attempt.assessmentId))) {
+      throw new Error('Pertanyaan tidak sesuai dengan template asesmen ini.')
     }
     if (new Set(detail.questions.map((question) => String(question.id))).size !== detail.questions.length) {
       throw new Error('Ada pertanyaan dengan ID yang sama. Hubungi pengelola asesmen.')
     }
+  }
 
+  function loadAttempt(detail: AssessmentAttemptDetail): void {
+    validateQuestions(detail)
     clearAttempt()
     attempt.value = detail.attempt
     questions.value = detail.questions
@@ -50,9 +56,29 @@ export const useAssessmentStore = defineStore('assessment', () => {
     navigateTo(unanswered === -1 ? questions.value.length - 1 : unanswered)
   }
 
+  async function reloadQuestions(): Promise<void> {
+    const activeAttempt = attempt.value
+    if (!activeAttempt || isSubmitting.value) return
+    const detail = await getAttempt(activeAttempt.id)
+    if (attempt.value !== activeAttempt || isSubmitting.value) return
+    if (String(detail.attempt?.id) !== String(activeAttempt.id) ||
+        String(detail.attempt?.childId) !== String(activeAttempt.childId) ||
+        String(detail.attempt?.assessmentId) !== String(activeAttempt.assessmentId) ||
+        detail.attempt.status !== 'in_progress') {
+      throw new Error('Percobaan tidak sesuai dengan anak atau template yang dipilih.')
+    }
+    validateQuestions(detail)
+
+    const questionId = currentQuestion.value?.id
+    questions.value = detail.questions
+    const index = detail.questions.findIndex((question) => String(question.id) === String(questionId))
+    navigateTo(index === -1 ? Math.min(currentIndex.value, detail.questions.length - 1) : index)
+    if (!allAnswered.value) answersSaved = false
+  }
+
   function setAnswer(questionId: EntityId, answer: number): void {
     const question = questions.value.find((item) => String(item.id) === String(questionId))
-    if (isSubmitting.value || !question?.options?.some((option) => option.value === answer) ||
+    if (isSubmitting.value || !question || !isValidAnswer(question, answer) ||
         getAnswer(questionId) === answer) return
     answers.value.set(String(question.id), { questionId: question.id, answer })
     answersSaved = false
@@ -74,7 +100,8 @@ export const useAssessmentStore = defineStore('assessment', () => {
     isSubmitting.value = true
     try {
       if (!answersSaved) {
-        await submitAnswers(activeAttempt.id, { answers: Array.from(answers.value.values()) })
+        const orderedAnswers = questions.value.map((question) => answers.value.get(String(question.id))!)
+        await submitAnswers(activeAttempt.id, { answers: orderedAnswers })
         if (attempt.value !== activeAttempt) throw new Error('Asesmen sudah ditutup.')
         answersSaved = true
       }
@@ -126,6 +153,7 @@ export const useAssessmentStore = defineStore('assessment', () => {
     allAnswered,
     setSelectedChild,
     loadAttempt,
+    reloadQuestions,
     setAnswer,
     getAnswer,
     navigateTo,

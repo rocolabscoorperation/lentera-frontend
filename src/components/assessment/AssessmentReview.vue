@@ -16,9 +16,11 @@ const emit = defineEmits<{
   submit: []
 }>()
 
-const unansweredCount = computed(() =>
-  props.questions.filter((question) => !props.answers.has(String(question.id))).length,
-)
+const items = computed(() => props.questions.map((question) => {
+  const answer = props.answers.get(String(question.id))?.answer
+  return { question, selected: question.options.find((option) => option.value === answer) }
+}))
+const unansweredCount = computed(() => items.value.filter(({ selected }) => !selected).length)
 </script>
 
 <template>
@@ -33,16 +35,18 @@ const unansweredCount = computed(() =>
     </BaseAlert>
 
     <ol class="review-list" role="list">
-      <li v-for="(question, index) in props.questions" :key="question.id" class="review-item">
+      <li v-for="({ question, selected }, index) in items" :key="question.id" class="review-item">
         <span class="text-sm font-semibold text-primary" aria-hidden="true">{{ index + 1 }}</span>
         <div>
           <p class="mb-1 text-sm font-medium">{{ question.questionText }}</p>
           <p class="m-0 text-sm text-muted-foreground">
-            <template v-if="props.answers.has(String(question.id))">
-              <strong>{{ props.answers.get(String(question.id))?.answer }}</strong>
-              {{ question.options?.find((option) => option.value === props.answers.get(String(question.id))?.answer)?.description }}
+            <template v-if="selected">
+              <strong>{{ selected.value }}</strong>
+              {{ selected.description }}
             </template>
-            <template v-else>Belum dijawab</template>
+            <template v-else>
+              {{ question.optionsSource === 'invalid' ? 'Pilihan jawaban tidak dapat ditampilkan' : 'Belum dijawab' }}
+            </template>
           </p>
         </div>
         <BaseButton

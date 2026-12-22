@@ -2,7 +2,6 @@
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import AssessmentQuestion from '@/components/assessment/AssessmentQuestion.vue'
-import AnswerScale from '@/components/assessment/AnswerScale.vue'
 import AssessmentProgress from '@/components/assessment/AssessmentProgress.vue'
 import AssessmentNavigation from '@/components/assessment/AssessmentNavigation.vue'
 import AssessmentReview from '@/components/assessment/AssessmentReview.vue'
@@ -14,11 +13,11 @@ import BaseSelect from '@/components/ui/BaseSelect.vue'
 import LoadingState from '@/components/ui/LoadingState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import { useAssessmentStore } from '@/stores/assessment/assessment'
-import { getAssessments, getAttempt, startAttempt } from '@/services/assessment/assessments'
+import { getAssessments, getAttempt, isValidAnswer, startAttempt } from '@/services/assessment/assessments'
 import { getChild } from '@/services/profile/children'
 import { getResults } from '@/services/result/results'
 import { formatDateTime } from '@/utils/date'
-import type { AssessmentTemplate } from '@/types/assessment/assessment'
+import type { AssessmentQuestion as Question, AssessmentTemplate } from '@/types/assessment/assessment'
 import type { ApiError } from '@/types/api'
 import { isEntityId } from '@/types/common'
 
@@ -32,6 +31,8 @@ const starting = ref(false)
 const loadError = ref('')
 const actionError = ref('')
 const cooldownUntil = ref<string>()
+const reloadingOptions = ref(false)
+const optionsError = ref('')
 const sectionStart = ref<number>()
 const startedSections = new Set<number>()
 const fillingSkipped = ref(false)
@@ -47,7 +48,11 @@ const communicationOptions = [
 const communicationIndex = computed(() => assessment.questions.findIndex((question) =>
   question.category?.toLowerCase().includes('komunikasi dan interaksi sosial'),
 ))
-const currentAnswer = computed(() => assessment.currentQuestion && assessment.getAnswer(assessment.currentQuestion.id))
+function answeredValue(question: Question) {
+  const value = assessment.getAnswer(question.id)
+  return isValidAnswer(question, value) ? value : undefined
+}
+const currentAnswer = computed(() => assessment.currentQuestion ? answeredValue(assessment.currentQuestion) : undefined)
 const childName = computed(() => String(assessment.selectedChild?.id) === route.query.childId
   ? assessment.selectedChild?.name
   : undefined)
@@ -83,7 +88,7 @@ const nextQuestionIndex = computed(() => {
     return assessment.currentIndex + 1
   }
   const skippedIndex = assessment.questions.findIndex((question, index) =>
-    index !== assessment.currentIndex && assessment.getAnswer(question.id) == null,
+    index !== assessment.currentIndex && answeredValue(question) == null,
   )
   return skippedIndex === -1 ? assessment.currentIndex : skippedIndex
 })
@@ -127,6 +132,8 @@ watch([() => route.params.id, () => route.query.childId, () => route.query.attem
     sectionStart.value = undefined
     startedSections.clear()
     fillingSkipped.value = false
+    reloadingOptions.value = false
+    optionsError.value = ''
     communication.value = ''
     communicationDetail.value = ''
     template.value = null
@@ -210,6 +217,22 @@ function handleAnswer(answer: number) {
   if (assessment.currentQuestion) assessment.setAnswer(assessment.currentQuestion.id, answer)
 }
 
+async function handleReloadOptions() {
+  const activeAttempt = assessment.attempt
+  if (!activeAttempt || reloadingOptions.value) return
+  reloadingOptions.value = true
+  optionsError.value = ''
+  try {
+    await assessment.reloadQuestions()
+  } catch (error) {
+    if (assessment.attempt === activeAttempt) {
+      optionsError.value = (error as ApiError).message || 'Pilihan gagal dimuat ulang. Coba lagi.'
+    }
+  } finally {
+    if (assessment.attempt === activeAttempt) reloadingOptions.value = false
+  }
+}
+
 async function focusPanel() {
   await nextTick()
   panel.value?.querySelector('h2')?.focus({ preventScroll: true })
@@ -217,6 +240,7 @@ async function focusPanel() {
 }
 
 function goToQuestion(index: number) {
+  optionsError.value = ''
   sectionStart.value = undefined
   assessment.navigateTo(index)
   void focusPanel()
@@ -348,17 +372,16 @@ async function handleSubmit() {
       </div>
 
       <div v-else-if="phase === 'questions' && assessment.currentQuestion" ref="panel" class="question-content">
+        <BaseAlert v-if="optionsError" variant="danger">{{ optionsError }}</BaseAlert>
         <AssessmentQuestion
+          :key="assessment.currentQuestion.id"
           :question="assessment.currentQuestion"
           :index="assessment.currentIndex"
           :total="assessment.totalQuestions"
-        />
-        <AnswerScale
-          :key="assessment.currentQuestion.id"
-          :question-id="assessment.currentQuestion.id"
           :model-value="currentAnswer"
-          :options="assessment.currentQuestion.options"
+          :reloading="reloadingOptions"
           @update:model-value="handleAnswer"
+          @reload="handleReloadOptions"
         />
 
         <div class="grid gap-2">
@@ -366,8 +389,8 @@ async function handleSubmit() {
             Belum sempat mengamati? Amati sebentar atau tanyakan kepada guru atau terapis anak.
           </p>
           <AssessmentNavigation
-            :can-prev="assessment.currentIndex > 0 || assessment.currentIndex === communicationIndex"
-            :can-next="assessment.allAnswered || nextQuestionIndex !== assessment.currentIndex"
+            :can-prev="!reloadingOptions && (assessment.currentIndex > 0 || assessment.currentIndex === communicationIndex)"
+            :can-next="!reloadingOptions && (assessment.allAnswered || nextQuestionIndex !== assessment.currentIndex)"
             :has-answer="currentAnswer != null"
             :next-label="nextLabel"
             @prev="previousQuestion"

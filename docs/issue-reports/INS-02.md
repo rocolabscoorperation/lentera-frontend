@@ -128,6 +128,32 @@ Mode mock memuat 48 butir dan 192 deskripsi pilihan dari tabel C.1–C.5 dalam d
 - `npm run build` dan `npm run check:mock` — lulus.
 - Chrome pada 360 × 740 px dan 1440 × 960 px — profil hanya tampil di pengantar C.1. Pilihan Kombinasi dan rincian bisa diisi dan diedit saat kembali dari pertanyaan pertama. Jawaban butir pertama tetap terpilih dan profil tidak menambah progres. Pengisian 48 butir sampai hasil mock lulus.
 
+## Sinkronisasi PR dengan INS-01 dan ASE-03
+
+[Draft INS-02](https://github.com/orgs/rocolabscoorperation/projects/4?pane=issue&itemId=342009345) memakai katalog INS-01 dan komponen pilihan ASE-03. PR memakai base `feat/ase-03-option-descriptions` pada `a5c9e35` supaya diff berfokus pada alur pengisian INS-02.
+
+### Perubahan per file terhadap ASE-03
+
+| File | Sebelum | Sesudah dan alasan |
+| --- | --- | --- |
+| `src/views/assessment/AssessmentIntroView.vue` | Pengisian langsung membuka butir dan menampilkan progres di kolom utama. | Pengantar muncul di tiap batas kategori. Orang tua bisa mengisi profil komunikasi pada pengantar C.1 dan kembali mengeditnya dari butir pertama. Navigasi berurutan membawa pengguna ke butir kosong setelah akhir asesmen. Handler ASE-03 tetap memuat ulang opsi cacat melalui store. |
+| `src/components/assessment/AssessmentQuestion.vue` | Judul dan komponen opsi dirender dalam kolom pengisian. | Posisi, kategori, dan judul tampil dalam ruang baca yang disetujui. Judul menerima fokus saat berpindah. Komponen tetap merender opsi dari ASE-03. |
+| `src/components/assessment/AnswerScale.vue` | Setiap opsi tampil sebagai kartu. | Radio bersama ASE-03 tampil sebagai baris dalam satu daftar. Indikator terlihat saat dipilih atau difokuskan, dan deskripsi berasal dari DTO. Pesan serta tindakan muat ulang opsi tetap tersedia. |
+| `src/components/assessment/AssessmentNavigation.vue` | Tombol Lanjut menunggu pilihan. | Orang tua dapat melewati sementara dan kembali mengisi butir kosong sebelum review. Label mengikuti langkah yang tersedia. |
+| `src/components/assessment/AssessmentProgress.vue` | Label “Progres asesmen” dan pembungkus terpisah. | Label “Terjawab” menjelaskan jumlah di kepala panel. |
+| `src/components/assessment/AssessmentReview.vue` | Review memakai kartu per butir. | Ringkasan berupa daftar bernomor yang menampilkan nilai dan deskripsi opsi valid serta tombol Edit. |
+| `src/mocks/index.ts` | Template mock memakai nama instrumen dan deskripsi generik. | Pengantar mock menjelaskan 48 butir dalam lima bagian. Katalog tetap menggunakan `respondentInstrument.ts` dari INS-01. |
+| `docs/issue-reports/ASE-02.md` | Laporan mencatat navigasi versi awal. | Catatan penyempurnaan serta pengujian pengisian dan pemulihan butir dilewati tersedia bersama implementasinya. |
+
+Katalog sementara `src/mocks/respondent-question-sections.ts` terbukti identik dengan katalog INS-01 dan dikeluarkan dari hasil akhir agar mode mock memiliki satu sumber pertanyaan. Pemetaan DTO, fallback skala 1–5 untuk legacy, dan penanganan opsi per versi berasal dari INS-01. Profil komunikasi hanya berada di memori view karena kontrak API belum menyediakan tempat untuk menyimpannya.
+
+### Verifikasi PR
+
+- `npm run build` dan `npm run check:mock` lulus. Katalog memuat 11 pertanyaan dan 44 opsi C.1, serta 48 pertanyaan dalam simulasi lengkap.
+- Chrome pada 360 × 740 px dan 1440 × 960 px lulus untuk lima pengantar, profil opsional di pengantar C.1, pilihan Kombinasi, perubahan profil saat kembali, dan opsi butir yang hilang lalu dimuat ulang.
+- Uji mengisi 48 pertanyaan, melengkapi butir yang dilewati, melihat serta mengedit ringkasan, dan mencapai hasil mock. Payload simpan berisi 48 pasangan `questionId` dan `answer`.
+- Dokumentasi backend menjadi acuan integrasi pada perubahan ini. Uji browser memakai mock.
+
 ## Pekerjaan tersisa
 
-Backend `9816d90` belum menyediakan daftar opsi atau tempat penyimpanan profil komunikasi. Katalog produksi 48 butir dan penanganan versi lama tetap bergantung pada INS-01/L05–L07.
+Kontrak backend belum menyediakan field untuk menyimpan profil komunikasi. Katalog produksi mengikuti pekerjaan backend [L05](https://github.com/rocolabscoorperation/lentera-backend/issues/2) dan [L07](https://github.com/rocolabscoorperation/lentera-backend/issues/7), serta seeding template di deployment.

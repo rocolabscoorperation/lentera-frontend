@@ -64,36 +64,120 @@ try {
   await assert.rejects(assessments.getAttempt(attempt.id), (error) => error.status === 500)
   const detail = await assessments.getAttempt(attempt.id)
   assert.equal(starts, 2)
+  assert.equal(attempt.version, 'responden-v1')
+  assert.equal(detail.attempt.version, attempt.version)
+  assert.deepEqual(detail.progress, { answered: 0, total: 48 })
   api.defaults.adapter = adapter
 
   assert.equal(detail.attempt.childId, child.id)
   assert.equal(detail.attempt.assessmentId, template.id)
   assert.throws(() => flow.loadAttempt({ ...detail, questions: [] }), /Belum ada pertanyaan/)
   flow.loadAttempt(detail)
-  const expectedSections = [
+  const questionCount = 48
+  assert.deepEqual(flow.questions.map((question) => question.questionOrder), Array.from({ length: questionCount }, (_, index) => index + 1))
+  assert.equal(new Set(flow.questions.map((question) => question.id)).size, questionCount)
+  const categories = [
     ['Kemampuan Komunikasi dan Interaksi Sosial', 11],
     ['Regulasi Emosi', 7],
     ['Kemandirian (Activities of Daily Living/ADL)', 8],
     ['Kesiapan Akademik', 9],
     ['Persepsi Sensorik dan Kemampuan Motorik', 13],
   ]
-  const questionCount = expectedSections.reduce((total, [, count]) => total + count, 0)
-  assert.equal(flow.questions.length, questionCount)
-  assert.deepEqual(
-    flow.questions.map((question) => question.category),
-    expectedSections.flatMap(([category, count]) => Array(count).fill(category)),
-  )
-  for (const [index, question] of flow.questions.entries()) {
-    assert.equal(question.questionOrder, index + 1)
+  assert.deepEqual(flow.questions.map((question) => question.category),
+    categories.flatMap(([category, count]) => Array(count).fill(category)))
+  for (const question of flow.questions) {
+    assert.equal(question.optionsSource, 'template')
     assert.deepEqual(question.options.map((option) => option.value), [1, 2, 3, 4])
     assert.ok(question.options.every((option) => option.description.trim()))
+    assert.doesNotMatch(question.questionText, /profil cara komunikasi/i)
   }
-  for (const question of flow.questions) flow.setAnswer(question.id, 3)
+  assert.equal(flow.questions.flatMap((question) => question.options).length, 192)
+  const duration = flow.questions[17]
+  assert.match(duration.questionText, /^Setelah tantrum, berapa lama/)
+  assert.match(duration.options[0].description, /lebih dari 30 menit/)
+  assert.match(duration.options[3].description, /kurang dari 5 menit/)
+
+  const baseOptions = flow.questions[0].options
+  const legacy = assessments.mapQuestion({ id: 'lama' })
+  assert.equal(legacy.optionsSource, 'legacy')
+  assert.deepEqual(legacy.options.map(({ value }) => value), [1, 2, 3, 4, 5])
+  for (const options of [
+    undefined, null, [], 'opsi', baseOptions.slice(0, 3), [...baseOptions, { value: 5, description: 'Lima' }],
+    baseOptions.map((option) => ({ ...option, value: 1 })),
+    baseOptions.map((option) => ({ ...option, description: ' ' })),
+    baseOptions.map((option) => ({ ...option, value: String(option.value) })),
+  ]) {
+    const broken = assessments.mapQuestion({ id: 'cacat', options }, true)
+    assert.equal(broken.optionsSource, 'invalid')
+    assert.equal(assessments.isValidAnswer(broken, 1), false)
+  }
+
+  for (const [version, options, source] of [
+    ['v1', [], 'legacy'],
+    [undefined, undefined, 'legacy'],
+    ['responden-v1', [], 'invalid'],
+    ['responden-v1', undefined, 'invalid'],
+  ]) {
+    api.defaults.adapter = async (config) => {
+      const response = await adapter(config)
+      const payload = response.data.data
+      response.data = { data: {
+        ...payload,
+        attempt: { ...payload.attempt, version },
+        questions: payload.questions.map((question) => ({ ...question, options })),
+      } }
+      return response
+    }
+    try {
+      const variant = await assessments.getAttempt(attempt.id)
+      assert.ok(variant.questions.every((question) => question.optionsSource === source))
+      const expected = source === 'legacy' ? [1, 2, 3, 4, 5] : []
+      assert.deepEqual(variant.questions[0].options.map(({ value }) => value), expected)
+    } finally {
+      api.defaults.adapter = adapter
+    }
+  }
+
+  await assert.rejects(
+    assessments.submitAnswers(attempt.id, { answers: [{ questionId: flow.questions[0].id, answer: 5 }] }),
+    (error) => error.status === 422,
+  )
+  const [firstQuestion, secondQuestion] = flow.questions
+  flow.setAnswer(firstQuestion.id, 2)
+  flow.navigateTo(1)
+  let catalogMode = 'incomplete'
+  api.defaults.adapter = async (config) => {
+    const response = await adapter(config)
+    const detail = response.data.data
+    if (catalogMode === 'incomplete') delete detail.questions[1].options
+    if (catalogMode === 'wrong-template') detail.questions[1].assessmentId = 'template-lain'
+    return response
+  }
+  try {
+    await flow.reloadQuestions()
+    assert.equal(flow.currentQuestion.id, secondQuestion.id)
+    assert.equal(flow.currentQuestion.optionsSource, 'invalid')
+    assert.equal(flow.getAnswer(firstQuestion.id), 2)
+    flow.setAnswer(secondQuestion.id, 4)
+    assert.equal(flow.answeredCount, 1)
+    catalogMode = 'wrong-template'
+    await assert.rejects(flow.reloadQuestions(), /tidak sesuai dengan template/)
+    assert.equal(flow.currentQuestion.optionsSource, 'invalid')
+    catalogMode = 'valid'
+    await flow.reloadQuestions()
+    assert.equal(flow.currentQuestion.optionsSource, 'template')
+    assert.equal(flow.getAnswer(firstQuestion.id), 2)
+  } finally {
+    api.defaults.adapter = adapter
+  }
+  for (const question of [...flow.questions].reverse()) flow.setAnswer(question.id, 3)
   let saves = 0
   let submits = 0
   api.defaults.adapter = async (config) => {
-    if (config.url.endsWith('/answers') && ++saves === 1) {
-      throw { config, response: { status: 500 } }
+    if (config.url.endsWith('/answers')) {
+      assert.deepEqual(JSON.parse(config.data).answers.map(({ questionId }) => questionId),
+        flow.questions.map(({ id }) => id))
+      if (++saves === 1) throw { config, response: { status: 500 } }
     }
     if (config.url.endsWith('/submit') && ++submits === 1) {
       throw { config, response: { status: 503, data: { error: { code: 'METHODOLOGY_NOT_CONFIGURED' } } } }
@@ -113,6 +197,7 @@ try {
   assert.equal(flow.getAnswer(flow.questions[0].id), 3)
   const saved = await assessments.getAttempt(attempt.id)
   assert.equal(saved.answers.length, questionCount)
+  assert.deepEqual(saved.progress, { answered: questionCount, total: questionCount })
   flow.loadAttempt(saved)
   const id = await flow.submitAssessment()
   assert.equal(saves, 2)
