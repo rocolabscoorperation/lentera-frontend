@@ -1,5 +1,5 @@
-import type { EntityId } from './common'
-import type { SchoolRecommendationDetail } from './school'
+import type { EntityId } from '../common'
+import type { SchoolRecommendationDetail } from '../schools/school'
 
 /** Maps to `assessment_results` table.
  *  Note: `recommendationExplanation` is NOT a verified DB column;

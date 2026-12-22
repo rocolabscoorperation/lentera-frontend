@@ -1,8 +1,8 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import type { Child, CreateChildRequest, UpdateChildRequest } from '@/types/child'
+import type { Child, CreateChildRequest, UpdateChildRequest } from '@/types/profile/child'
 import type { EntityId } from '@/types/common'
-import * as childrenService from '@/services/children'
+import * as childrenService from '@/services/profile/children'
 import type { ApiError } from '@/types/api'
 
 export const useChildrenStore = defineStore('children', () => {

@@ -1,4 +1,4 @@
-import type { EntityId, Gender } from './common'
+import type { EntityId, Gender } from '../common'
 
 /** Maps to the `children_profile` database table.
  *  Note: age is NOT stored — derive it client-side from birthDate.

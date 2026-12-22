@@ -1,5 +1,6 @@
-import { api } from './api'
-import type { AssessmentResult, AssessmentResultDetail } from '@/types/result'
+import { api } from '../api'
+import type { ApiError } from '@/types/api'
+import type { AssessmentResult, AssessmentResultDetail } from '@/types/result/result'
 
 /**
  * GET /results
@@ -12,7 +13,7 @@ export async function getResults(): Promise<AssessmentResult[]> {
 
 /**
  * GET /results/:id
- * Return full result detail including school recommendations.
+ * Return the owned result. School recommendations have their own endpoint.
  */
 export async function getResult(id: string | number): Promise<AssessmentResultDetail> {
   const { data } = await api.get<AssessmentResultDetail>(`/results/${id}`)
@@ -28,5 +29,8 @@ export async function downloadResultPdf(id: string | number): Promise<Blob> {
   const { data } = await api.get<Blob>(`/results/${id}/pdf`, {
     responseType: 'blob',
   })
+  if (!(data instanceof Blob) || data.type.split(';')[0] !== 'application/pdf') {
+    throw { message: 'Server tidak mengirim dokumen PDF.' } satisfies ApiError
+  }
   return data
 }

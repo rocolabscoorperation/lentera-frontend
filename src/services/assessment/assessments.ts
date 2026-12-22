@@ -1,13 +1,14 @@
-import { api } from './api'
+import { api } from '../api'
 import type {
   AssessmentTemplate,
-  AssessmentQuestion,
   AssessmentAttempt,
+  AssessmentAttemptDetail,
   SubmitAssessmentAnswersRequest,
-} from '@/types/assessment'
+} from '@/types/assessment/assessment'
 import type { EntityId } from '@/types/common'
 
 export interface SubmitAttemptResponse {
+  id?: EntityId
   resultId?: EntityId
 }
 
@@ -17,20 +18,7 @@ export interface SubmitAttemptResponse {
  */
 export async function getAssessments(): Promise<AssessmentTemplate[]> {
   const { data } = await api.get<AssessmentTemplate[]>('/assessments')
-  return data
-}
-
-/**
- * GET /assessments/:id/questions
- * Return ordered questions for a template.
- */
-export async function getAssessmentQuestions(
-  assessmentId: string | number,
-): Promise<AssessmentQuestion[]> {
-  const { data } = await api.get<AssessmentQuestion[]>(
-    `/assessments/${assessmentId}/questions`,
-  )
-  return data
+  return data.filter((template) => template.isActive !== false)
 }
 
 /**
@@ -52,8 +40,8 @@ export async function startAttempt(
  * GET /assessments/attempt/:id
  * Return an existing attempt (for resuming).
  */
-export async function getAttempt(attemptId: string | number): Promise<AssessmentAttempt> {
-  const { data } = await api.get<AssessmentAttempt>(`/assessments/attempt/${attemptId}`)
+export async function getAttempt(attemptId: EntityId): Promise<AssessmentAttemptDetail> {
+  const { data } = await api.get<AssessmentAttemptDetail>(`/assessments/attempt/${attemptId}`)
   return data
 }
 

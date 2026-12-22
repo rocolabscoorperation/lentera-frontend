@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { AssessmentQuestion } from '@/types/assessment'
+import type { AssessmentQuestion } from '@/types/assessment/assessment'
 
 interface Props {
   question: AssessmentQuestion

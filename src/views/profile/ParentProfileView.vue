@@ -4,9 +4,9 @@ import ParentProfileForm from '@/components/profile/ParentProfileForm.vue'
 import BaseAlert from '@/components/ui/BaseAlert.vue'
 import LoadingState from '@/components/ui/LoadingState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
-import { useParentStore } from '@/stores/parent'
-import { useAuthStore } from '@/stores/auth'
-import type { UpdateParentProfileRequest } from '@/types/parent'
+import { useParentStore } from '@/stores/profile/parent'
+import { useAuthStore } from '@/stores/auth/auth'
+import type { UpdateParentProfileRequest } from '@/types/profile/parent'
 import type { ApiError } from '@/types/api'
 
 const parentStore = useParentStore()

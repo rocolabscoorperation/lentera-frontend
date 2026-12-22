@@ -11,6 +11,11 @@
  */
 export type EntityId = string | number
 
+export function isEntityId(value: unknown): value is EntityId {
+  return typeof value === 'number' ? Number.isSafeInteger(value) && value > 0
+    : typeof value === 'string' && /^(?!0+$)[a-z0-9][a-z0-9_-]*$/i.test(value)
+}
+
 /**
  * Gender values as stored in the PostgreSQL gender enum.
  * Do NOT use 'MALE' / 'FEMALE' unless the Go API explicitly maps to those.

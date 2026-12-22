@@ -1,5 +1,5 @@
-import { api } from './api'
-import type { SchoolRecommendationDetail } from '@/types/school'
+import { api } from '../api'
+import type { SchoolRecommendationDetail } from '@/types/schools/school'
 
 /**
  * GET /recommendations/result/:resultId

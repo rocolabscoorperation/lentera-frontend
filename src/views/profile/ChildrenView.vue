@@ -7,8 +7,8 @@ import BaseButton from '@/components/ui/BaseButton.vue'
 import LoadingState from '@/components/ui/LoadingState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
-import { useChildrenStore } from '@/stores/children'
-import type { Child, CreateChildRequest } from '@/types/child'
+import { useChildrenStore } from '@/stores/profile/children'
+import type { Child, CreateChildRequest } from '@/types/profile/child'
 import type { ApiError } from '@/types/api'
 
 const childrenStore = useChildrenStore()

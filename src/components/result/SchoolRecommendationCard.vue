@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import BaseBadge from '@/components/ui/BaseBadge.vue'
-import type { SchoolRecommendationDetail } from '@/types/school'
+import type { SchoolRecommendationDetail } from '@/types/schools/school'
 
 interface Props {
   recommendation: SchoolRecommendationDetail

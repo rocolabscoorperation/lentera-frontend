@@ -1,5 +1,5 @@
-import { api } from './api'
-import type { Child, CreateChildRequest, UpdateChildRequest } from '@/types/child'
+import { api } from '../api'
+import type { Child, CreateChildRequest, UpdateChildRequest } from '@/types/profile/child'
 
 /**
  * GET /children

@@ -1,11 +1,11 @@
-import type { EntityId } from './common'
+import type { EntityId } from '../common'
 
 /** The authenticated user account (from the `users` table).
  *  Password is NEVER included in this type. */
 export interface User {
   id: EntityId
   phoneNumber: string
-  createdAt: string
+  createdAt?: string | null
   updatedAt?: string | null
 }
 
@@ -19,8 +19,9 @@ export interface RegisterRequest {
   password: string
 }
 
-/** Shape of the Go API auth response. Adjust when Go structs are finalised. */
+/** Payload of register/login in lentera-backend (`session` in router.go), inside the `data` envelope. */
 export interface AuthResponse {
   user?: User
-  token?: string // JWT or session token, may vary
+  accessToken?: string // bearer JWT, expires after 24 hours
+  tokenType?: string
 }

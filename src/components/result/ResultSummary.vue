@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import BaseBadge from '@/components/ui/BaseBadge.vue'
-import type { AssessmentResultDetail } from '@/types/result'
+import type { AssessmentResultDetail } from '@/types/result/result'
 
 interface Props {
   result: AssessmentResultDetail

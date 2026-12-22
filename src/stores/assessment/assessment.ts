@@ -1,9 +1,9 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import type { AssessmentTemplate, AssessmentQuestion, AssessmentAttempt, AssessmentAnswerInput } from '@/types/assessment'
-import type { Child } from '@/types/child'
+import type { AssessmentTemplate, AssessmentQuestion, AssessmentAttempt, AssessmentAnswerInput } from '@/types/assessment/assessment'
+import type { Child } from '@/types/profile/child'
 import type { EntityId } from '@/types/common'
-import * as assessmentService from '@/services/assessments'
+import * as assessmentService from '@/services/assessment/assessments'
 import type { ApiError } from '@/types/api'
 
 export const useAssessmentStore = defineStore('assessment', () => {
@@ -47,13 +47,13 @@ export const useAssessmentStore = defineStore('assessment', () => {
     isLoading.value = true
     error.value = null
     try {
-      const [templates, qs] = await Promise.all([
-        assessmentService.getAssessments(),
-        assessmentService.getAssessmentQuestions(assessmentId),
-      ])
+      attempt.value = null
+      questions.value = []
+      cooldownUntil.value = null
+      template.value = null
+      const templates = await assessmentService.getAssessments()
       template.value = templates.find((t) => String(t.id) === String(assessmentId)) ?? null
-      // Sort by questionOrder as a safety measure (backend should already sort)
-      questions.value = [...qs].sort((a, b) => (a.questionOrder ?? 0) - (b.questionOrder ?? 0))
+      if (!template.value) throw new Error('Template asesmen tidak tersedia.')
     } catch (e) {
       error.value = e as ApiError
       throw e
@@ -63,15 +63,25 @@ export const useAssessmentStore = defineStore('assessment', () => {
   }
 
   async function startAttempt(assessmentId: EntityId): Promise<AssessmentAttempt> {
-    if (!selectedChild.value) throw new Error('Pilih anak terlebih dahulu')
+    const child = selectedChild.value
+    if (!child) throw new Error('Pilih anak terlebih dahulu.')
     isLoading.value = true
     error.value = null
     try {
-      const att = await assessmentService.startAttempt(assessmentId, selectedChild.value.id)
-      attempt.value = att
-      answers.value = new Map()
+      let current = attempt.value
+      if (!current || String(current.childId) !== String(child.id) ||
+          String(current.assessmentId) !== String(assessmentId)) {
+        current = await assessmentService.startAttempt(assessmentId, child.id)
+        if (selectedChild.value !== child) throw new Error('Pilihan anak sudah berubah.')
+        attempt.value = current
+      }
+      const detail = await assessmentService.getAttempt(current.id)
+      if (String(attempt.value?.id) !== String(current.id)) throw new Error('Percobaan asesmen sudah berubah.')
+      if (detail.questions.length === 0) throw new Error('Pertanyaan asesmen belum tersedia.')
+      questions.value = detail.questions
+      answers.value = new Map(detail.answers.map((answer) => [String(answer.questionId), answer]))
       currentIndex.value = 0
-      return att
+      return detail.attempt
     } catch (e) {
       error.value = e as ApiError
       throw e
@@ -119,7 +129,7 @@ export const useAssessmentStore = defineStore('assessment', () => {
     }
   }
 
-  function setCooldown(until: string): void {
+  function setCooldown(until: string | null): void {
     cooldownUntil.value = until
   }
 
