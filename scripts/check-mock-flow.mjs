@@ -42,8 +42,6 @@ try {
   const [template] = await assessments.getAssessments()
   const flow = useAssessmentStore()
   flow.setSelectedChild(child)
-  await flow.loadAssessment(template.id)
-  assert.equal(flow.template.id, template.id)
   assert.equal(flow.questions.length, 0)
   await assert.rejects(assessments.startAttempt(template.id, 'anak-orang-lain'), (error) => error.status === 404)
 
@@ -60,18 +58,21 @@ try {
     }
     return adapter(config)
   }
-  await assert.rejects(flow.startAttempt(template.id), (error) =>
+  await assert.rejects(assessments.startAttempt(template.id, child.id), (error) =>
     error.code === 'ASSESSMENT_COOLDOWN' && error.cooldownUntil === '2026-12-30T06:00:00Z')
-  await assert.rejects(flow.startAttempt(template.id), (error) => error.status === 500)
-  const attempt = await flow.startAttempt(template.id)
+  const attempt = await assessments.startAttempt(template.id, child.id)
+  await assert.rejects(assessments.getAttempt(attempt.id), (error) => error.status === 500)
+  const detail = await assessments.getAttempt(attempt.id)
   assert.equal(starts, 2)
   api.defaults.adapter = adapter
 
-  assert.equal(attempt.childId, child.id)
-  assert.equal(attempt.assessmentId, template.id)
+  assert.equal(detail.attempt.childId, child.id)
+  assert.equal(detail.attempt.assessmentId, template.id)
+  assert.throws(() => flow.loadAttempt({ ...detail, questions: [] }), /Belum ada pertanyaan/)
+  flow.loadAttempt(detail)
   assert.deepEqual(flow.questions.map((question) => question.questionOrder), [1, 2, 3, 4, 5])
   for (const question of flow.questions) flow.setAnswer(question.id, 3)
-  const { id } = await flow.submitAssessment()
+  const id = await flow.submitAssessment()
   assert.equal((await results.getResults()).length, 2)
   assert.equal((await results.getResult(id)).placement, 'Sekolah Inklusi')
   assert.equal((await getSchoolRecommendations(id)).length, 2)
