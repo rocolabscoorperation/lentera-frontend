@@ -65,8 +65,10 @@ Setiap pertanyaan pada detail attempt membawa daftar opsi terurut. Template memb
   "questionOrder": 18,
   "questionText": "Setelah tantrum, berapa lama biasanya anak membutuhkan waktu hingga kembali tenang?",
   "options": [
-    { "value": 1, "description": "Anak membutuhkan waktu lebih dari 30 menit untuk kembali tenang setelah tantrum" },
-    { "value": 4, "description": "Anak dapat kembali tenang dalam waktu kurang dari 5 menit" }
+    {"value": 1, "description": "Anak membutuhkan waktu lebih dari 30 menit untuk kembali tenang setelah tantrum"},
+    {"value": 2, "description": "Anak membutuhkan waktu sekitar 15 sampai 30 menit untuk kembali tenang"},
+    {"value": 3, "description": "Anak membutuhkan waktu sekitar 5 sampai 15 menit untuk kembali tenang"},
+    {"value": 4, "description": "Anak dapat kembali tenang dalam waktu kurang dari 5 menit"}
   ]
 }
 ```
@@ -75,9 +77,9 @@ Setiap pertanyaan pada detail attempt membawa daftar opsi terurut. Template memb
 
 | `optionsSource` | Kondisi dari API | Perilaku frontend |
 | --- | --- | --- |
-| `template` | `options` berisi nilai bilangan bulat unik dan deskripsi terisi | Nilai, teks, dan urutan dipakai sesuai kiriman API. |
-| `legacy` | `options` tidak dikirim | Butir memakai bilangan 1–5 tanpa deskripsi, sesuai `docs/api.md` backend untuk template sebelum versi responden. |
-| `invalid` | `options` kosong, bukan daftar, nilainya ganda atau bukan bilangan bulat, atau deskripsinya kosong | Butir tidak punya opsi, sehingga tidak ada nilai yang bisa disimpan. |
+| `template` | `options` berisi masing-masing nilai 1–4 tepat satu kali dengan deskripsi terisi | Nilai, teks, dan urutan dipakai sesuai kiriman API. |
+| `legacy` | Seluruh butir dalam attempt diterima tanpa field `options` | Butir memakai bilangan 1–5 tanpa deskripsi, sesuai `docs/api.md` backend untuk template sebelum versi responden. |
+| `invalid` | `options` hilang pada butir dalam attempt berkatalog, atau tidak memenuhi format 1–4 | Butir tidak punya opsi, sehingga tidak ada nilai yang bisa disimpan. |
 
 Store asesmen hanya menyimpan jawaban yang nilainya ada pada opsi butir. Jawaban tersimpan dari API yang nilainya di luar opsi dihitung sebagai belum dijawab. Payload simpan tetap `{ "answers": [{ "questionId": "12", "answer": 3 }] }`.
 

@@ -18,14 +18,15 @@ export interface SubmitAttemptResponse {
 
 /** Scores accepted for a question that arrives without an option list (pre-respondent templates). */
 const LEGACY_ANSWER_VALUES = [1, 2, 3, 4, 5]
+const RESPONDENT_ANSWER_VALUES = [1, 2, 3, 4]
 
 function parseOptions(raw: unknown): AnswerOption[] | null {
-  if (!Array.isArray(raw) || raw.length === 0) return null
+  if (!Array.isArray(raw) || raw.length !== RESPONDENT_ANSWER_VALUES.length) return null
   const options: AnswerOption[] = []
   for (const item of raw as { value?: unknown; description?: unknown }[]) {
     const value = item?.value
     const description = typeof item?.description === 'string' ? item.description.trim() : ''
-    if (typeof value !== 'number' || !Number.isInteger(value) || !description ||
+    if (typeof value !== 'number' || !RESPONDENT_ANSWER_VALUES.includes(value) || !description ||
         options.some((option) => option.value === value)) return null
     options.push({ value, description })
   }
@@ -39,9 +40,9 @@ function parseOptions(raw: unknown): AnswerOption[] | null {
  * of older templates and has no descriptions. A malformed list leaves the question
  * without selectable options so no value outside the template can be stored.
  */
-export function mapQuestion(dto: AssessmentQuestionDto): AssessmentQuestion {
+export function mapQuestion(dto: AssessmentQuestionDto, expectsOptions = false): AssessmentQuestion {
   const { options: raw, ...question } = dto
-  if (raw === undefined || raw === null) {
+  if (raw === undefined && !expectsOptions) {
     return {
       ...question,
       options: LEGACY_ANSWER_VALUES.map((value) => ({ value, description: '' })),
@@ -89,7 +90,12 @@ export async function startAttempt(
  */
 export async function getAttempt(attemptId: EntityId): Promise<AssessmentAttemptDetail> {
   const { data } = await api.get<AssessmentAttemptDetailDto>(`/assessments/attempt/${attemptId}`)
-  return { ...data, questions: data.questions.map(mapQuestion) }
+  if (!Array.isArray(data?.questions) || data.questions.some((question) => !question || typeof question !== 'object')) {
+    throw new Error('Pertanyaan asesmen belum lengkap. Muat ulang atau hubungi pengelola.')
+  }
+  // Kontrak lama belum punya penanda versi. Adanya field opsi berarti seluruh attempt memakai katalog.
+  const expectsOptions = data.questions.some((question) => question.options !== undefined)
+  return { ...data, questions: data.questions.map((question) => mapQuestion(question, expectsOptions)) }
 }
 
 /**

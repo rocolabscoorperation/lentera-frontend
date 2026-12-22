@@ -1,287 +1,230 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref, computed } from 'vue'
-import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
+import { computed, onUnmounted, ref, watch } from 'vue'
+import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import AssessmentQuestion from '@/components/assessment/AssessmentQuestion.vue'
 import AnswerScale from '@/components/assessment/AnswerScale.vue'
 import AssessmentProgress from '@/components/assessment/AssessmentProgress.vue'
 import AssessmentNavigation from '@/components/assessment/AssessmentNavigation.vue'
 import AssessmentReview from '@/components/assessment/AssessmentReview.vue'
 import BaseAlert from '@/components/ui/BaseAlert.vue'
+import BaseButton from '@/components/ui/BaseButton.vue'
+import BaseCard from '@/components/ui/BaseCard.vue'
 import LoadingState from '@/components/ui/LoadingState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import { useAssessmentStore } from '@/stores/assessment/assessment'
+import { getAssessments, getAttempt, startAttempt } from '@/services/assessment/assessments'
 import { getChild } from '@/services/profile/children'
+import { getResults } from '@/services/result/results'
 import { formatDateTime } from '@/utils/date'
+import type { AssessmentTemplate } from '@/types/assessment/assessment'
 import type { ApiError } from '@/types/api'
 import { isEntityId } from '@/types/common'
 
 const route = useRoute()
 const router = useRouter()
-const assessmentStore = useAssessmentStore()
+const assessment = useAssessmentStore()
+const phase = ref<'intro' | 'questions' | 'review' | 'done'>('intro')
+const template = ref<AssessmentTemplate | null>(null)
+const loading = ref(true)
+const starting = ref(false)
+const loadError = ref('')
+const actionError = ref('')
+const cooldownUntil = ref<string>()
+const editingReview = ref(false)
+const reload = ref(0)
+const currentAnswer = computed(() => assessment.currentQuestion && assessment.getAnswer(assessment.currentQuestion.id))
 
-const assessmentId = computed(() => route.params.id as string)
+const isFilling = () => phase.value === 'questions' || phase.value === 'review'
+function confirmLeave() {
+  if (assessment.isSubmitting) return false
+  return !isFilling() || window.confirm('Isian yang belum tersimpan akan hilang. Tinggalkan asesmen?')
+}
 
-// UI state
-const phase = ref<'intro' | 'questions' | 'review' | 'submitting'>('intro')
-const submitError = ref<string | null>(null)
-const introError = ref<string | null>(null)
-const isInitializing = ref(true)
-
-onBeforeRouteLeave(() => {
-  if ((phase.value === 'questions' || phase.value === 'review') && assessmentStore.answeredCount > 0) {
-    return window.confirm('Jawaban yang belum dikirim akan hilang. Tinggalkan asesmen?')
-  }
-})
+onBeforeRouteLeave((to) => to.name === 'login' || confirmLeave())
+onBeforeRouteUpdate((to, from) =>
+  (to.params.id === from.params.id && to.query.childId === from.query.childId &&
+    to.query.attemptId === from.query.attemptId) || confirmLeave(),
+)
 
 function warnBeforeUnload(event: BeforeUnloadEvent) {
-  if ((phase.value === 'questions' || phase.value === 'review') && assessmentStore.answeredCount > 0) {
+  if (isFilling()) {
     event.preventDefault()
     event.returnValue = ''
   }
 }
 window.addEventListener('beforeunload', warnBeforeUnload)
-onUnmounted(() => window.removeEventListener('beforeunload', warnBeforeUnload))
+onUnmounted(() => {
+  window.removeEventListener('beforeunload', warnBeforeUnload)
+  assessment.clearAttempt()
+})
 
-async function loadIntro() {
-  isInitializing.value = true
-  introError.value = null
-  try {
-    const childId = route.query.childId
-    if (childId !== undefined) {
-      if (!isEntityId(childId)) throw new Error('Tautan anak tidak valid.')
-      assessmentStore.setSelectedChild(await getChild(childId))
+watch([() => route.params.id, () => route.query.childId, () => route.query.attemptId, reload],
+  async ([assessmentId, childId, attemptId], _previous, onCleanup) => {
+    if (route.name !== 'assessment-intro') return
+    let current = true
+    onCleanup(() => { current = false })
+    assessment.clearAttempt()
+    phase.value = 'intro'
+    editingReview.value = false
+    template.value = null
+    loadError.value = ''
+    actionError.value = ''
+    cooldownUntil.value = undefined
+    loading.value = true
+    try {
+      if (!isEntityId(assessmentId) || !isEntityId(childId) ||
+          (attemptId !== undefined && !isEntityId(attemptId))) {
+        throw new Error('Tautan asesmen tidak lengkap atau tidak valid. Pilih anak dan template kembali.')
+      }
+      if (attemptId === undefined) {
+        const [child, templates] = await Promise.all([getChild(childId), getAssessments()])
+        if (!current) return
+        template.value = templates.find((item) => String(item.id) === assessmentId) ?? null
+        if (!template.value) throw new Error('Template asesmen tidak tersedia.')
+        assessment.setSelectedChild(child)
+        return
+      }
+
+      const detail = await getAttempt(attemptId)
+      if (!current) return
+      if (String(detail.attempt?.id) !== attemptId || String(detail.attempt?.childId) !== childId ||
+          String(detail.attempt?.assessmentId) !== assessmentId) {
+        throw new Error('Percobaan tidak sesuai dengan anak atau template yang dipilih.')
+      }
+      if (detail.attempt.status === 'completed') {
+        const results = await getResults()
+        if (!current) return
+        const result = results.find((item) => String(item.attemptId) === attemptId)
+        if (!isEntityId(result?.id)) throw new Error('Asesmen sudah selesai, tetapi hasilnya belum tersedia.')
+        await router.replace({ name: 'result-detail', params: { id: result.id } })
+        return
+      }
+      if (detail.attempt.status !== 'in_progress') throw new Error('Percobaan ini tidak dapat dilanjutkan.')
+      assessment.loadAttempt(detail)
+      phase.value = assessment.allAnswered ? 'review' : 'questions'
+    } catch (error) {
+      if (!current) return
+      const { status, message } = error as ApiError
+      loadError.value = status === 403 || status === 404
+        ? 'Data asesmen atau anak tidak ditemukan atau akses ditolak.'
+        : message || 'Gagal memuat asesmen.'
+    } finally {
+      if (current) loading.value = false
     }
-    await assessmentStore.loadAssessment(assessmentId.value)
-  } catch (e) {
-    introError.value = (e as ApiError).message ?? 'Gagal memuat asesmen.'
-  } finally {
-    isInitializing.value = false
-  }
-}
-
-onMounted(loadIntro)
-
-async function handleStart() {
-  if (assessmentStore.isLoading) return
-  if (!assessmentStore.selectedChild) {
-    router.push('/assessment')
-    return
-  }
-  try {
-    assessmentStore.setCooldown(null)
-    await assessmentStore.startAttempt(assessmentId.value)
-    phase.value = 'questions'
-  } catch (e) {
-    // cooldown check
-    const err = e as ApiError
-    if (err.cooldownUntil) {
-      assessmentStore.setCooldown(err.cooldownUntil)
-    }
-  }
-}
-
-const currentAnswer = computed(() =>
-  assessmentStore.currentQuestion
-    ? assessmentStore.getAnswer(assessmentStore.currentQuestion.id)
-    : undefined,
+  },
+  { immediate: true },
 )
 
-function handleAnswer(val: number) {
-  if (!assessmentStore.currentQuestion) return
-  assessmentStore.setAnswer(assessmentStore.currentQuestion.id, val)
-}
-
-function handleNext() {
-  if (assessmentStore.currentIndex === assessmentStore.totalQuestions - 1) {
-    phase.value = 'review'
-  } else {
-    assessmentStore.navigateNext()
+async function handleStart() {
+  if (starting.value || !template.value || !assessment.selectedChild) return
+  starting.value = true
+  actionError.value = ''
+  cooldownUntil.value = undefined
+  const from = route.fullPath
+  try {
+    const started = await startAttempt(template.value.id, assessment.selectedChild.id)
+    if (from !== route.fullPath) return
+    if (!isEntityId(started?.id)) throw new Error('API belum mengembalikan ID percobaan yang valid.')
+    await router.replace({ name: 'assessment-intro', params: route.params, query: { ...route.query, attemptId: String(started.id) } })
+  } catch (error) {
+    if (from !== route.fullPath) return
+    const { message, cooldownUntil: retryAt } = error as ApiError
+    cooldownUntil.value = retryAt
+    if (!retryAt) actionError.value = message || 'Gagal memulai asesmen.'
+  } finally {
+    starting.value = false
   }
 }
 
-function handleGoTo(idx: number) {
-  assessmentStore.navigateTo(idx)
+function handleAnswer(answer: number) {
+  if (assessment.currentQuestion) assessment.setAnswer(assessment.currentQuestion.id, answer)
+}
+
+function showReview() {
+  if (assessment.allAnswered) phase.value = 'review'
+}
+
+function editAnswer(index: number) {
+  editingReview.value = true
+  assessment.navigateTo(index)
   phase.value = 'questions'
 }
 
 async function handleSubmit() {
-  if (phase.value === 'submitting') return
-  phase.value = 'submitting'
-  submitError.value = null
+  if (assessment.isSubmitting) return
+  actionError.value = ''
   try {
-    const response = await assessmentStore.submitAssessment()
-    const resultId = response.resultId ?? response.id
-    if (!isEntityId(resultId)) throw new Error('API belum mengembalikan ID hasil yang valid.')
+    const resultId = await assessment.submitAssessment()
+    if (route.name !== 'assessment-intro' || !assessment.attempt) return
+    phase.value = 'done'
     await router.replace({ name: 'result-detail', params: { id: resultId } })
-  } catch (e) {
-    submitError.value = (e as ApiError).message ?? 'Gagal mengirim asesmen.'
+  } catch (error) {
+    actionError.value = (error as ApiError).message || 'Gagal mengirim asesmen.'
     phase.value = 'review'
   }
 }
 </script>
 
 <template>
-  <div class="page-container">
-    <!-- Loading -->
-    <LoadingState v-if="isInitializing || assessmentStore.isLoading" message="Memuat asesmen..." />
-
-    <!-- Error -->
-    <!-- Cooldown -->
-    <div v-else-if="assessmentStore.isOnCooldown" class="cooldown-block">
-      <h2 class="cooldown-title">Asesmen Belum Tersedia</h2>
-      <p class="cooldown-desc">Anda belum dapat melakukan asesmen berikutnya.</p>
-      <p v-if="assessmentStore.cooldownUntil" class="cooldown-date">
-        Anda dapat mencoba kembali pada:<br />
-        <strong>{{ formatDateTime(assessmentStore.cooldownUntil) }}</strong>
-      </p>
-      <button class="intro-start-btn" type="button" @click="handleStart">Coba Lagi</button>
+  <div class="mx-auto flex max-w-[680px] flex-col gap-6 px-4 py-6 pb-12">
+    <LoadingState v-if="loading" message="Memuat asesmen..." />
+    <div v-else-if="loadError" class="text-center">
+      <ErrorState :message="loadError" @retry="reload++" />
+      <RouterLink :to="{ name: 'assessment' }">Kembali ke pilihan asesmen</RouterLink>
     </div>
 
-    <ErrorState v-else-if="introError" :message="introError" @retry="loadIntro" />
+    <section v-else-if="phase === 'intro' && template" class="flex flex-col gap-4">
+      <h1>{{ template.name ?? 'Asesmen' }}</h1>
+      <p v-if="template.version">Versi {{ template.version }}</p>
+      <p><strong>Anak yang mengikuti asesmen</strong> {{ assessment.selectedChild?.name }}</p>
+      <BaseCard v-if="template.description" padding="md">
+        <p class="m-0 whitespace-pre-line">{{ template.description }}</p>
+      </BaseCard>
+      <BaseAlert v-if="cooldownUntil" variant="warning">
+        Anda dapat mencoba kembali pada {{ formatDateTime(cooldownUntil) }}.
+      </BaseAlert>
+      <BaseAlert v-if="actionError" variant="danger">{{ actionError }}</BaseAlert>
+      <BaseButton variant="primary" size="lg" full :loading="starting" @click="handleStart">
+        {{ cooldownUntil || actionError ? 'Coba Lagi' : 'Mulai Asesmen' }}
+      </BaseButton>
+    </section>
 
-    <ErrorState
-      v-else-if="assessmentStore.error && phase === 'intro'"
-      :message="assessmentStore.error.message"
-      @retry="handleStart"
-    />
-
-    <!-- Intro phase -->
-    <div v-else-if="phase === 'intro' && assessmentStore.template" class="intro-block">
-      <h1 class="intro-title">{{ assessmentStore.template.name }}</h1>
-      <p v-if="assessmentStore.template.description" class="intro-desc">
-        {{ assessmentStore.template.description }}
-      </p>
-
-      <div class="intro-child" v-if="assessmentStore.selectedChild">
-        <p class="intro-child-label">Asesmen untuk:</p>
-        <strong>{{ assessmentStore.selectedChild.name }}</strong>
-      </div>
-      <div v-else class="intro-no-child">
-        <BaseAlert variant="warning">
-          Pilih anak terlebih dahulu dari halaman asesmen.
-        </BaseAlert>
-      </div>
-
-      <div class="intro-info">
-        <p>Jawab setiap pertanyaan dengan jujur sesuai kondisi anak Anda.</p>
-        <p>Pilih satu jawaban untuk setiap pertanyaan. Semua pertanyaan wajib dijawab.</p>
-        <p>Hasil asesmen diproses oleh sistem dan tidak menggantikan penilaian profesional.</p>
-      </div>
-
-      <BaseAlert v-if="submitError" variant="danger">{{ submitError }}</BaseAlert>
-
-      <button
-        type="button"
-        class="intro-start-btn"
-        :disabled="!assessmentStore.selectedChild"
-        @click="handleStart"
-      >
-        Mulai Asesmen
-      </button>
-    </div>
-
-    <!-- Question phase -->
-    <div v-else-if="phase === 'questions' && assessmentStore.currentQuestion" class="question-block">
-      <AssessmentProgress
-        :current="assessmentStore.currentIndex + 1"
-        :total="assessmentStore.totalQuestions"
-      />
+    <div v-else-if="phase === 'questions' && assessment.currentQuestion" class="flex flex-col gap-5">
+      <AssessmentProgress :answered="assessment.answeredCount" :total="assessment.totalQuestions" />
 
       <AssessmentQuestion
-        :question="assessmentStore.currentQuestion"
-        :index="assessmentStore.currentIndex"
-        :total="assessmentStore.totalQuestions"
+        :question="assessment.currentQuestion"
+        :index="assessment.currentIndex"
+        :total="assessment.totalQuestions"
       />
-
       <AnswerScale
-        :question-id="assessmentStore.currentQuestion.id"
-        :options="assessmentStore.currentQuestion.options"
-        :model-value="currentAnswer ?? null"
+        :key="assessment.currentQuestion.id"
+        :question-id="assessment.currentQuestion.id"
+        :options="assessment.currentQuestion.options"
+        :model-value="currentAnswer"
         @update:model-value="handleAnswer"
       />
-
       <AssessmentNavigation
-        :can-prev="assessmentStore.currentIndex > 0"
-        :can-next="true"
-        :is-last="assessmentStore.currentIndex === assessmentStore.totalQuestions - 1"
-        :has-answer="currentAnswer !== undefined"
-        @prev="assessmentStore.navigatePrev()"
-        @next="handleNext"
-        @submit="phase = 'review'"
+        :can-prev="assessment.currentIndex > 0"
+        :is-last="editingReview || assessment.currentIndex === assessment.totalQuestions - 1"
+        :has-answer="currentAnswer != null"
+        @prev="assessment.navigateTo(assessment.currentIndex - 1)"
+        @next="assessment.navigateTo(assessment.currentIndex + 1)"
+        @submit="showReview"
       />
     </div>
 
-    <!-- Review phase -->
     <div v-else-if="phase === 'review'">
-      <BaseAlert v-if="submitError" variant="danger" class="mb-alert">
-        {{ submitError }}
-      </BaseAlert>
+      <BaseAlert v-if="actionError" variant="danger" class="mb-4">{{ actionError }}</BaseAlert>
       <AssessmentReview
-        :questions="assessmentStore.questions"
-        :answers="assessmentStore.answers"
-        :is-submitting="assessmentStore.isSubmitting"
-        @go-to="handleGoTo"
+        :questions="assessment.questions"
+        :answers="assessment.answers"
+        :is-submitting="assessment.isSubmitting"
+        @go-to="editAnswer"
         @submit="handleSubmit"
       />
     </div>
 
-    <!-- Submitting -->
-    <div v-else-if="phase === 'submitting'">
-      <LoadingState message="Sedang memproses hasil asesmen..." />
-    </div>
+    <LoadingState v-else-if="phase === 'done'" message="Memuat hasil asesmen..." />
   </div>
 </template>
-
-<style scoped>
-.page-container { max-width: 680px; margin: 0 auto; padding: 1.5rem 1rem 3rem; display: flex; flex-direction: column; gap: 1.5rem; }
-
-/* Cooldown */
-.cooldown-block { text-align: center; padding: 3rem 1rem; display: flex; flex-direction: column; align-items: center; gap: 0.75rem; }
-.cooldown-icon { font-size: 3rem; }
-.cooldown-title { font-size: 1.375rem; font-weight: 700; color: var(--color-text); margin: 0; }
-.cooldown-desc { color: var(--color-muted); font-size: 0.9375rem; margin: 0; }
-.cooldown-date { font-size: 1rem; color: var(--color-text); margin: 0; }
-
-/* Intro */
-.intro-block { display: flex; flex-direction: column; gap: 1.25rem; align-items: flex-start; }
-.intro-icon { font-size: 3rem; }
-.intro-title { font-size: 1.5rem; font-weight: 800; color: var(--color-text); margin: 0; }
-.intro-desc { font-size: 1rem; color: var(--color-text-2); margin: 0; line-height: 1.6; }
-.intro-child { background: var(--color-surface-2); padding: 0.875rem 1rem; border-radius: var(--radius-md); font-size: 0.9375rem; }
-.intro-child-label { font-size: 0.8125rem; color: var(--color-muted); margin: 0 0 0.25rem; }
-.intro-no-child { width: 100%; }
-.intro-info {
-  background: var(--color-primary-light);
-  border: 1px solid #bfdbfe;
-  padding: 1rem;
-  border-radius: var(--radius-md);
-  font-size: 0.9375rem;
-  color: var(--color-text-2);
-  display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
-}
-.intro-info p { margin: 0; }
-
-.intro-start-btn {
-  background: var(--color-primary);
-  color: #fff;
-  border: none;
-  border-radius: var(--radius-md);
-  padding: 0.875rem 2rem;
-  font-size: 1.0625rem;
-  font-weight: 700;
-  cursor: pointer;
-  font-family: inherit;
-  min-height: 52px;
-  transition: background-color 0.15s;
-  width: 100%;
-}
-.intro-start-btn:hover:not(:disabled) { background: var(--color-primary-hover); }
-.intro-start-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-
-/* Question block */
-.question-block { display: flex; flex-direction: column; gap: 1.75rem; }
-
-.mb-alert { margin-bottom: 1rem; }
-</style>

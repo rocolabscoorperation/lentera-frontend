@@ -42,8 +42,6 @@ try {
   const [template] = await assessments.getAssessments()
   const flow = useAssessmentStore()
   flow.setSelectedChild(child)
-  await flow.loadAssessment(template.id)
-  assert.equal(flow.template.id, template.id)
   assert.equal(flow.questions.length, 0)
   await assert.rejects(assessments.startAttempt(template.id, 'anak-orang-lain'), (error) => error.status === 404)
 
@@ -60,74 +58,93 @@ try {
     }
     return adapter(config)
   }
-  await assert.rejects(flow.startAttempt(template.id), (error) =>
+  await assert.rejects(assessments.startAttempt(template.id, child.id), (error) =>
     error.code === 'ASSESSMENT_COOLDOWN' && error.cooldownUntil === '2026-12-30T06:00:00Z')
-  await assert.rejects(flow.startAttempt(template.id), (error) => error.status === 500)
-  const attempt = await flow.startAttempt(template.id)
+  const attempt = await assessments.startAttempt(template.id, child.id)
+  await assert.rejects(assessments.getAttempt(attempt.id), (error) => error.status === 500)
+  const detail = await assessments.getAttempt(attempt.id)
   assert.equal(starts, 2)
   api.defaults.adapter = adapter
 
-  assert.equal(attempt.childId, child.id)
-  assert.equal(attempt.assessmentId, template.id)
-  // Instrumen versi responden: 48 butir, empat opsi berskor 1–4 per butir, 192 deskripsi.
-  const { questions } = flow
-  assert.equal(flow.template.version, template.version)
-  assert.deepEqual(questions.map((question) => question.questionOrder), Array.from({ length: 48 }, (_, i) => i + 1))
-  assert.equal(new Set(questions.map((question) => question.id)).size, 48)
-  const perCategory = Object.entries(Object.groupBy(questions, (question) => question.category))
-  assert.deepEqual(perCategory.map(([category, items]) => [category, items.length]), [
+  assert.equal(detail.attempt.childId, child.id)
+  assert.equal(detail.attempt.assessmentId, template.id)
+  assert.throws(() => flow.loadAttempt({ ...detail, questions: [] }), /Belum ada pertanyaan/)
+  flow.loadAttempt(detail)
+  const questionCount = 48
+  assert.deepEqual(flow.questions.map((question) => question.questionOrder), Array.from({ length: questionCount }, (_, index) => index + 1))
+  assert.equal(new Set(flow.questions.map((question) => question.id)).size, questionCount)
+  const categories = [
     ['Kemampuan Komunikasi dan Interaksi Sosial', 11],
     ['Regulasi Emosi', 7],
     ['Kemandirian (Activities of Daily Living/ADL)', 8],
     ['Kesiapan Akademik', 9],
     ['Persepsi Sensorik dan Kemampuan Motorik', 13],
-  ])
-  for (const question of questions) {
+  ]
+  assert.deepEqual(flow.questions.map((question) => question.category),
+    categories.flatMap(([category, count]) => Array(count).fill(category)))
+  for (const question of flow.questions) {
     assert.equal(question.optionsSource, 'template')
     assert.deepEqual(question.options.map((option) => option.value), [1, 2, 3, 4])
+    assert.ok(question.options.every((option) => option.description.trim()))
+    assert.doesNotMatch(question.questionText, /profil cara komunikasi/i)
   }
-  const descriptions = questions.flatMap((question) => question.options.map((option) => option.description))
-  assert.equal(descriptions.filter(Boolean).length, 192)
-  // Butir durasi berada di baris 7 tabel Regulasi Emosi dan memakai deskripsi durasinya sendiri.
-  const calmDown = perCategory[1][1][6]
-  assert.match(calmDown.questionText, /^Setelah tantrum, berapa lama/)
-  assert.match(calmDown.options[0].description, /lebih dari 30 menit/)
-  assert.match(calmDown.options[3].description, /kurang dari 5 menit/)
-  // Profil cara komunikasi adalah informasi pendukung, bukan butir berskor.
-  assert.ok(questions.every((question) => !/profil cara komunikasi/i.test(question.questionText)))
+  assert.equal(flow.questions.flatMap((question) => question.options).length, 192)
+  const duration = flow.questions[17]
+  assert.match(duration.questionText, /^Setelah tantrum, berapa lama/)
+  assert.match(duration.options[0].description, /lebih dari 30 menit/)
+  assert.match(duration.options[3].description, /kurang dari 5 menit/)
 
-  // Nilai di luar opsi butir ditolak oleh store dan oleh API.
-  const [first] = questions
-  for (const value of [0, 5, 2.5, '3']) assert.equal(flow.setAnswer(first.id, value), false)
-  assert.equal(flow.setAnswer('butir-lain', 3), false)
-  assert.equal(flow.answeredCount, 0)
-  await assert.rejects(
-    assessments.submitAnswers(attempt.id, { answers: [{ questionId: first.id, answer: 5 }] }),
-    (error) => error.status === 422,
-  )
-  for (const question of questions) assert.equal(flow.setAnswer(question.id, 4), true)
-  assert.equal(flow.setAnswer(first.id, 1), true)
-  assert.equal(flow.getAnswer(first.id), 1)
-  assert.equal(flow.allAnswered, true)
-
-  // Tanpa daftar opsi, butir mengikuti skala template lama. Daftar opsi yang cacat tidak bisa dijawab.
-  const legacy = assessments.mapQuestion({ id: 'lama', questionText: 'Butir template lama' })
+  const baseOptions = flow.questions[0].options
+  const legacy = assessments.mapQuestion({ id: 'lama' })
   assert.equal(legacy.optionsSource, 'legacy')
-  assert.deepEqual(legacy.options.map((option) => option.value), [1, 2, 3, 4, 5])
-  const malformed = [
-    [],
-    'opsi',
-    [{ value: 1, description: '' }],
-    [{ value: '1', description: 'Teks' }],
-    [{ value: 1, description: 'A' }, { value: 1, description: 'B' }],
-  ]
-  for (const options of malformed) {
-    const broken = assessments.mapQuestion({ id: 'cacat', options })
+  assert.deepEqual(legacy.options.map(({ value }) => value), [1, 2, 3, 4, 5])
+  for (const options of [
+    undefined, null, [], 'opsi', baseOptions.slice(0, 3), [...baseOptions, { value: 5, description: 'Lima' }],
+    baseOptions.map((option) => ({ ...option, value: 1 })),
+    baseOptions.map((option) => ({ ...option, description: ' ' })),
+    baseOptions.map((option) => ({ ...option, value: String(option.value) })),
+  ]) {
+    const broken = assessments.mapQuestion({ id: 'cacat', options }, true)
     assert.equal(broken.optionsSource, 'invalid')
     assert.equal(assessments.isValidAnswer(broken, 1), false)
   }
 
-  const { id } = await flow.submitAssessment()
+  await assert.rejects(
+    assessments.submitAnswers(attempt.id, { answers: [{ questionId: flow.questions[0].id, answer: 5 }] }),
+    (error) => error.status === 422,
+  )
+  for (const question of [...flow.questions].reverse()) flow.setAnswer(question.id, 3)
+  let saves = 0
+  let submits = 0
+  api.defaults.adapter = async (config) => {
+    if (config.url.endsWith('/answers')) {
+      assert.deepEqual(JSON.parse(config.data).answers.map(({ questionId }) => questionId),
+        flow.questions.map(({ id }) => id))
+      if (++saves === 1) throw { config, response: { status: 500 } }
+    }
+    if (config.url.endsWith('/submit') && ++submits === 1) {
+      throw { config, response: { status: 503, data: { error: { code: 'METHODOLOGY_NOT_CONFIGURED' } } } }
+    }
+    const response = await adapter(config)
+    if (config.url.endsWith('/submit')) response.data = { data: { id: '' } }
+    return response
+  }
+  flow.setAnswer(flow.questions[0].id, 5)
+  flow.setAnswer('bukan-butir', 4)
+  assert.equal(flow.answeredCount, questionCount)
+  assert.equal(flow.getAnswer(flow.questions[0].id), 3)
+  await assert.rejects(flow.submitAssessment(), (error) => error.status === 500)
+  const submitting = flow.submitAssessment()
+  await assert.rejects(flow.submitAssessment(), /belum siap/)
+  await assert.rejects(submitting, (error) => error.code === 'METHODOLOGY_NOT_CONFIGURED')
+  assert.equal(flow.getAnswer(flow.questions[0].id), 3)
+  const saved = await assessments.getAttempt(attempt.id)
+  assert.equal(saved.answers.length, questionCount)
+  flow.loadAttempt(saved)
+  const id = await flow.submitAssessment()
+  assert.equal(saves, 2)
+  assert.equal(submits, 2)
+  api.defaults.adapter = adapter
   assert.equal((await results.getResults()).length, 2)
   assert.equal((await results.getResult(id)).placement, 'Sekolah Inklusi')
   assert.equal((await getSchoolRecommendations(id)).length, 2)
@@ -153,12 +170,81 @@ try {
   await auth.logout()
   assert.equal(auth.isAuthenticated, false)
   assert.equal(storage.has('lentera_token'), false)
-  await auth.register({ phoneNumber: '081222222222', password: 'contoh123' })
+  const newAccount = { phoneNumber: '081222222222', password: 'contoh123' }
+  await assert.rejects(authService.register({ ...newAccount, password: 'pendek' }), (error) => error.status === 422)
+  await assert.rejects(authService.register({ ...newAccount, password: 'é'.repeat(37) }), (error) => error.status === 422)
+  await auth.register(newAccount)
+  await assert.rejects(authService.register(newAccount), (error) => error.status === 409)
   assert.equal(auth.isAuthenticated, true)
   assert.equal((await children.getChildren()).length, 0)
   assert.equal((await results.getResults()).length, 0)
   await assert.rejects(results.getResult(id), (error) => error.status === 404)
-  console.log('Alur mock: bearer, profil, attempt, 48 butir berskala 1–4, cooldown, hasil, PDF dan logout lulus.')
+  // PRO-01: /parents/me answers the bare profile; a rejected save keeps what was stored.
+  const { useParentStore } = await server.ssrLoadModule('/src/stores/profile/parent.ts')
+  const parent = useParentStore()
+  await parent.fetchProfile()
+  assert.equal(parent.hasLoaded, true)
+  assert.equal(parent.profile.name, '')
+  const profileInput = { name: 'Sari Dewi', birthDate: '1990-01-31', gender: 'Perempuan', address: 'Jl. Uji 1' }
+  await parent.updateProfile({ ...profileInput, latitude: -8.65, longitude: 115.21 })
+  assert.equal(parent.profile.address, 'Jl. Uji 1')
+  assert.equal(parent.profile.latitude, -8.65)
+  await assert.rejects(parent.updateProfile({ ...profileInput, name: ' ' }), (error) => error.status === 422)
+  assert.equal(parent.profile.name, 'Sari Dewi')
+  assert.equal(parent.error, null)
+  assert.equal(parent.isLoading, false)
+  await parent.fetchProfile()
+  assert.equal(parent.profile.birthDate, '1990-01-31')
+  assert.equal(parent.profile.longitude, 115.21)
+  await parent.updateProfile({ name: 'Sari Dewi' })
+  assert.equal(parent.profile.birthDate, '')
+  assert.equal(parent.profile.gender, '')
+  assert.equal(parent.profile.latitude, undefined)
+
+  // PRO-02: several children, the chosen one stays in sync, other accounts' IDs are refused.
+  const { useChildrenStore } = await server.ssrLoadModule('/src/stores/profile/children.ts')
+  const { getChild } = await server.ssrLoadModule('/src/services/profile/children.ts')
+  const childrenStore = useChildrenStore()
+  const assessment = useAssessmentStore()
+  await childrenStore.fetchChildren()
+  assert.equal(childrenStore.children.length, 0)
+  const childInput = { name: 'Anak Satu', birthDate: '2018-03-04', gender: 'Laki-laki' }
+  const first = await childrenStore.createChild(childInput)
+  const second = await childrenStore.createChild({ ...childInput, name: 'Anak Dua', gender: 'Perempuan' })
+  assessment.setSelectedChild(second)
+  await childrenStore.updateChild(first.id, { ...childInput, name: 'Anak Satu Baru' })
+  assert.equal(assessment.selectedChild.id, second.id)
+  await childrenStore.updateChild(second.id, { ...childInput, name: 'Anak Dua Baru' })
+  assert.equal(assessment.selectedChild.name, 'Anak Dua Baru')
+  await childrenStore.fetchChildren()
+  assert.deepEqual(childrenStore.children.map((child) => child.name), ['Anak Satu Baru', 'Anak Dua Baru'])
+  await assert.rejects(getChild('demo-child-1'), (error) => error.status === 404)
+  await assert.rejects(childrenStore.updateChild('demo-child-1', childInput), (error) => error.status === 404)
+  await auth.logout()
+  assert.equal(childrenStore.children.length, 0)
+  assert.equal(assessment.selectedChild, null)
+  assert.equal(parent.profile, null)
+  await auth.login(newAccount)
+
+  api.defaults.adapter = async (config) => ({ config, status: 200, headers: {}, data: { data: { user: {} } } })
+  try {
+    await assert.rejects(authService.login(valid), (error) => error.message === 'API tidak mengembalikan sesi yang valid.')
+  } finally {
+    api.defaults.adapter = adapter
+  }
+
+  setActivePinia(createPinia())
+  const restored = useAuthStore()
+  await restored.initialize()
+  assert.equal(restored.user.phoneNumber, '+6281222222222')
+
+  storage.set('lentera_token', 'mock:invalid')
+  setActivePinia(createPinia())
+  const rejected = useAuthStore()
+  await rejected.initialize()
+  assert.equal(rejected.isAuthenticated, false)
+  assert.equal(storage.has('lentera_token'), false)
+  console.log('Alur mock: validasi akun, pemulihan sesi, profil, attempt, cooldown, hasil dan PDF lulus.')
 } finally {
   await server.close()
 }

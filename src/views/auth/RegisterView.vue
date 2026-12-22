@@ -1,11 +1,16 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import BaseInput from '@/components/ui/BaseInput.vue'
-import BaseButton from '@/components/ui/BaseButton.vue'
-import BaseAlert from '@/components/ui/BaseAlert.vue'
+import { Icon } from '@iconify/vue'
+import circleAlert from '@iconify-icons/lucide/circle-alert'
+import loaderCircle from '@iconify-icons/lucide/loader-circle'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import { Field, FieldError, FieldLabel } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
 import { useAuthStore } from '@/stores/auth/auth'
 import type { ApiError } from '@/types/api'
+import { PHONE_PATTERN, normalizePhone } from '@/utils/phone'
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -22,12 +27,14 @@ function validate(): boolean {
     errors.value.phoneNumber = 'Nomor telepon wajib diisi'
     valid = false
   }
-  else if (!/^\+?[0-9]{8,15}$/.test(form.value.phoneNumber.trim())) {
+  else if (!PHONE_PATTERN.test(normalizePhone(form.value.phoneNumber))) {
     errors.value.phoneNumber = 'Masukkan nomor telepon yang valid'
     valid = false
   }
-  if (!form.value.password || form.value.password.length < 6) {
-    errors.value.password = 'Kata sandi minimal 6 karakter'
+  // Backend limits passwords to 8–72 bytes (bcrypt), so count bytes, not characters.
+  const passwordBytes = new TextEncoder().encode(form.value.password).length
+  if (passwordBytes < 8 || passwordBytes > 72) {
+    errors.value.password = passwordBytes < 8 ? 'Kata sandi terlalu pendek' : 'Kata sandi terlalu panjang'
     valid = false
   }
   if (form.value.password !== form.value.confirmPassword) {
@@ -39,74 +46,88 @@ function validate(): boolean {
 }
 
 async function handleSubmit() {
-  if (!validate()) return
+  if (auth.isLoading || !validate()) return
   submitError.value = null
   try {
-    const authenticated = await auth.register({ phoneNumber: form.value.phoneNumber.trim(), password: form.value.password })
+    const authenticated = await auth.register({ phoneNumber: form.value.phoneNumber, password: form.value.password })
     router.push(authenticated ? '/profile' : '/login?registered=1')
   } catch (e) {
     const error = e as ApiError
-    if (error.fieldErrors?.phoneNumber) errors.value.phoneNumber = error.fieldErrors.phoneNumber
-    submitError.value = error.message ?? 'Gagal mendaftar. Silakan coba lagi.'
+    // The backend answers 409 for a phone number that already has an account.
+    if (error.status === 409) errors.value.phoneNumber = 'Nomor telepon sudah terdaftar. Silakan masuk.'
+    else submitError.value = error.message ?? 'Gagal mendaftar. Silakan coba lagi.'
   }
 }
 </script>
 
 <template>
   <div>
-    <h1 class="auth-heading">Buat Akun LENTERA</h1>
-    <p class="auth-sub">Daftar untuk memulai asesmen pendidikan anak Anda.</p>
+    <h1 class="text-xl font-bold text-foreground">Buat Akun LENTERA</h1>
+    <p class="mt-1.5 mb-6 text-sm text-muted-foreground">Daftar untuk memulai asesmen pendidikan anak Anda.</p>
 
-    <form @submit.prevent="handleSubmit" novalidate class="auth-form">
-      <BaseAlert v-if="submitError" variant="danger" dismissible @dismiss="submitError = null">
-        {{ submitError }}
-      </BaseAlert>
+    <form class="flex flex-col gap-5" novalidate @submit.prevent="handleSubmit">
+      <Alert v-if="submitError" variant="destructive" class="rounded-md">
+        <Icon :icon="circleAlert" aria-hidden="true" />
+        <AlertDescription>{{ submitError }}</AlertDescription>
+      </Alert>
 
-      <BaseInput
-        v-model="form.phoneNumber"
-        label="Nomor Telepon"
-        type="tel"
-        placeholder="Contoh: 08123456789"
-        autocomplete="username"
-        :error="errors.phoneNumber"
-        required
-      />
+      <Field :data-invalid="!!errors.phoneNumber">
+        <FieldLabel for="register-phone">Nomor Telepon</FieldLabel>
+        <Input
+          id="register-phone"
+          v-model="form.phoneNumber"
+          class="h-11 border-muted-foreground"
+          type="tel"
+          placeholder="Contoh: 08123456789"
+          autocomplete="username"
+          required
+          :aria-invalid="!!errors.phoneNumber"
+          :aria-describedby="errors.phoneNumber ? 'register-phone-error' : undefined"
+        />
+        <FieldError v-if="errors.phoneNumber" id="register-phone-error">{{ errors.phoneNumber }}</FieldError>
+      </Field>
 
-      <BaseInput
-        v-model="form.password"
-        label="Kata Sandi"
-        type="password"
-        placeholder="Minimal 6 karakter"
-        autocomplete="new-password"
-        :error="errors.password"
-        required
-      />
+      <Field :data-invalid="!!errors.password">
+        <FieldLabel for="register-password">Kata Sandi</FieldLabel>
+        <Input
+          id="register-password"
+          v-model="form.password"
+          class="h-11 border-muted-foreground"
+          type="password"
+          placeholder="8–72 byte"
+          autocomplete="new-password"
+          required
+          :aria-invalid="!!errors.password"
+          :aria-describedby="errors.password ? 'register-password-error' : undefined"
+        />
+        <FieldError v-if="errors.password" id="register-password-error">{{ errors.password }}</FieldError>
+      </Field>
 
-      <BaseInput
-        v-model="form.confirmPassword"
-        label="Konfirmasi Kata Sandi"
-        type="password"
-        placeholder="Ulangi kata sandi"
-        autocomplete="new-password"
-        :error="errors.confirmPassword"
-        required
-      />
+      <Field :data-invalid="!!errors.confirmPassword">
+        <FieldLabel for="register-confirm">Konfirmasi Kata Sandi</FieldLabel>
+        <Input
+          id="register-confirm"
+          v-model="form.confirmPassword"
+          class="h-11 border-muted-foreground"
+          type="password"
+          placeholder="Ulangi kata sandi"
+          autocomplete="new-password"
+          required
+          :aria-invalid="!!errors.confirmPassword"
+          :aria-describedby="errors.confirmPassword ? 'register-confirm-error' : undefined"
+        />
+        <FieldError v-if="errors.confirmPassword" id="register-confirm-error">{{ errors.confirmPassword }}</FieldError>
+      </Field>
 
-      <BaseButton type="submit" variant="primary" full size="lg" :loading="auth.isLoading">
+      <Button type="submit" class="h-12 w-full text-base" :disabled="auth.isLoading" :aria-busy="auth.isLoading">
+        <Icon v-if="auth.isLoading" :icon="loaderCircle" class="animate-spin" aria-hidden="true" />
         Daftar
-      </BaseButton>
+      </Button>
     </form>
 
-    <p class="auth-switch">
+    <p class="mt-5 mb-0 text-center text-sm text-muted-foreground">
       Sudah punya akun?
       <RouterLink to="/login">Masuk sekarang</RouterLink>
     </p>
   </div>
 </template>
-
-<style scoped>
-.auth-heading { font-size: 1.375rem; font-weight: 700; margin: 0 0 0.375rem; color: var(--color-text); }
-.auth-sub { font-size: 0.9375rem; color: var(--color-muted); margin: 0 0 1.5rem; }
-.auth-form { display: flex; flex-direction: column; gap: 1.125rem; }
-.auth-switch { text-align: center; font-size: 0.9375rem; color: var(--color-muted); margin: 1.25rem 0 0; }
-</style>
