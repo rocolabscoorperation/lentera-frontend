@@ -116,7 +116,8 @@ export function setupMocks() {
   mock.onPost('/auth/register').reply((config) => {
     // Mirrors lentera-backend: 422 for an invalid phone/password, 409 for a duplicate phone.
     const { phoneNumber, password } = payload(config)
-    if (!PHONE_PATTERN.test(phoneNumber ?? '') || typeof password !== 'string' || password.length < 8) return [422, {}]
+    const passwordBytes = typeof password === 'string' ? new TextEncoder().encode(password).length : 0
+    if (!PHONE_PATTERN.test(phoneNumber ?? '') || passwordBytes < 8 || passwordBytes > 72) return [422, {}]
     if (accounts.has(phoneNumber)) return [409, {}]
     const user: User = { id: `demo-user-${++sequence}`, phoneNumber, createdAt: now() }
     // Like the backend, registration creates an empty parent profile.

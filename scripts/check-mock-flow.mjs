@@ -97,12 +97,34 @@ try {
   await auth.logout()
   assert.equal(auth.isAuthenticated, false)
   assert.equal(storage.has('lentera_token'), false)
-  await auth.register({ phoneNumber: '081222222222', password: 'contoh123' })
+  const newAccount = { phoneNumber: '081222222222', password: 'contoh123' }
+  await assert.rejects(authService.register({ ...newAccount, password: 'pendek' }), (error) => error.status === 422)
+  await assert.rejects(authService.register({ ...newAccount, password: 'é'.repeat(37) }), (error) => error.status === 422)
+  await auth.register(newAccount)
+  await assert.rejects(authService.register(newAccount), (error) => error.status === 409)
   assert.equal(auth.isAuthenticated, true)
   assert.equal((await children.getChildren()).length, 0)
   assert.equal((await results.getResults()).length, 0)
   await assert.rejects(results.getResult(id), (error) => error.status === 404)
-  console.log('Alur mock: bearer, profil, attempt, cooldown, hasil, PDF dan logout lulus.')
+  api.defaults.adapter = async (config) => ({ config, status: 200, headers: {}, data: { data: { user: {} } } })
+  try {
+    await assert.rejects(authService.login(valid), (error) => error.message === 'API tidak mengembalikan sesi yang valid.')
+  } finally {
+    api.defaults.adapter = adapter
+  }
+
+  setActivePinia(createPinia())
+  const restored = useAuthStore()
+  await restored.initialize()
+  assert.equal(restored.user.phoneNumber, '+6281222222222')
+
+  storage.set('lentera_token', 'mock:invalid')
+  setActivePinia(createPinia())
+  const rejected = useAuthStore()
+  await rejected.initialize()
+  assert.equal(rejected.isAuthenticated, false)
+  assert.equal(storage.has('lentera_token'), false)
+  console.log('Alur mock: validasi akun, pemulihan sesi, profil, attempt, cooldown, hasil dan PDF lulus.')
 } finally {
   await server.close()
 }
