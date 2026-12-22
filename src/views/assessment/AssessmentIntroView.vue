@@ -190,7 +190,7 @@ async function handleSubmit() {
     </section>
 
     <div v-else-if="phase === 'questions' && assessment.currentQuestion" class="flex flex-col gap-5">
-      <AssessmentProgress :current="assessment.currentIndex + 1" :total="assessment.totalQuestions" />
+      <AssessmentProgress :answered="assessment.answeredCount" :total="assessment.totalQuestions" />
 
       <AssessmentQuestion
         :question="assessment.currentQuestion"
@@ -205,7 +205,6 @@ async function handleSubmit() {
       />
       <AssessmentNavigation
         :can-prev="assessment.currentIndex > 0"
-        :can-next="true"
         :is-last="editingReview || assessment.currentIndex === assessment.totalQuestions - 1"
         :has-answer="currentAnswer != null"
         @prev="assessment.navigateTo(assessment.currentIndex - 1)"

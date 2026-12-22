@@ -4,6 +4,8 @@ import type { AssessmentQuestion, AssessmentAttempt, AssessmentAttemptDetail, As
 import type { Child } from '@/types/profile/child'
 import { isEntityId, type EntityId } from '@/types/common'
 import { submitAnswers, submitAttempt } from '@/services/assessment/assessments'
+import { getResults } from '@/services/result/results'
+import type { ApiError } from '@/types/api'
 
 export const useAssessmentStore = defineStore('assessment', () => {
   const selectedChild = ref<Child | null>(null)
@@ -12,6 +14,7 @@ export const useAssessmentStore = defineStore('assessment', () => {
   const answers = ref(new Map<string, AssessmentAnswerInput>())
   const currentIndex = ref(0)
   const isSubmitting = ref(false)
+  let answersSaved = false
 
   const currentQuestion = computed(() => questions.value[currentIndex.value] ?? null)
   const totalQuestions = computed(() => questions.value.length)
@@ -39,6 +42,7 @@ export const useAssessmentStore = defineStore('assessment', () => {
     attempt.value = detail.attempt
     questions.value = detail.questions
     for (const { questionId, answer } of detail.answers ?? []) setAnswer(questionId, answer)
+    answersSaved = allAnswered.value
     const unanswered = questions.value.findIndex((question) => !answers.value.has(String(question.id)))
     navigateTo(unanswered === -1 ? questions.value.length - 1 : unanswered)
   }
@@ -48,6 +52,7 @@ export const useAssessmentStore = defineStore('assessment', () => {
     if (isSubmitting.value || !question || !Number.isInteger(answer) || answer < 1 || answer > 5 ||
         getAnswer(questionId) === answer) return
     answers.value.set(String(question.id), { questionId: question.id, answer })
+    answersSaved = false
   }
 
   function getAnswer(questionId: EntityId): number | undefined {
@@ -65,12 +70,27 @@ export const useAssessmentStore = defineStore('assessment', () => {
     }
     isSubmitting.value = true
     try {
-      await submitAnswers(activeAttempt.id, { answers: Array.from(answers.value.values()) })
-      if (attempt.value !== activeAttempt) throw new Error('Asesmen sudah ditutup.')
-      const { resultId, id } = await submitAttempt(activeAttempt.id)
-      const result = resultId ?? id
-      if (!isEntityId(result)) throw new Error('API belum mengembalikan ID hasil yang valid.')
-      return result
+      if (!answersSaved) {
+        await submitAnswers(activeAttempt.id, { answers: Array.from(answers.value.values()) })
+        if (attempt.value !== activeAttempt) throw new Error('Asesmen sudah ditutup.')
+        answersSaved = true
+      }
+      try {
+        const { resultId, id } = await submitAttempt(activeAttempt.id)
+        const result = resultId ?? id
+        if (isEntityId(result)) return result
+        throw new Error('API belum mengembalikan ID hasil yang valid.')
+      } catch (error) {
+        const { status, code } = error as ApiError
+        if (attempt.value === activeAttempt && code !== 'METHODOLOGY_NOT_CONFIGURED' &&
+            (!status || status === 409 || status >= 500)) {
+          const result = await getResults()
+            .then((results) => results.find((item) => String(item.attemptId) === String(activeAttempt.id)))
+            .catch(() => undefined)
+          if (isEntityId(result?.id)) return result.id
+        }
+        throw error
+      }
     } finally {
       if (attempt.value === activeAttempt) isSubmitting.value = false
     }
@@ -82,6 +102,7 @@ export const useAssessmentStore = defineStore('assessment', () => {
     answers.value.clear()
     currentIndex.value = 0
     isSubmitting.value = false
+    answersSaved = false
   }
 
   function reset(): void {

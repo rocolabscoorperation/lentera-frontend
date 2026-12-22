@@ -72,7 +72,35 @@ try {
   flow.loadAttempt(detail)
   assert.deepEqual(flow.questions.map((question) => question.questionOrder), [1, 2, 3, 4, 5])
   for (const question of flow.questions) flow.setAnswer(question.id, 3)
+  let saves = 0
+  let submits = 0
+  api.defaults.adapter = async (config) => {
+    if (config.url.endsWith('/answers') && ++saves === 1) {
+      throw { config, response: { status: 500 } }
+    }
+    if (config.url.endsWith('/submit') && ++submits === 1) {
+      throw { config, response: { status: 503, data: { error: { code: 'METHODOLOGY_NOT_CONFIGURED' } } } }
+    }
+    const response = await adapter(config)
+    if (config.url.endsWith('/submit')) response.data = { data: { id: '' } }
+    return response
+  }
+  flow.setAnswer(flow.questions[0].id, 6)
+  flow.setAnswer('bukan-butir', 4)
+  assert.equal(flow.answeredCount, 5)
+  assert.equal(flow.getAnswer(flow.questions[0].id), 3)
+  await assert.rejects(flow.submitAssessment(), (error) => error.status === 500)
+  const submitting = flow.submitAssessment()
+  await assert.rejects(flow.submitAssessment(), /belum siap/)
+  await assert.rejects(submitting, (error) => error.code === 'METHODOLOGY_NOT_CONFIGURED')
+  assert.equal(flow.getAnswer(flow.questions[0].id), 3)
+  const saved = await assessments.getAttempt(attempt.id)
+  assert.equal(saved.answers.length, 5)
+  flow.loadAttempt(saved)
   const id = await flow.submitAssessment()
+  assert.equal(saves, 2)
+  assert.equal(submits, 2)
+  api.defaults.adapter = adapter
   assert.equal((await results.getResults()).length, 2)
   assert.equal((await results.getResult(id)).placement, 'Sekolah Inklusi')
   assert.equal((await getSchoolRecommendations(id)).length, 2)

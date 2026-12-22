@@ -3,10 +3,8 @@ import BaseButton from '@/components/ui/BaseButton.vue'
 
 interface Props {
   canPrev: boolean
-  canNext: boolean
   isLast: boolean
   hasAnswer: boolean
-  isSubmitting?: boolean
 }
 
 const props = defineProps<Props>()
@@ -40,7 +38,6 @@ const emit = defineEmits<{
       v-else
       variant="primary"
       :disabled="!props.hasAnswer"
-      :loading="props.isSubmitting"
       @click="emit('submit')"
     >
       Lihat Ringkasan

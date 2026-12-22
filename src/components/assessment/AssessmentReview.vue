@@ -41,14 +41,20 @@ const unanswered = () =>
       >
         <div class="review-item-header">
           <span class="review-item-num">{{ idx + 1 }}</span>
-          <button class="review-item-edit" type="button" @click="emit('goTo', idx)">
+          <button
+            class="review-item-edit"
+            type="button"
+            :aria-label="`Edit jawaban ${idx + 1}`"
+            :disabled="props.isSubmitting"
+            @click="emit('goTo', idx)"
+          >
             Edit
           </button>
         </div>
         <p class="review-item-question">{{ q.questionText }}</p>
         <p class="review-item-answer">
           <template v-if="props.answers.has(String(q.id))">
-            Jawaban: <strong>{{ props.answers.get(String(q.id))?.answer }}</strong>
+            <strong>{{ props.answers.get(String(q.id))?.answer }}</strong>
           </template>
           <template v-else>
             <span class="review-item-missing">Belum dijawab</span>
