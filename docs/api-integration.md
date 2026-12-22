@@ -55,7 +55,7 @@ Acuan isi adalah `references/Instrumen Rekomendasi Penentuan Keputusan Versi Res
 
 ### Bentuk data
 
-Setiap pertanyaan pada detail attempt membawa daftar opsi terurut. Template membawa `version` dari API dan frontend menampilkannya apa adanya.
+Pada backend [PR #24](https://github.com/rocolabscoorperation/lentera-backend/pull/24), detail attempt membawa daftar opsi terurut. Backend [PR #30](https://github.com/rocolabscoorperation/lentera-backend/pull/30) juga mengirim `attempt.version` dan `progress: { answered, total }`. Frontend menampilkan versi dari template dan memakai penanda `responden-v1` untuk memastikan katalog lengkap. Progres layar dihitung dari jawaban yang dipulihkan dan perubahan pengguna selama pengisian.
 
 ```json
 {
@@ -78,10 +78,12 @@ Setiap pertanyaan pada detail attempt membawa daftar opsi terurut. Template memb
 | `optionsSource` | Kondisi dari API | Perilaku frontend |
 | --- | --- | --- |
 | `template` | `options` berisi masing-masing nilai 1–4 tepat satu kali dengan deskripsi terisi | Nilai, teks, dan urutan dipakai sesuai kiriman API. |
-| `legacy` | Seluruh butir dalam attempt diterima tanpa field `options` | Butir memakai bilangan 1–5 tanpa deskripsi, sesuai `docs/api.md` backend untuk template sebelum versi responden. |
-| `invalid` | `options` hilang pada butir dalam attempt berkatalog, atau tidak memenuhi format 1–4 | Butir tidak punya opsi, sehingga tidak ada nilai yang bisa disimpan. |
+| `legacy` | Attempt tanpa katalog mengirim `options: []` atau versi API sebelumnya tidak mengirim field tersebut | Butir memakai bilangan 1–5 tanpa deskripsi, sesuai `docs/api.md` backend untuk template sebelum versi responden. |
+| `invalid` | `options` kosong atau hilang pada attempt `responden-v1` atau berkatalog, atau formatnya di luar 1–4 | Butir tidak punya opsi, sehingga tidak ada nilai yang bisa disimpan. |
 
 Store asesmen hanya menyimpan jawaban yang nilainya ada pada opsi butir. Jawaban tersimpan dari API yang nilainya di luar opsi dihitung sebagai belum dijawab. Payload simpan tetap `{ "answers": [{ "questionId": "12", "answer": 3 }] }`.
+
+Backend `main` pada `a2d7146` masih belum membawa katalog. Kontrak di atas diverifikasi dengan backend PR #30 pada `b58dfe2` dan PostgreSQL lokal. Database yang dipakai deployment perlu berisi template dan butir `responden-v1` agar katalog muncul. Pada PR #30 jawaban bisa disimpan. Finalisasi masih mendapat 503 `METHODOLOGY_NOT_CONFIGURED` karena metode rekomendasi sekolah belum terpasang.
 
 ### Isi instrumen
 

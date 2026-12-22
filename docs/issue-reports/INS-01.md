@@ -100,10 +100,26 @@ Pekerjaan dibuat di branch `feat/ins-01-respondent-template` dari `main` pada `e
 - Build dan `check:mock` lulus. Perbandingan fixture dengan DOCX memverifikasi 48 pertanyaan dan 192 deskripsi persis sesuai C.1–C.5.
 - Kontrak mock terverifikasi. Backend `a2d7146` masih belum mengirim opsi dan field profil komunikasi. Penanda versi lama masih menunggu L05.
 
+## Integrasi terhadap backend Go PR #30
+
+Backend `main` (`a2d7146`) belum membawa katalog. Implementasi tersedia pada [L07 / PR #24](https://github.com/rocolabscoorperation/lentera-backend/pull/24), kontrak versi pada [L05 / PR #28](https://github.com/rocolabscoorperation/lentera-backend/pull/28), dan alur penyimpanan pada [L09 / PR #30](https://github.com/rocolabscoorperation/lentera-backend/pull/30).
+
+- `src/services/assessment/assessments.ts` — sebelumnya `options: []` selalu dianggap cacat. Sekarang template lama dengan daftar kosong mendapat skala 1–5, dan attempt `responden-v1` dengan opsi kosong, hilang, atau salah tetap diblokir. Respons sebelumnya yang belum mengirim `attempt.version` masih terbaca.
+- `src/types/assessment/assessment.ts` — detail attempt menampung `attempt.version` serta `progress` sesuai DTO backend. Field bersifat opsional agar respons `main` yang lebih lama tetap kompatibel.
+- `src/mocks/index.ts` dan `scripts/check-mock-flow.mjs` — mock mengirim versi dan progres. Uji membedakan `options: []` pada legacy dari opsi yang kosong atau hilang pada versi responden.
+- `docs/api-integration.md` — mendokumentasikan perilaku kedua versi, sumber kontrak, dan dependensi deployment.
+
+### Verifikasi integrasi
+
+- Build dan `check:mock` lulus.
+- `go test ./internal/delivery/http -run 'Test(AttemptAnswers|Instrument|Catalog)' -count=1` lulus pada backend `b58dfe2` dengan PostgreSQL 18 lokal.
+- Service frontend dengan mock dimatikan memuat template aktif dan membaca 48 soal serta 192 deskripsi asli dari Go. Skor 5 ditolak backend dengan 422 untuk responden dan diterima untuk legacy dengan `options: []`. Detail attempt memulihkan pilihan dan progres.
+- Setelah menyimpan semua 48 jawaban, finalisasi memberi 503 `METHODOLOGY_NOT_CONFIGURED`. Pembacaan ulang melalui service mengonfirmasi 48 jawaban dan progres tersimpan. Metode rekomendasi sekolah dan seed produksi masih perlu tersedia pada deployment.
+
 ## Pekerjaan tersisa
 
-- Setelah L07 selesai, uji `mapQuestion()` terhadap payload backend nyata dan cek 48 butir, 192 deskripsi, serta teksnya terhadap tabel sumber.
-- Setelah L05 selesai, sesuaikan penanda versi dan perlakuan percobaan lama. Aturan `legacy` saat ini adalah asumsi dari `docs/api.md` backend.
+- Verifikasi kembali katalog di deployment setelah PR backend digabung dan template responden diisi.
+- Konfirmasi kontrak L05 setelah review dan audit data lama di deployment. Kompatibilitas frontend sudah diuji dengan respons Go untuk template lama dan responden.
 - Field backend untuk jenjang pendidikan, tempat bersekolah, hubungan dengan anak, dan profil cara komunikasi perlu diputuskan di L05 sebelum web mengumpulkannya.
 - Butir dengan `optionsSource: 'invalid'` belum menampilkan pesan di UI. Ini bagian kriteria ketiga ASE-03.
 - `src/views/GuideView.vue` masih menyebut skala 1–5 dan menjadi bagian PUB-01.

@@ -64,6 +64,9 @@ try {
   await assert.rejects(assessments.getAttempt(attempt.id), (error) => error.status === 500)
   const detail = await assessments.getAttempt(attempt.id)
   assert.equal(starts, 2)
+  assert.equal(attempt.version, 'responden-v1')
+  assert.equal(detail.attempt.version, attempt.version)
+  assert.deepEqual(detail.progress, { answered: 0, total: 48 })
   api.defaults.adapter = adapter
 
   assert.equal(detail.attempt.childId, child.id)
@@ -109,6 +112,32 @@ try {
     assert.equal(assessments.isValidAnswer(broken, 1), false)
   }
 
+  for (const [version, options, source] of [
+    ['v1', [], 'legacy'],
+    [undefined, undefined, 'legacy'],
+    ['responden-v1', [], 'invalid'],
+    ['responden-v1', undefined, 'invalid'],
+  ]) {
+    api.defaults.adapter = async (config) => {
+      const response = await adapter(config)
+      const payload = response.data.data
+      response.data = { data: {
+        ...payload,
+        attempt: { ...payload.attempt, version },
+        questions: payload.questions.map((question) => ({ ...question, options })),
+      } }
+      return response
+    }
+    try {
+      const variant = await assessments.getAttempt(attempt.id)
+      assert.ok(variant.questions.every((question) => question.optionsSource === source))
+      const expected = source === 'legacy' ? [1, 2, 3, 4, 5] : []
+      assert.deepEqual(variant.questions[0].options.map(({ value }) => value), expected)
+    } finally {
+      api.defaults.adapter = adapter
+    }
+  }
+
   await assert.rejects(
     assessments.submitAnswers(attempt.id, { answers: [{ questionId: flow.questions[0].id, answer: 5 }] }),
     (error) => error.status === 422,
@@ -140,6 +169,7 @@ try {
   assert.equal(flow.getAnswer(flow.questions[0].id), 3)
   const saved = await assessments.getAttempt(attempt.id)
   assert.equal(saved.answers.length, questionCount)
+  assert.deepEqual(saved.progress, { answered: questionCount, total: questionCount })
   flow.loadAttempt(saved)
   const id = await flow.submitAssessment()
   assert.equal(saves, 2)

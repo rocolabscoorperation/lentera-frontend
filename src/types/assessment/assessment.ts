@@ -20,7 +20,7 @@ export interface AnswerOption {
 /**
  * Where a question's options come from.
  * - `template`: the API sent a valid option list for this question.
- * - `legacy`: the API sent no option list (template without a per-question catalogue).
+ * - `legacy`: the template has no catalogue and the API omitted the list or sent an empty list.
  * - `invalid`: the API sent an option list that cannot be used.
  */
 export type AnswerOptionsSource = 'template' | 'legacy' | 'invalid'
@@ -46,6 +46,7 @@ export interface AssessmentAttempt {
   childId: EntityId
   assessmentId: EntityId
   status: string
+  version?: string | null
   startedAt?: string | null
   completedAt?: string | null
 }
@@ -54,6 +55,7 @@ export interface AssessmentAttemptDetailDto {
   attempt: AssessmentAttempt
   questions: AssessmentQuestionDto[]
   answers: AssessmentAnswerInput[]
+  progress?: { answered: number; total: number }
 }
 
 export interface AssessmentAttemptDetail extends Omit<AssessmentAttemptDetailDto, 'questions'> {
