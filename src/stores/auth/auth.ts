@@ -1,10 +1,10 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import type { User, LoginRequest, RegisterRequest } from '@/types/auth'
-import * as authService from '@/services/auth'
-import { useParentStore } from '@/stores/parent'
-import { useChildrenStore } from '@/stores/children'
-import { useAssessmentStore } from '@/stores/assessment'
+import type { User, LoginRequest, RegisterRequest } from '@/types/auth/auth'
+import * as authService from '@/services/auth/auth'
+import { useParentStore } from '@/stores/profile/parent'
+import { useChildrenStore } from '@/stores/profile/children'
+import { useAssessmentStore } from '@/stores/assessment/assessment'
 
 export const useAuthStore = defineStore('auth', () => {
   // ── State ──────────────────────────────────────────────────────────────────
@@ -22,14 +22,16 @@ export const useAuthStore = defineStore('auth', () => {
 
   /**
    * Called once on app bootstrap.
-   * Restore either a cookie session or a bearer-token session.
+   * Restore the bearer session when a token exists.
    */
   async function initialize(): Promise<void> {
     if (isInitialized.value) return
-    try {
-      user.value = await authService.getMe()
-    } catch {
-      clearAuth()
+    if (token.value) {
+      try {
+        user.value = await authService.getMe()
+      } catch {
+        // The API interceptor clears a rejected bearer token.
+      }
     }
     isInitialized.value = true
   }
@@ -38,9 +40,9 @@ export const useAuthStore = defineStore('auth', () => {
     isLoading.value = true
     try {
       const response = await authService.login(payload)
-      if (response.token) {
-        token.value = response.token
-        localStorage.setItem('lentera_token', response.token)
+      if (response.accessToken) {
+        token.value = response.accessToken
+        localStorage.setItem('lentera_token', response.accessToken)
       }
       user.value = response.user ?? await authService.getMe()
     } finally {
@@ -52,9 +54,9 @@ export const useAuthStore = defineStore('auth', () => {
     isLoading.value = true
     try {
       const response = await authService.register(payload)
-      if (response.token) {
-        token.value = response.token
-        localStorage.setItem('lentera_token', response.token)
+      if (response.accessToken) {
+        token.value = response.accessToken
+        localStorage.setItem('lentera_token', response.accessToken)
       }
       if (response.user) {
         user.value = response.user

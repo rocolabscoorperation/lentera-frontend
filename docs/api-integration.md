@@ -1,0 +1,50 @@
+# Integrasi API LENTERA
+
+## Aturan kode
+
+- `src/views/` dan `src/components/` mengatur tampilan, interaksi, dan navigasi. Panggil composable, store Pinia, atau service domain sesuai kebutuhan.
+- `src/composables/` menyimpan state reaktif dan alur yang dipakai ulang oleh view, seperti memuat riwayat, menampilkan kegagalan, dan mencoba lagi. `useResultHistory.ts` dipakai di halaman Hasil dan Riwayat Asesmen.
+- `src/stores/` menyimpan state lintas halaman, seperti sesi, data profil, dan attempt aktif. Store memanggil service domain.
+- `src/services/` menyimpan rute, metode, dan pemetaan payload per domain. Gunakan klien Axios bersama `src/services/api.ts` untuk seluruh endpoint Go. Klien menangani base URL, bearer token, envelope `data`, dan `ApiError`.
+- `src/types/` mencerminkan DTO HTTP. Pertahankan ID BIGINT dari Go sebagai string. Gunakan tanggal lahir `YYYY-MM-DD` dan waktu kejadian RFC 3339. Cocokkan field yang dapat bernilai `null`, kosong, atau absen dengan backend.
+- Go menangani otorisasi data, penyimpanan, DSS, ranking sekolah, dan pembuatan PDF.
+
+## Folder per fitur
+
+Gunakan nama fitur yang sama di setiap lapisan agar file untuk satu alur mudah dicari. File bersama seperti klien `api.ts` dan tipe dasar berada di akar lapisannya.
+
+| Fitur | Service | Tipe | Store atau composable |
+| --- | --- | --- | --- |
+| Akun | `services/auth/auth.ts` | `types/auth/auth.ts` | `stores/auth/auth.ts` |
+| Profil orang tua dan anak | `services/profile/` | `types/profile/` | `stores/profile/` |
+| Asesmen | `services/assessment/assessments.ts` | `types/assessment/assessment.ts` | `stores/assessment/assessment.ts` |
+| Hasil dan PDF | `services/result/results.ts` | `types/result/result.ts` | `composables/result/useResultHistory.ts` |
+| Rekomendasi sekolah | `services/schools/schools.ts` | `types/schools/school.ts` | — |
+
+## Konfigurasi pengembangan
+
+Isi `.env.local` di frontend untuk memakai API Go lokal.
+
+```dotenv
+VITE_API_BASE_URL=http://localhost:8080/api/v1
+VITE_USE_MOCK=false
+```
+
+Set `FRONTEND_ORIGIN=http://localhost:5173` di backend jika frontend dibuka dari URL itu. Host, protokol, dan port harus persis sama dengan origin browser. Sesuaikan jika Vite memilih port lain atau menggunakan `127.0.0.1`. Backend membutuhkan PostgreSQL yang sudah memiliki skema LENTERA. Periksa `GET /health` dan `GET /openapi.json` di akar URL backend.
+
+Jalankan `npm run dev` setelah backend siap. Pakai `VITE_USE_MOCK=true` untuk simulasi lokal dan `npm run check:mock` untuk memeriksa alur simulasi.
+
+## Kontrak yang dipakai frontend
+
+| Domain | Endpoint | Bentuk respons atau perilaku |
+| --- | --- | --- |
+| Akun | `POST /auth/register`, `POST /auth/login`, `GET /auth/me`, `POST /auth/logout` | Register dan login memberi `{ user, accessToken, tokenType }`. Sesi dipulihkan dari `{ user, profile }`. Logout memberi 204 kosong. |
+| Profil | `GET/PUT /parents/me`, `GET/POST /children`, `GET/PUT /children/:id` | Profil orang tua dibuat kosong saat register. PUT mengganti nilai profil. Koordinat opsional. Akses ke anak milik akun lain dijawab 404. |
+| Asesmen | `GET /assessments`, `POST /assessments/:id/start`, `GET /assessments/attempt/:id`, `POST /assessments/attempt/:id/answers`, `POST /assessments/attempt/:id/submit` | Pertanyaan dan jawaban berada di detail attempt dalam urutan API. Simpan jawaban memberi 204. Finalisasi sukses mengembalikan objek hasil dengan `id`. |
+| Hasil | `GET /results`, `GET /results/:id` | Riwayat dan detail hasil. `totalScore`, `classification`, `placement`, dan `interpretation` dapat bernilai `null`. |
+| Sekolah | `GET /recommendations/result/:resultId` | Daftar rekomendasi dengan objek `school`. Gunakan urutan dan rank yang diterima. |
+| PDF | `GET /results/:id/pdf` | `application/pdf` sebagai Blob. Kegagalan memakai envelope error JSON. |
+
+Go membungkus respons JSON sukses dengan `{ "data": ... }`. Respons 204 kosong dan PDF biner langsung diteruskan ke service. Error Go berbentuk `{ "error": { "code": "...", "message": "...", "details": {} } }`. Klien memakai pesan yang sesuai untuk UI dan membaca waktu cooldown dari `error.details.retryAt` pada 409. Referensi kontrak yang diperiksa adalah backend commit `81a638b`. [Dokumentasi API Go](https://github.com/rocolabscoorperation/lentera-backend/blob/81a638b63c590a2a3ee32a596f29ef4130f7d533/docs/api.md)
+
+Backend commit ini memuat detail pertanyaan tanpa opsi per butir, menonaktifkan cooldown saat startup, dan menjawab 503 `METHODOLOGY_NOT_CONFIGURED` saat engine hasil belum tersedia. Data tersebut menentukan bagian alur asesmen yang bisa diuji pada tiap lingkungan.

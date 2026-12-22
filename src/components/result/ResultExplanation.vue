@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { AssessmentResultDetail } from '@/types/result'
+import type { AssessmentResultDetail } from '@/types/result/result'
 
 interface Props {
   result: AssessmentResultDetail

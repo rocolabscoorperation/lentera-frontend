@@ -10,15 +10,11 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Isi `VITE_API_BASE_URL` dengan URL API Go. Untuk mencoba alur UI tanpa backend, ubah `VITE_USE_MOCK=true` di `.env.local`. Mock hanya aktif dalam mode pengembangan.
+Konfigurasi contoh memakai API Go. Isi `VITE_API_BASE_URL` dengan URL backend uji Anda. Untuk mencoba simulasi UI di mode pengembangan, set `VITE_USE_MOCK=true`. [Konfigurasi dan aturan integrasi](docs/api-integration.md)
 
 - **Pengguna kembali:** masuk dengan `081234567890` / `Lentera123`. Akun fiktif Nadia Putri memiliki profil, dua anak, dan satu hasil terdahulu. Pilih salah satu anak untuk membuat hasil simulasi baru.
-- **Pengguna baru:** daftar dengan nomor lain. Akun baru mulai tanpa profil, anak, atau hasil sehingga alur pengisian awal dapat dicoba.
+- **Pengguna baru:** daftar dengan nomor lain untuk mencoba alur dari profil orang tua kosong hingga menambahkan anak pertama.
 
-Kelima pertanyaan adalah contoh observasi untuk latihan UI. Skor `72`, jalur `Sekolah Inklusi`, dan dua sekolah fiktif adalah **respons simulasi tetap dari mock API**, tidak dihitung dari jawaban dan bukan temuan penelitian. Data akun yang dibuat dan hasil baru hilang saat halaman dimuat ulang. PDF tetap memerlukan endpoint backend sebenarnya.
+Simulasi menggunakan lima pertanyaan contoh untuk latihan UI. Skor `72`, jalur `Sekolah Inklusi`, dan dua sekolah fiktif adalah **respons tetap dari mock API** untuk latihan UI. Data akun yang dibuat dan hasil baru hilang saat halaman dimuat ulang. Unduhan PDF memakai endpoint backend.
 
 Periksa produksi dengan `npm run build` dan uji alur mock dengan `npm run check:mock`. `vercel.json` mengarahkan URL SPA langsung, seperti `/results/:id`, ke `index.html`.
-
-## Batas integrasi API
-
-Endpoint di `src/services` dan tipe di `src/types` mengikuti rancangan API awal dalam PRD. Kontrak JSON Go yang final belum tersedia di repositori ini. Sebelum menghubungkan produksi, cocokkan bentuk respons autentikasi, profil, waktu cooldown (`cooldownUntil`), dan respons submit asesmen (`resultId`) dengan backend. Bila berbeda, sesuaikan service dan DTO terpusat; komponen tidak perlu mengenal model PostgreSQL.

@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import type { ParentProfile, UpdateParentProfileRequest } from '@/types/parent'
-import * as parentService from '@/services/parent'
+import type { ParentProfile, UpdateParentProfileRequest } from '@/types/profile/parent'
+import * as parentService from '@/services/profile/parent'
 import type { ApiError } from '@/types/api'
 
 export const useParentStore = defineStore('parent', () => {
@@ -16,8 +16,7 @@ export const useParentStore = defineStore('parent', () => {
     isLoading.value = true
     error.value = null
     try {
-      const response = await parentService.getParentProfile()
-      profile.value = response.profile
+      profile.value = await parentService.getParentProfile()
       hasLoaded.value = true
     } catch (e) {
       error.value = e as ApiError
@@ -30,8 +29,7 @@ export const useParentStore = defineStore('parent', () => {
     isLoading.value = true
     error.value = null
     try {
-      const response = await parentService.updateParentProfile(payload)
-      profile.value = response.profile
+      profile.value = await parentService.updateParentProfile(payload)
     } catch (e) {
       error.value = e as ApiError
       throw e

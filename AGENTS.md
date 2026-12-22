@@ -6,7 +6,7 @@ Aturan ini berlaku untuk semua pekerjaan agen di repositori ini, termasuk draft 
 
 1. Baca issue, kriteria penerimaan, dan dependensinya. Gunakan ID task Project seperti `ASE-03` atau nomor issue GitHub sebagai acuan laporan.
 2. Periksa perubahan yang sudah ada di workspace dan telusuri alur terkait sebelum mengedit. Catat perilaku awal yang ingin diubah beserta file dan bagian kodenya. Pertahankan pekerjaan orang lain dan batasi perubahan pada kebutuhan issue.
-3. Gunakan pola dan komponen yang sudah ada. Ikuti kontrak API yang disepakati melalui `src/services/` dan `src/types/`. Untuk butir, deskripsi pilihan, dan skala 1–4, rujuk dokumen Instrumen Versi Responden di `references/` jika tersedia. Catat rincian kontrak atau sumber yang masih perlu dikonfirmasi.
+3. Gunakan pola dan komponen yang sudah ada. Ikuti [aturan integrasi API](docs/api-integration.md) untuk pembagian tanggung jawab composable, service, dan DTO. Untuk butir, deskripsi pilihan, dan skala 1–4, rujuk dokumen Instrumen Versi Responden di `references/` jika tersedia. Catat rincian kontrak atau sumber yang masih perlu dikonfirmasi.
 4. Cocokkan diff akhir dengan setiap kriteria penerimaan. Untuk perubahan kode, jalankan `npm run build`. Untuk perubahan yang memengaruhi alur pengguna berbasis mock, jalankan juga `npm run check:mock`. Periksa alur yang berubah secara langsung bila relevan. Catat hasil yang benar-benar diperoleh dan alasan untuk pemeriksaan yang belum bisa dijalankan.
 
 ## Buat laporan untuk setiap issue

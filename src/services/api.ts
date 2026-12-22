@@ -1,5 +1,5 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios'
-import type { ApiError } from '@/types/api'
+import type { ApiError, ApiErrorResponse, ApiResponse } from '@/types/api'
 
 /**
  * Central Axios instance for all LENTERA API calls.
@@ -7,15 +7,12 @@ import type { ApiError } from '@/types/api'
  */
 export const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || '/api/v1',
-  headers: {
-    'Content-Type': 'application/json',
-  },
-  withCredentials: true, // send cookies if backend uses cookie-based sessions
   timeout: 15000,
 })
 
 // ── Request interceptor: attach Bearer token if stored ──────────────────────
 api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
+  if (config.url === '/auth/login' || config.url === '/auth/register') return config
   const token = localStorage.getItem('lentera_token')
   if (token && config.headers) {
     config.headers.Authorization = `Bearer ${token}`
@@ -25,17 +22,24 @@ api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
 
 // ── Response interceptor: normalise errors ───────────────────────────────────
 api.interceptors.response.use(
-  (response) => response,
-  (error: AxiosError) => {
-    const apiError = normaliseError(error)
+  (response) => {
+    const body = response.data as ApiResponse<unknown> | undefined
+    if (body && typeof body === 'object' && Object.hasOwn(body, 'data')) {
+      response.data = body.data
+    }
+    return response
+  },
+  async (error: AxiosError) => {
+    const apiError = await normaliseError(error)
+    const token = localStorage.getItem('lentera_token')
 
     // Let the auth store and router react without replacing the current URL.
-    if (apiError.status === 401) {
+    if (apiError.status === 401 && token && error.config?.headers?.get('Authorization') === `Bearer ${token}`) {
       localStorage.removeItem('lentera_token')
       window.dispatchEvent(new Event('lentera:unauthorized'))
     }
 
-    return Promise.reject(apiError)
+    throw apiError
   },
 )
 
@@ -43,10 +47,14 @@ api.interceptors.response.use(
  * Normalise an Axios error into a frontend-safe ApiError.
  * Components never need to import axios or inspect AxiosError.
  */
-function normaliseError(error: AxiosError): ApiError {
+async function normaliseError(error: AxiosError): Promise<ApiError> {
   if (error.response) {
     const status = error.response.status
-    const data = error.response.data as Record<string, unknown> | undefined
+    const body = error.response.data
+    // XHR also returns a Blob for JSON errors on PDF requests.
+    const data = (body instanceof Blob
+      ? await body.text().then((text) => JSON.parse(text)).catch(() => undefined)
+      : body) as ApiErrorResponse | undefined
 
     // Only expose structured validation messages, never an arbitrary server body.
     const fieldErrors =
@@ -54,13 +62,18 @@ function normaliseError(error: AxiosError): ApiError {
         ? Object.fromEntries(Object.entries(data.errors).filter((entry): entry is [string, string] =>
             typeof entry[1] === 'string'))
         : undefined
-    const cooldownUntil = status === 429 && typeof data?.cooldownUntil === 'string'
-      ? data.cooldownUntil : undefined
+    const problem = data?.error
+    const retryAt = problem?.details?.retryAt ?? problem?.retryAt ?? data?.retryAt ?? data?.cooldownUntil
+    const cooldownUntil = (status === 409 || status === 429) &&
+      typeof retryAt === 'string' && Number.isFinite(Date.parse(retryAt)) ? retryAt : undefined
+    const code = problem?.code ?? data?.code
     return {
       status,
-      message: defaultMessage(status),
+      message: code === 'METHODOLOGY_NOT_CONFIGURED'
+        ? 'Jawaban sudah disimpan. Pengolahan hasil belum tersedia.'
+        : defaultMessage(status),
       fieldErrors,
-      code: typeof data?.code === 'string' ? data.code : undefined,
+      code: typeof code === 'string' ? code : undefined,
       cooldownUntil,
     }
   }
@@ -80,6 +93,7 @@ function defaultMessage(status: number): string {
     case 401: return 'Sesi Anda telah berakhir. Silakan masuk kembali.'
     case 403: return 'Anda tidak memiliki akses ke data ini.'
     case 404: return 'Data tidak ditemukan.'
+    case 409: return 'Permintaan bertentangan dengan status data saat ini.'
     case 422: return 'Data yang dikirim tidak valid. Periksa kembali isian Anda.'
     case 429: return 'Terlalu banyak permintaan. Silakan tunggu sebentar.'
     case 500: return 'Terjadi kesalahan pada sistem. Silakan coba lagi.'

@@ -1,20 +1,21 @@
 import type { AxiosRequestConfig } from 'axios'
 import MockAdapter from 'axios-mock-adapter'
 import { api } from '@/services/api'
-import type { User } from '@/types/auth'
-import type { Child } from '@/types/child'
+import type { User } from '@/types/auth/auth'
+import type { Child } from '@/types/profile/child'
 import type { EntityId } from '@/types/common'
-import type { ParentProfile } from '@/types/parent'
-import type { AssessmentAnswerInput, AssessmentQuestion } from '@/types/assessment'
-import type { AssessmentResultDetail } from '@/types/result'
+import type { ParentProfile } from '@/types/profile/parent'
+import type { AssessmentAnswerInput, AssessmentAttempt, AssessmentQuestion } from '@/types/assessment/assessment'
+import type { AssessmentResultDetail } from '@/types/result/result'
+import { PHONE_PATTERN } from '@/utils/phone'
 
 interface DemoAccount {
   user: User
   password: string
-  profile: ParentProfile | null
+  profile: ParentProfile
   children: Child[]
   results: AssessmentResultDetail[]
-  attempts: Map<string, { childId: EntityId; answers?: AssessmentAnswerInput[] }>
+  attempts: Map<string, { attempt: AssessmentAttempt; answers: Map<string, AssessmentAnswerInput> }>
 }
 
 type Reply = [number, unknown?]
@@ -81,7 +82,7 @@ export function setupMocks() {
     }
   }
 
-  const demoUser: User = { id: 'demo-user', phoneNumber: '081234567890', createdAt: now() }
+  const demoUser: User = { id: 'demo-user', phoneNumber: '+6281234567890', createdAt: now() }
   const demoAccount: DemoAccount = {
     user: demoUser,
     password: 'Lentera123',
@@ -104,35 +105,41 @@ export function setupMocks() {
   const secure = (handler: (config: AxiosRequestConfig, account: DemoAccount) => Reply) =>
     (config: AxiosRequestConfig): Reply => {
       const account = current()
-      return account ? handler(config, account) : [401, {}]
+      if (!account) return [401, { error: { code: 'UNAUTHORIZED' } }]
+      const [status, data] = handler(config, account)
+      return status < 300 && status !== 204 ? [status, { data }] : [status, data]
     }
   const payload = (config: AxiosRequestConfig) => JSON.parse(config.data ?? '{}')
   const lastId = (config: AxiosRequestConfig) => config.url?.split('/').pop() ?? ''
   const attemptId = (config: AxiosRequestConfig) => config.url?.split('/')[3] ?? ''
 
   mock.onPost('/auth/register').reply((config) => {
+    // Mirrors lentera-backend: 422 for an invalid phone/password, 409 for a duplicate phone.
     const { phoneNumber, password } = payload(config)
-    if (accounts.has(phoneNumber)) return [422, { errors: { phoneNumber: 'Nomor sudah terdaftar' } }]
+    if (!PHONE_PATTERN.test(phoneNumber ?? '') || typeof password !== 'string' || password.length < 8) return [422, {}]
+    if (accounts.has(phoneNumber)) return [409, {}]
     const user: User = { id: `demo-user-${++sequence}`, phoneNumber, createdAt: now() }
-    accounts.set(phoneNumber, { user, password, profile: null, children: [], results: [], attempts: new Map() })
-    return [201, { user, token: `mock:${phoneNumber}` }]
+    // Like the backend, registration creates an empty parent profile.
+    const profile: ParentProfile = { id: `demo-parent-${++sequence}`, userId: user.id, name: '', address: '', birthDate: '', gender: '' }
+    accounts.set(phoneNumber, { user, password, profile, children: [], results: [], attempts: new Map() })
+    return [201, { data: { user, accessToken: `mock:${phoneNumber}`, tokenType: 'Bearer' } }]
   })
   mock.onPost('/auth/login').reply((config) => {
     const { phoneNumber, password } = payload(config)
     const account = accounts.get(phoneNumber)
     return account && account.password === password
-      ? [200, { user: account.user, token: `mock:${phoneNumber}` }] : [401, {}]
+      ? [200, { data: { user: account.user, accessToken: `mock:${phoneNumber}`, tokenType: 'Bearer' } }] : [401, {}]
   })
-  mock.onGet('/auth/me').reply(() => current() ? [200, current()!.user] : [401, {}])
+  mock.onGet('/auth/me').reply(secure((_config, account) => [200, { user: account.user, profile: account.profile }]))
   mock.onPost('/auth/logout').reply(204)
 
-  mock.onGet('/parents/me').reply(secure((_config, account) => [200, { user: account.user, profile: account.profile }]))
+  mock.onGet('/parents/me').reply(secure((_config, account) => [200, account.profile]))
   mock.onPut('/parents/me').reply(secure((config, account) => {
-    account.profile = {
-      id: account.profile?.id ?? `demo-parent-${++sequence}`, userId: account.user.id,
-      ...account.profile, ...payload(config), createdAt: account.profile?.createdAt ?? now(),
-    }
-    return [200, { user: account.user, profile: account.profile }]
+    // Like the backend: name is required and the body replaces every profile field.
+    const body = payload(config)
+    if (!String(body.name ?? '').trim()) return [422, {}]
+    account.profile = { id: account.profile.id, userId: account.user.id, address: '', birthDate: '', gender: '', ...body }
+    return [200, account.profile]
   }))
 
   mock.onGet('/children').reply(secure((_config, account) => [200, [...account.children]]))
@@ -142,7 +149,7 @@ export function setupMocks() {
   }))
   mock.onPost('/children').reply(secure((config, account) => {
     const child: Child = {
-      id: `demo-created-child-${++sequence}`, parentId: account.profile?.id ?? null,
+      id: `demo-created-child-${++sequence}`, parentId: account.profile.id,
       ...payload(config), createdAt: now(),
     }
     account.children.push(child)
@@ -156,35 +163,42 @@ export function setupMocks() {
   }))
 
   mock.onGet('/assessments').reply(secure(() => [200, [template]]))
-  mock.onGet(/\/assessments\/[^/]+\/questions$/).reply(secure((config) =>
-    config.url?.split('/')[2] === template.id ? [200, questions] : [404, {}]))
   mock.onPost(/\/assessments\/[^/]+\/start$/).reply(secure((config, account) => {
     if (config.url?.split('/')[2] !== template.id) return [404, {}]
     const { childId } = payload(config)
-    if (!account.children.some((child) => String(child.id) === String(childId))) return [403, {}]
+    if (!account.children.some((child) => String(child.id) === String(childId))) return [404, {}]
     const id = `demo-attempt-${++sequence}`
-    account.attempts.set(id, { childId })
-    return [201, { id, childId, assessmentId: template.id, createdAt: now() }]
+    const attempt = { id, childId, assessmentId: template.id, status: 'in_progress', startedAt: now() }
+    account.attempts.set(id, { attempt, answers: new Map() })
+    return [201, attempt]
+  }))
+  mock.onGet(/\/assessments\/attempt\/[^/]+$/).reply(secure((config, account) => {
+    const detail = account.attempts.get(attemptId(config))
+    return detail ? [200, { attempt: detail.attempt, questions, answers: Array.from(detail.answers.values()) }] : [404, {}]
   }))
   mock.onPost(/\/assessments\/attempt\/[^/]+\/answers$/).reply(secure((config, account) => {
     const attempt = account.attempts.get(attemptId(config))
     if (!attempt) return [404, {}]
+    if (attempt.attempt.status !== 'in_progress') return [409, {}]
     const answers = payload(config).answers as AssessmentAnswerInput[]
-    if (!Array.isArray(answers) || answers.length !== questions.length ||
-        new Set(answers.map((answer) => String(answer.questionId))).size !== questions.length ||
+    if (!Array.isArray(answers) || !answers.length ||
+        new Set(answers.map((answer) => String(answer.questionId))).size !== answers.length ||
         answers.some((answer) => !questions.some((q) => String(q.id) === String(answer.questionId)) ||
           !Number.isInteger(answer.answer) || answer.answer < 1 || answer.answer > 5)) return [422, {}]
-    attempt.answers = answers
+    for (const answer of answers) attempt.answers.set(String(answer.questionId), answer)
     return [204]
   }))
   mock.onPost(/\/assessments\/attempt\/[^/]+\/submit$/).reply(secure((config, account) => {
     const id = attemptId(config)
     const attempt = account.attempts.get(id)
-    if (!attempt?.answers) return [422, {}]
+    if (!attempt) return [404, {}]
+    if (attempt.attempt.status !== 'in_progress' || attempt.answers.size !== questions.length) return [409, {}]
     const resultId = `demo-result-${++sequence}`
-    account.results.unshift(sampleResult(resultId, id, now()))
-    account.attempts.delete(id)
-    return [200, { resultId }]
+    const result = sampleResult(resultId, id, now())
+    account.results.unshift(result)
+    attempt.attempt.status = 'completed'
+    attempt.attempt.completedAt = result.createdAt
+    return [200, result]
   }))
 
   mock.onGet('/results').reply(secure((_config, account) => [200, account.results]))

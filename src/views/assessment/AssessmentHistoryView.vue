@@ -1,35 +1,18 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import BaseCard from '@/components/ui/BaseCard.vue'
 import BaseBadge from '@/components/ui/BaseBadge.vue'
 import LoadingState from '@/components/ui/LoadingState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
-import * as resultsService from '@/services/results'
-import type { AssessmentResult } from '@/types/result'
-import type { ApiError } from '@/types/api'
+import { useResultHistory } from '@/composables/result/useResultHistory'
 import { formatDateTime } from '@/utils/date'
 
 const router = useRouter()
 
-const results = ref<AssessmentResult[]>([])
-const isLoading = ref(false)
-const error = ref<string | null>(null)
-
-async function fetchHistory() {
-  isLoading.value = true
-  error.value = null
-  try {
-    results.value = await resultsService.getResults()
-  } catch (e) {
-    error.value = (e as ApiError).message
-  } finally {
-    isLoading.value = false
-  }
-}
-
-onMounted(fetchHistory)
+const { results, isLoading, error, loadResults } = useResultHistory()
+onMounted(loadResults)
 </script>
 
 <template>
@@ -40,7 +23,7 @@ onMounted(fetchHistory)
     </div>
 
     <LoadingState v-if="isLoading" />
-    <ErrorState v-else-if="error" :message="error" @retry="fetchHistory" />
+    <ErrorState v-else-if="error" :message="error" @retry="loadResults" />
     <EmptyState
       v-else-if="results.length === 0"
       title="Belum ada riwayat"

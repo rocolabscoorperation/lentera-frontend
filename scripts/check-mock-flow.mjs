@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { createPinia, setActivePinia } from 'pinia'
 import { createServer } from 'vite'
 
 process.env.VITE_USE_MOCK = 'true'
@@ -8,51 +9,100 @@ globalThis.localStorage = {
   setItem: (key, value) => storage.set(key, value),
   removeItem: (key) => storage.delete(key),
 }
-globalThis.window = { dispatchEvent() {} }
-globalThis.Event = class { constructor(type) { this.type = type } }
+globalThis.window = new EventTarget()
 
 const server = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom' })
 try {
   const { setupMocks } = await server.ssrLoadModule('/src/mocks/index.ts')
   const { api } = await server.ssrLoadModule('/src/services/api.ts')
+  const authService = await server.ssrLoadModule('/src/services/auth/auth.ts')
+  const children = await server.ssrLoadModule('/src/services/profile/children.ts')
+  const assessments = await server.ssrLoadModule('/src/services/assessment/assessments.ts')
+  const results = await server.ssrLoadModule('/src/services/result/results.ts')
+  const { getSchoolRecommendations } = await server.ssrLoadModule('/src/services/schools/schools.ts')
+  const { getParentProfile } = await server.ssrLoadModule('/src/services/profile/parent.ts')
+  const { useAuthStore } = await server.ssrLoadModule('/src/stores/auth/auth.ts')
+  const { useAssessmentStore } = await server.ssrLoadModule('/src/stores/assessment/assessment.ts')
   setupMocks()
+  setActivePinia(createPinia())
 
-  await assert.rejects(
-    api.post('/auth/login', { phoneNumber: '081234567890', password: 'salah' }),
-    (error) => error.status === 401,
-  )
-  const login = await api.post('/auth/login', { phoneNumber: '081234567890', password: 'Lentera123' })
-  localStorage.setItem('lentera_token', login.data.token)
-  assert.equal((await api.get('/parents/me')).data.profile.name, 'Nadia Putri')
-  const children = (await api.get('/children')).data
-  assert.equal(children.length, 2)
-  const assessments = (await api.get('/assessments')).data
-  const questions = (await api.get(`/assessments/${assessments[0].id}/questions`)).data
-  assert.equal(questions.length, 5)
-  await assert.rejects(
-    api.post(`/assessments/${assessments[0].id}/start`, { childId: 'anak-orang-lain' }),
-    (error) => error.status === 403,
-  )
+  const auth = useAuthStore()
+  const valid = { phoneNumber: '081234567890', password: 'Lentera123' }
+  await assert.rejects(auth.login({ ...valid, password: 'salah' }), (error) => error.status === 401)
+  await auth.login(valid)
+  assert.equal(auth.user.phoneNumber, '+6281234567890')
+  assert.ok(storage.has('lentera_token'))
+  await assert.rejects(auth.login({ ...valid, password: 'salah' }), (error) => error.status === 401)
+  assert.ok(storage.has('lentera_token'))
+  assert.equal((await authService.getMe()).id, auth.user.id)
+  assert.equal((await getParentProfile()).name, 'Nadia Putri')
 
-  const attempt = (await api.post(`/assessments/${assessments[0].id}/start`, { childId: children[0].id })).data
-  await assert.rejects(
-    api.post(`/assessments/attempt/${attempt.id}/answers`, { answers: [] }),
-    (error) => error.status === 422,
-  )
-  await api.post(`/assessments/attempt/${attempt.id}/answers`, {
-    answers: questions.map((question) => ({ questionId: question.id, answer: 3 })),
-  })
-  const { resultId } = (await api.post(`/assessments/attempt/${attempt.id}/submit`)).data
-  assert.equal((await api.get('/results')).data.length, 2)
-  assert.equal((await api.get(`/results/${resultId}`)).data.placement, 'Sekolah Inklusi')
-  assert.equal((await api.get(`/recommendations/result/${resultId}`)).data.length, 2)
+  const [, child] = await children.getChildren()
+  assert.ok(child)
+  const [template] = await assessments.getAssessments()
+  const flow = useAssessmentStore()
+  flow.setSelectedChild(child)
+  await flow.loadAssessment(template.id)
+  assert.equal(flow.template.id, template.id)
+  assert.equal(flow.questions.length, 0)
+  await assert.rejects(assessments.startAttempt(template.id, 'anak-orang-lain'), (error) => error.status === 404)
 
-  const registered = await api.post('/auth/register', { phoneNumber: '081222222222', password: 'contoh123' })
-  localStorage.setItem('lentera_token', registered.data.token)
-  assert.equal((await api.get('/children')).data.length, 0)
-  assert.equal((await api.get('/results')).data.length, 0)
-  await assert.rejects(api.get(`/results/${resultId}`), (error) => error.status === 404)
-  console.log('Alur mock: akun lama, asesmen, hasil, rekomendasi, dan akun baru lulus.')
+  const adapter = api.defaults.adapter
+  let starts = 0
+  let details = 0
+  api.defaults.adapter = async (config) => {
+    if (config.url.endsWith('/start') && ++starts === 1) {
+      const error = { code: 'ASSESSMENT_COOLDOWN', details: { retryAt: '2026-12-30T06:00:00Z' } }
+      throw { config, response: { status: 409, data: { error } } }
+    }
+    if (config.url.startsWith('/assessments/attempt/') && ++details === 1) {
+      throw { config, response: { status: 500 } }
+    }
+    return adapter(config)
+  }
+  await assert.rejects(flow.startAttempt(template.id), (error) =>
+    error.code === 'ASSESSMENT_COOLDOWN' && error.cooldownUntil === '2026-12-30T06:00:00Z')
+  await assert.rejects(flow.startAttempt(template.id), (error) => error.status === 500)
+  const attempt = await flow.startAttempt(template.id)
+  assert.equal(starts, 2)
+  api.defaults.adapter = adapter
+
+  assert.equal(attempt.childId, child.id)
+  assert.equal(attempt.assessmentId, template.id)
+  assert.deepEqual(flow.questions.map((question) => question.questionOrder), [1, 2, 3, 4, 5])
+  for (const question of flow.questions) flow.setAnswer(question.id, 3)
+  const { id } = await flow.submitAssessment()
+  assert.equal((await results.getResults()).length, 2)
+  assert.equal((await results.getResult(id)).placement, 'Sekolah Inklusi')
+  assert.equal((await getSchoolRecommendations(id)).length, 2)
+
+  const pdf = new Blob(['%PDF-1.4'], { type: 'application/pdf' })
+  api.defaults.adapter = async (config) => {
+    assert.equal(config.responseType, 'blob')
+    if (config.url.endsWith('/missing/pdf')) {
+      const data = new Blob([JSON.stringify({ error: { code: 'NOT_FOUND' } })], { type: 'application/json' })
+      throw { config, response: { status: 404, data } }
+    }
+    const data = config.url.endsWith('/wrong-format/pdf') ? new Blob(['{}'], { type: 'application/json' }) : pdf
+    return { config, status: 200, statusText: 'OK', headers: {}, data }
+  }
+  try {
+    assert.equal(await results.downloadResultPdf(id), pdf)
+    await assert.rejects(results.downloadResultPdf('missing'), (error) => error.status === 404 && error.code === 'NOT_FOUND')
+    await assert.rejects(results.downloadResultPdf('wrong-format'), (error) => error.message === 'Server tidak mengirim dokumen PDF.')
+  } finally {
+    api.defaults.adapter = adapter
+  }
+
+  await auth.logout()
+  assert.equal(auth.isAuthenticated, false)
+  assert.equal(storage.has('lentera_token'), false)
+  await auth.register({ phoneNumber: '081222222222', password: 'contoh123' })
+  assert.equal(auth.isAuthenticated, true)
+  assert.equal((await children.getChildren()).length, 0)
+  assert.equal((await results.getResults()).length, 0)
+  await assert.rejects(results.getResult(id), (error) => error.status === 404)
+  console.log('Alur mock: bearer, profil, attempt, cooldown, hasil, PDF dan logout lulus.')
 } finally {
   await server.close()
 }

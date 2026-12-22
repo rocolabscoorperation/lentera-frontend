@@ -9,10 +9,11 @@ import AssessmentReview from '@/components/assessment/AssessmentReview.vue'
 import BaseAlert from '@/components/ui/BaseAlert.vue'
 import LoadingState from '@/components/ui/LoadingState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
-import { useAssessmentStore } from '@/stores/assessment'
-import { getChild } from '@/services/children'
+import { useAssessmentStore } from '@/stores/assessment/assessment'
+import { getChild } from '@/services/profile/children'
 import { formatDateTime } from '@/utils/date'
 import type { ApiError } from '@/types/api'
+import { isEntityId } from '@/types/common'
 
 const route = useRoute()
 const router = useRouter()
@@ -23,6 +24,8 @@ const assessmentId = computed(() => route.params.id as string)
 // UI state
 const phase = ref<'intro' | 'questions' | 'review' | 'submitting'>('intro')
 const submitError = ref<string | null>(null)
+const introError = ref<string | null>(null)
+const isInitializing = ref(true)
 
 onBeforeRouteLeave(() => {
   if ((phase.value === 'questions' || phase.value === 'review') && assessmentStore.answeredCount > 0) {
@@ -39,30 +42,39 @@ function warnBeforeUnload(event: BeforeUnloadEvent) {
 window.addEventListener('beforeunload', warnBeforeUnload)
 onUnmounted(() => window.removeEventListener('beforeunload', warnBeforeUnload))
 
-onMounted(async () => {
+async function loadIntro() {
+  isInitializing.value = true
+  introError.value = null
   try {
     const childId = route.query.childId
-    if (typeof childId === 'string' && String(assessmentStore.selectedChild?.id) !== childId) {
+    if (childId !== undefined) {
+      if (!isEntityId(childId)) throw new Error('Tautan anak tidak valid.')
       assessmentStore.setSelectedChild(await getChild(childId))
     }
     await assessmentStore.loadAssessment(assessmentId.value)
   } catch (e) {
-    submitError.value = (e as ApiError).message ?? 'Gagal memuat data anak.'
+    introError.value = (e as ApiError).message ?? 'Gagal memuat asesmen.'
+  } finally {
+    isInitializing.value = false
   }
-})
+}
+
+onMounted(loadIntro)
 
 async function handleStart() {
+  if (assessmentStore.isLoading) return
   if (!assessmentStore.selectedChild) {
     router.push('/assessment')
     return
   }
   try {
+    assessmentStore.setCooldown(null)
     await assessmentStore.startAttempt(assessmentId.value)
     phase.value = 'questions'
   } catch (e) {
     // cooldown check
     const err = e as ApiError
-    if (err.status === 429 && err.cooldownUntil) {
+    if (err.cooldownUntil) {
       assessmentStore.setCooldown(err.cooldownUntil)
     }
   }
@@ -93,12 +105,14 @@ function handleGoTo(idx: number) {
 }
 
 async function handleSubmit() {
+  if (phase.value === 'submitting') return
   phase.value = 'submitting'
   submitError.value = null
   try {
     const response = await assessmentStore.submitAssessment()
-    phase.value = 'submitting'
-    router.replace(response.resultId != null ? `/results/${response.resultId}` : '/results')
+    const resultId = response.resultId ?? response.id
+    if (!isEntityId(resultId)) throw new Error('API belum mengembalikan ID hasil yang valid.')
+    await router.replace({ name: 'result-detail', params: { id: resultId } })
   } catch (e) {
     submitError.value = (e as ApiError).message ?? 'Gagal mengirim asesmen.'
     phase.value = 'review'
@@ -109,7 +123,7 @@ async function handleSubmit() {
 <template>
   <div class="page-container">
     <!-- Loading -->
-    <LoadingState v-if="assessmentStore.isLoading" message="Memuat asesmen..." />
+    <LoadingState v-if="isInitializing || assessmentStore.isLoading" message="Memuat asesmen..." />
 
     <!-- Error -->
     <!-- Cooldown -->
@@ -120,15 +134,16 @@ async function handleSubmit() {
         Anda dapat mencoba kembali pada:<br />
         <strong>{{ formatDateTime(assessmentStore.cooldownUntil) }}</strong>
       </p>
+      <button class="intro-start-btn" type="button" @click="handleStart">Coba Lagi</button>
     </div>
+
+    <ErrorState v-else-if="introError" :message="introError" @retry="loadIntro" />
 
     <ErrorState
       v-else-if="assessmentStore.error && phase === 'intro'"
       :message="assessmentStore.error.message"
-      @retry="assessmentStore.loadAssessment(assessmentId)"
+      @retry="handleStart"
     />
-
-    <ErrorState v-else-if="submitError && !assessmentStore.template" :message="submitError" />
 
     <!-- Intro phase -->
     <div v-else-if="phase === 'intro' && assessmentStore.template" class="intro-block">
@@ -158,7 +173,7 @@ async function handleSubmit() {
       <button
         type="button"
         class="intro-start-btn"
-        :disabled="!assessmentStore.selectedChild || assessmentStore.questions.length === 0"
+        :disabled="!assessmentStore.selectedChild"
         @click="handleStart"
       >
         Mulai Asesmen

@@ -20,3 +20,16 @@ export interface ApiResponse<T> {
   data: T
   message?: string
 }
+
+/** Go error envelope with optional fields still accepted from older API responses. */
+export interface ApiErrorResponse {
+  error?: {
+    code?: unknown
+    details?: { retryAt?: unknown }
+    retryAt?: unknown
+  }
+  code?: unknown
+  errors?: unknown
+  retryAt?: unknown
+  cooldownUntil?: unknown
+}

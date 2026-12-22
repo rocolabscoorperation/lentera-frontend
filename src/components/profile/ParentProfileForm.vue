@@ -4,7 +4,7 @@ import BaseInput from '@/components/ui/BaseInput.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseAlert from '@/components/ui/BaseAlert.vue'
-import type { ParentProfile, UpdateParentProfileRequest } from '@/types/parent'
+import type { ParentProfile, UpdateParentProfileRequest } from '@/types/profile/parent'
 import type { Gender } from '@/types/common'
 import { todayInputDate, calculateAge } from '@/utils/date'
 

@@ -2,7 +2,7 @@
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseBadge from '@/components/ui/BaseBadge.vue'
 import { calculateAge, formatDate } from '@/utils/date'
-import type { Child } from '@/types/child'
+import type { Child } from '@/types/profile/child'
 
 interface Props {
   child: Child

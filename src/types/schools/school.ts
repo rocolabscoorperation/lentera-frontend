@@ -1,11 +1,11 @@
-import type { EntityId, SchoolType } from './common'
+import type { EntityId, SchoolType } from '../common'
 
 /** Maps to the `schools` table.
  *  lat/long are normalised to latitude/longitude in API responses. */
 export interface School {
   id: EntityId
   name?: string | null
-  schoolType?: SchoolType | null
+  schoolType?: SchoolType | '' | null
   address?: string | null
   city?: string | null
   /** Normalised from `lat` DB column */
@@ -13,7 +13,7 @@ export interface School {
   /** Normalised from `long` DB column */
   longitude?: number | null
   description?: string | null
-  createdAt: string
+  createdAt?: string
   updatedAt?: string | null
 }
 
@@ -30,7 +30,7 @@ export interface SchoolRecommendation {
   recommendationScore?: number | null
   /** Backend-provided reason text. */
   reason?: string | null
-  createdAt: string
+  createdAt?: string
 }
 
 /** Composed DTO: recommendation + embedded school detail */

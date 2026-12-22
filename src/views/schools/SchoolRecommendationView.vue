@@ -6,8 +6,8 @@ import BaseButton from '@/components/ui/BaseButton.vue'
 import LoadingState from '@/components/ui/LoadingState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
-import * as schoolsService from '@/services/schools'
-import type { SchoolRecommendationDetail } from '@/types/school'
+import * as schoolsService from '@/services/schools/schools'
+import type { SchoolRecommendationDetail } from '@/types/schools/school'
 import type { ApiError } from '@/types/api'
 
 const route = useRoute()
