@@ -106,6 +106,28 @@ try {
   assert.equal((await children.getChildren()).length, 0)
   assert.equal((await results.getResults()).length, 0)
   await assert.rejects(results.getResult(id), (error) => error.status === 404)
+  // PRO-01: /parents/me answers the bare profile; a rejected save keeps what was stored.
+  const { useParentStore } = await server.ssrLoadModule('/src/stores/profile/parent.ts')
+  const parent = useParentStore()
+  await parent.fetchProfile()
+  assert.equal(parent.hasLoaded, true)
+  assert.equal(parent.profile.name, '')
+  const profileInput = { name: 'Sari Dewi', birthDate: '1990-01-31', gender: 'Perempuan', address: 'Jl. Uji 1' }
+  await parent.updateProfile({ ...profileInput, latitude: -8.65, longitude: 115.21 })
+  assert.equal(parent.profile.address, 'Jl. Uji 1')
+  assert.equal(parent.profile.latitude, -8.65)
+  await assert.rejects(parent.updateProfile({ ...profileInput, name: ' ' }), (error) => error.status === 422)
+  assert.equal(parent.profile.name, 'Sari Dewi')
+  assert.equal(parent.error, null)
+  assert.equal(parent.isLoading, false)
+  await parent.fetchProfile()
+  assert.equal(parent.profile.birthDate, '1990-01-31')
+  assert.equal(parent.profile.longitude, 115.21)
+  await parent.updateProfile({ name: 'Sari Dewi' })
+  assert.equal(parent.profile.birthDate, '')
+  assert.equal(parent.profile.gender, '')
+  assert.equal(parent.profile.latitude, undefined)
+
   api.defaults.adapter = async (config) => ({ config, status: 200, headers: {}, data: { data: { user: {} } } })
   try {
     await assert.rejects(authService.login(valid), (error) => error.message === 'API tidak mengembalikan sesi yang valid.')

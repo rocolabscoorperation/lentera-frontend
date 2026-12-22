@@ -26,6 +26,7 @@ const emit = defineEmits<{
 }>()
 
 const genderOptions = [
+  { value: '', label: 'Tidak diisi' },
   { value: 'Laki-laki', label: 'Laki-laki' },
   { value: 'Perempuan', label: 'Perempuan' },
 ]
@@ -41,7 +42,7 @@ const form = ref({
 const locationStatus = ref<string | null>(null)
 const locating = ref(false)
 
-const errors = ref({ name: '', birthDate: '', gender: '' })
+const errors = ref({ name: '', birthDate: '' })
 
 watch(
   () => props.profile,
@@ -49,7 +50,7 @@ watch(
     if (p) {
       form.value.name = p.name ?? ''
       form.value.birthDate = p.birthDate?.slice(0, 10) ?? ''
-      form.value.gender = (p.gender ?? '') as Gender | ''
+      form.value.gender = p.gender ?? ''
       form.value.address = p.address ?? ''
       form.value.latitude = p.latitude ?? null
       form.value.longitude = p.longitude ?? null
@@ -58,19 +59,21 @@ watch(
   { immediate: true },
 )
 
+// Drop a field's error once the user corrects it; a stale message would also hide the age hint.
+watch(() => form.value.name, () => { errors.value.name = '' })
+watch(() => form.value.birthDate, () => { errors.value.birthDate = '' })
+
 const derivedAge = () => {
   const a = calculateAge(form.value.birthDate)
   return a !== null ? `${a} tahun` : null
 }
 
 function validate(): boolean {
-  errors.value = { name: '', birthDate: '', gender: '' }
+  errors.value = { name: '', birthDate: '' }
   let valid = true
 
   if (!form.value.name.trim()) { errors.value.name = 'Nama wajib diisi'; valid = false }
-  if (!form.value.birthDate)   { errors.value.birthDate = 'Tanggal lahir wajib diisi'; valid = false }
-  else if (form.value.birthDate > todayInputDate()) { errors.value.birthDate = 'Tanggal lahir tidak boleh di masa depan'; valid = false }
-  if (!form.value.gender)      { errors.value.gender = 'Jenis kelamin wajib dipilih'; valid = false }
+  if (form.value.birthDate > todayInputDate()) { errors.value.birthDate = 'Tanggal lahir tidak boleh di masa depan'; valid = false }
 
   return valid
 }
@@ -79,8 +82,8 @@ function handleSubmit() {
   if (!validate()) return
   emit('submit', {
     name: form.value.name.trim(),
-    birthDate: form.value.birthDate,
-    gender: form.value.gender as Gender,
+    birthDate: form.value.birthDate || undefined,
+    gender: form.value.gender || undefined,
     address: form.value.address.trim() || undefined,
     latitude: form.value.latitude ?? undefined,
     longitude: form.value.longitude ?? undefined,
@@ -137,16 +140,12 @@ function requestLocation() {
         :max="todayInputDate()"
         :hint="derivedAge() ? `Usia saat ini: ${derivedAge()}` : undefined"
         :error="errors.birthDate"
-        required
       />
 
       <BaseSelect
         v-model="form.gender"
         label="Jenis Kelamin"
-        placeholder="Pilih jenis kelamin"
         :options="genderOptions"
-        :error="errors.gender"
-        required
       />
 
       <BaseInput
