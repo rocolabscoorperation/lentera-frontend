@@ -1,11 +1,18 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import BaseInput from '@/components/ui/BaseInput.vue'
-import BaseButton from '@/components/ui/BaseButton.vue'
-import BaseAlert from '@/components/ui/BaseAlert.vue'
+import { Icon } from '@iconify/vue'
+import circleAlert from '@iconify-icons/lucide/circle-alert'
+import circleCheck from '@iconify-icons/lucide/circle-check'
+import info from '@iconify-icons/lucide/info'
+import loaderCircle from '@iconify-icons/lucide/loader-circle'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import { Field, FieldError, FieldLabel } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
 import { useAuthStore } from '@/stores/auth/auth'
 import type { ApiError } from '@/types/api'
+import { PHONE_PATTERN, normalizePhone } from '@/utils/phone'
 
 const router = useRouter()
 const route = useRoute()
@@ -23,7 +30,7 @@ function validate(): boolean {
     errors.value.phoneNumber = 'Nomor telepon wajib diisi'
     valid = false
   }
-  else if (!/^\+?[0-9]{8,15}$/.test(form.value.phoneNumber.trim())) {
+  else if (!PHONE_PATTERN.test(normalizePhone(form.value.phoneNumber))) {
     errors.value.phoneNumber = 'Masukkan nomor telepon yang valid'
     valid = false
   }
@@ -35,14 +42,15 @@ function validate(): boolean {
 }
 
 async function handleSubmit() {
-  if (!validate()) return
+  if (auth.isLoading || !validate()) return
   submitError.value = null
   try {
-    await auth.login({ phoneNumber: form.value.phoneNumber.trim(), password: form.value.password })
+    await auth.login({ phoneNumber: form.value.phoneNumber, password: form.value.password })
     const requested = route.query.redirect
-    const redirect = typeof requested === 'string' && requested.startsWith('/') && !requested.startsWith('//')
-      ? requested : '/profile'
-    router.push(redirect)
+    // Only return to an internal route that exists and is not a guest page.
+    const target = typeof requested === 'string' && requested.startsWith('/') && !requested.startsWith('//') && !requested.includes('\\')
+      ? router.resolve(requested) : null
+    router.push(target?.name && target.name !== 'not-found' && !target.meta.requiresGuest ? target.fullPath : '/profile')
   } catch (e) {
     const error = e as ApiError
     submitError.value = error.status === 401
@@ -54,57 +62,66 @@ async function handleSubmit() {
 
 <template>
   <div>
-    <h1 class="auth-heading">Masuk ke LENTERA</h1>
-    <p class="auth-sub">Gunakan nomor telepon yang telah terdaftar.</p>
+    <h1 class="text-xl font-bold text-foreground">Masuk ke LENTERA</h1>
+    <p class="mt-1.5 mb-6 text-sm text-muted-foreground">Gunakan nomor telepon yang telah terdaftar.</p>
 
-    <BaseAlert v-if="isDemo" variant="info" class="demo-hint">
-      Akun simulasi: <strong>081234567890</strong> · Kata sandi: <strong>Lentera123</strong>
-    </BaseAlert>
+    <form class="flex flex-col gap-5" novalidate @submit.prevent="handleSubmit">
+      <Alert v-if="isDemo" class="rounded-md">
+        <Icon :icon="info" aria-hidden="true" />
+        <AlertDescription>
+          <p class="m-0">Akun simulasi: <strong>081234567890</strong> · Kata sandi: <strong>Lentera123</strong></p>
+        </AlertDescription>
+      </Alert>
+      <Alert v-if="route.query.registered === '1'" class="rounded-md">
+        <Icon :icon="circleCheck" aria-hidden="true" />
+        <AlertDescription>Pendaftaran berhasil. Silakan masuk menggunakan akun Anda.</AlertDescription>
+      </Alert>
+      <Alert v-if="submitError" variant="destructive" class="rounded-md">
+        <Icon :icon="circleAlert" aria-hidden="true" />
+        <AlertDescription>{{ submitError }}</AlertDescription>
+      </Alert>
 
-    <form @submit.prevent="handleSubmit" novalidate class="auth-form">
-      <BaseAlert v-if="route.query.registered === '1'" variant="success">
-        Pendaftaran berhasil. Silakan masuk menggunakan akun Anda.
-      </BaseAlert>
-      <BaseAlert v-if="submitError" variant="danger" dismissible @dismiss="submitError = null">
-        {{ submitError }}
-      </BaseAlert>
+      <Field :data-invalid="!!errors.phoneNumber">
+        <FieldLabel for="login-phone">Nomor Telepon</FieldLabel>
+        <Input
+          id="login-phone"
+          v-model="form.phoneNumber"
+          class="h-11 border-muted-foreground"
+          type="tel"
+          placeholder="Contoh: 08123456789"
+          autocomplete="username"
+          required
+          :aria-invalid="!!errors.phoneNumber"
+          :aria-describedby="errors.phoneNumber ? 'login-phone-error' : undefined"
+        />
+        <FieldError v-if="errors.phoneNumber" id="login-phone-error">{{ errors.phoneNumber }}</FieldError>
+      </Field>
 
-      <BaseInput
-        v-model="form.phoneNumber"
-        label="Nomor Telepon"
-        type="tel"
-        placeholder="Contoh: 08123456789"
-        autocomplete="username"
-        :error="errors.phoneNumber"
-        required
-      />
+      <Field :data-invalid="!!errors.password">
+        <FieldLabel for="login-password">Kata Sandi</FieldLabel>
+        <Input
+          id="login-password"
+          v-model="form.password"
+          class="h-11 border-muted-foreground"
+          type="password"
+          placeholder="Masukkan kata sandi"
+          autocomplete="current-password"
+          required
+          :aria-invalid="!!errors.password"
+          :aria-describedby="errors.password ? 'login-password-error' : undefined"
+        />
+        <FieldError v-if="errors.password" id="login-password-error">{{ errors.password }}</FieldError>
+      </Field>
 
-      <BaseInput
-        v-model="form.password"
-        label="Kata Sandi"
-        type="password"
-        placeholder="Masukkan kata sandi"
-        autocomplete="current-password"
-        :error="errors.password"
-        required
-      />
-
-      <BaseButton type="submit" variant="primary" full size="lg" :loading="auth.isLoading">
+      <Button type="submit" class="h-12 w-full text-base" :disabled="auth.isLoading" :aria-busy="auth.isLoading">
+        <Icon v-if="auth.isLoading" :icon="loaderCircle" class="animate-spin" aria-hidden="true" />
         Masuk
-      </BaseButton>
+      </Button>
     </form>
 
-    <p class="auth-switch">
+    <p class="mt-5 mb-0 text-center text-sm text-muted-foreground">
       Belum punya akun?
       <RouterLink to="/register">Daftar sekarang</RouterLink>
     </p>
   </div>
 </template>
-
-<style scoped>
-.auth-heading { font-size: 1.375rem; font-weight: 700; margin: 0 0 0.375rem; color: var(--color-text); }
-.auth-sub { font-size: 0.9375rem; color: var(--color-muted); margin: 0 0 1.5rem; }
-.auth-form { display: flex; flex-direction: column; gap: 1.125rem; }
-.demo-hint { margin-bottom: 1rem; }
-.auth-switch { text-align: center; font-size: 0.9375rem; color: var(--color-muted); margin: 1.25rem 0 0; }
-</style>

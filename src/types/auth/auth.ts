@@ -22,6 +22,6 @@ export interface RegisterRequest {
 /** Payload of register/login in lentera-backend (`session` in router.go), inside the `data` envelope. */
 export interface AuthResponse {
   user?: User
-  accessToken?: string // bearer JWT, expires after 24 hours
+  accessToken: string // bearer JWT, expires after 24 hours
   tokenType?: string
 }
