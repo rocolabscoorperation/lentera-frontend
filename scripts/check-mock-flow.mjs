@@ -128,6 +128,31 @@ try {
   assert.equal(parent.profile.gender, '')
   assert.equal(parent.profile.latitude, undefined)
 
+  // PRO-02: several children, the chosen one stays in sync, other accounts' IDs are refused.
+  const { useChildrenStore } = await server.ssrLoadModule('/src/stores/profile/children.ts')
+  const { getChild } = await server.ssrLoadModule('/src/services/profile/children.ts')
+  const childrenStore = useChildrenStore()
+  const assessment = useAssessmentStore()
+  await childrenStore.fetchChildren()
+  assert.equal(childrenStore.children.length, 0)
+  const childInput = { name: 'Anak Satu', birthDate: '2018-03-04', gender: 'Laki-laki' }
+  const first = await childrenStore.createChild(childInput)
+  const second = await childrenStore.createChild({ ...childInput, name: 'Anak Dua', gender: 'Perempuan' })
+  assessment.setSelectedChild(second)
+  await childrenStore.updateChild(first.id, { ...childInput, name: 'Anak Satu Baru' })
+  assert.equal(assessment.selectedChild.id, second.id)
+  await childrenStore.updateChild(second.id, { ...childInput, name: 'Anak Dua Baru' })
+  assert.equal(assessment.selectedChild.name, 'Anak Dua Baru')
+  await childrenStore.fetchChildren()
+  assert.deepEqual(childrenStore.children.map((child) => child.name), ['Anak Satu Baru', 'Anak Dua Baru'])
+  await assert.rejects(getChild('demo-child-1'), (error) => error.status === 404)
+  await assert.rejects(childrenStore.updateChild('demo-child-1', childInput), (error) => error.status === 404)
+  await auth.logout()
+  assert.equal(childrenStore.children.length, 0)
+  assert.equal(assessment.selectedChild, null)
+  assert.equal(parent.profile, null)
+  await auth.login(newAccount)
+
   api.defaults.adapter = async (config) => ({ config, status: 200, headers: {}, data: { data: { user: {} } } })
   try {
     await assert.rejects(authService.login(valid), (error) => error.message === 'API tidak mengembalikan sesi yang valid.')
