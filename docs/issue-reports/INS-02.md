@@ -82,6 +82,52 @@ Branch ini memuat `origin/main` pada `ef90bbd` dan AKU-01 pada `4152f94`. Servic
 
 Profil komunikasi dapat dibuka dari bawah daftar jawaban pada butir pertama kategori. Chrome dengan mock memverifikasi bahwa Kombinasi dan rinciannya tetap tersedia ketika butir dibuka kembali dan tidak menambah progres. Perubahan komponen dan hasil uji desktop serta ponsel tercatat di laporan ASE-02. [Laporan ASE-02](ASE-02.md#penyempurnaan-tampilan-pengisian).
 
+## Simulasi lengkap C.1–C.5
+
+Mode mock memuat 48 butir dan 192 deskripsi pilihan dari tabel C.1–C.5 dalam dokumen Instrumen Versi Responden di `references/`. Lima bagian berisi 11, 7, 8, 9, dan 13 butir. Petunjuk umum menyebut “butir 11” Regulasi Emosi, sedangkan tabel C.2 berakhir pada butir 7. Simulasi mengikuti baris yang tersedia pada tabel sumber.
+
+### `src/mocks/communication-questions.ts` → `src/mocks/respondent-question-sections.ts`
+
+- Bagian yang diubah — fixture teks instrumen untuk mode mock.
+- Sebelum — berkas lama berisi 11 butir C.1 dan 44 deskripsi.
+- Sesudah — berkas baru mengelompokkan 48 butir dan 192 deskripsi berdasarkan lima bagian dokumen, dengan teks dan urutan opsi sesuai tabel sumber.
+- Alasan — menyediakan panjang dan keragaman pertanyaan yang akan dihadapi orang tua saat mengisi asesmen.
+
+### `src/mocks/index.ts`
+
+- Bagian yang diubah — metadata template dan pemetaan pertanyaan mock.
+- Sebelum — template demo bernama Simulasi Komunikasi dan Interaksi Sosial dengan satu kategori.
+- Sesudah — template demo memuat C.1–C.5 pada rute yang sama. Nomor butir berjalan dari 1 hingga 48 dan metadata kategori mengikuti sumber. Halaman hasil memakai nilai contoh mock.
+- Alasan — menguji pengisian penuh, pengeditan, dan pengiriman tanpa membuat template tambahan di backend.
+
+### `scripts/check-mock-flow.mjs`
+
+- Bagian yang diubah — pemeriksaan jumlah dan urutan kategori.
+- Sebelum — uji mengharapkan 11 butir C.1 dan 11 jawaban saat pemulihan.
+- Sesudah — uji memastikan susunan 11/7/8/9/13, nomor urut lintas bagian, empat opsi terisi per butir, dan pemulihan 48 jawaban.
+- Alasan — mendeteksi perubahan yang membuat simulasi menyimpang dari instrumen.
+
+### Verifikasi simulasi lengkap
+
+- Perbandingan fixture terhadap DOCX — 48 teks pertanyaan dan 192 deskripsi cocok dengan tabel C.1–C.5.
+- `npm run build` dan `npm run check:mock` — lulus.
+- Chrome pada 360 × 740 px — semua 48 pertanyaan ditampilkan dan dijawab. Butir 12 dan 36 sengaja dilewati, ditemukan kembali, dan dilengkapi. Semua jawaban tampil di ringkasan, butir 36 dapat diedit, dan pengiriman membuka hasil mock. Tidak ada luapan horizontal.
+- Temuan pengisian — empat pilihan terpanjang menempati sekitar 919 px pada butir 12. Daftar nomor memerlukan guliran di dalam panel. Ringkasan 48 jawaban menempati sekitar 11.745 px pada viewport uji. Pengamatan ini berasal dari simulasi browser.
+
+## Posisi profil mengikuti dokumen responden
+
+### `src/views/assessment/AssessmentIntroView.vue`
+
+- Bagian yang diubah — profil cara komunikasi di awal C.1 dan tombol Kembali pada butir pertama.
+- Sebelum — profil dibuka dari bawah pilihan jawaban butir pertama.
+- Sesudah — profil opsional terlihat pada pengantar Komunikasi dan Interaksi Sosial sebelum tombol “Mulai bagian”. Pilihan Lisan, Gestur, Gambar/kartu, Tulisan, AAC, dan Kombinasi tersedia. Kombinasi menampilkan rincian. Tombol Kembali dari butir pertama membuka pengantar agar profil bisa diperbarui.
+- Alasan — bagian C.1 di dokumen responden menempatkan profil sebelum tabel pertanyaan. Profil hanya menjadi informasi pendukung dan berada di luar skor.
+
+### Verifikasi posisi profil
+
+- `npm run build` dan `npm run check:mock` — lulus.
+- Chrome pada 360 × 740 px dan 1440 × 960 px — profil hanya tampil di pengantar C.1. Pilihan Kombinasi dan rincian bisa diisi dan diedit saat kembali dari pertanyaan pertama. Jawaban butir pertama tetap terpilih dan profil tidak menambah progres. Pengisian 48 butir sampai hasil mock lulus.
+
 ## Pekerjaan tersisa
 
-Backend `9816d90` belum menyediakan daftar opsi atau tempat penyimpanan profil komunikasi. Simulasi hanya mencakup bagian C.1 sesuai lingkup draft. Katalog 48 butir dan penanganan versi lama tetap bergantung pada INS-01/L05–L07.
+Backend `9816d90` belum menyediakan daftar opsi atau tempat penyimpanan profil komunikasi. Katalog produksi 48 butir dan penanganan versi lama tetap bergantung pada INS-01/L05–L07.

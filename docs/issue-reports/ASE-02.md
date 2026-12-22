@@ -139,6 +139,68 @@ Layar pengisian memakai satu panel dengan progres, area baca, dan daftar nomor y
 - Profil dan ringkasan — pilihan Kombinasi dan rincian tetap tersedia saat butir dibuka kembali. Kedua viewport berhasil mengedit jawaban dari ringkasan dan mengirim ke halaman hasil mock.
 - `npm run build` dan `npm run check:mock` — lulus pada worktree INS-02 yang memuat komponen opsi per butir.
 
+## Pengisian dari sudut pandang orang tua
+
+Orang tua dapat melewati perilaku yang belum sempat diamati dan kembali melengkapinya sebelum mengirim. Petunjuk mengikuti bagian B dokumen Instrumen Versi Responden di `references/` tentang memilih satu jawaban berdasarkan kondisi anak saat ini dan mengamati atau bertanya kepada guru atau terapis ketika belum punya pengamatan.
+
+### `src/views/assessment/AssessmentIntroView.vue`
+
+- Bagian yang diubah — petunjuk sebelum mulai, identitas anak, panduan saat belum mengamati, dan langkah berikutnya.
+- Sebelum — nama anak hanya terlihat di pengantar. Orang tua perlu membuka daftar nomor untuk melewati pertanyaan.
+- Sesudah — nama anak ikut tampil selama pengisian dan ringkasan. Pengantar menjelaskan cara melewati pertanyaan dan kapan isian bisa hilang. Pada butir terakhir, tindakan “Isi yang terlewat” membawa orang tua ke butir kosong pertama yang lebih awal.
+- Alasan — menjaga konteks anak yang sedang dinilai dan memberi jalan ketika orang tua belum bisa menjawab.
+
+### `src/components/assessment/AnswerScale.vue`
+
+- Bagian yang diubah — petunjuk pemilihan, posisi radio, dan tipografi deskripsi.
+- Sebelum — petunjuk hanya meminta satu jawaban dan radio berada di tepi kanan.
+- Sesudah — petunjuk meminta pilihan yang paling sesuai dengan kondisi anak saat ini. Radio mengikuti awal teks di sisi kiri dan deskripsi tampil pada ukuran 16 px.
+- Alasan — memberi acuan saat dua opsi terasa mirip dan mempermudah pembacaan di ponsel. Deskripsi dan nilai 1–4 mengikuti data instrumen.
+
+### `src/components/assessment/AssessmentNavigation.vue`
+
+- Bagian yang diubah — nama, penekanan, dan status tindakan berikutnya.
+- Sebelum — tombol Lanjut dinonaktifkan ketika butir belum dijawab.
+- Sesudah — “Lewati dulu” tersedia sebelum butir terakhir. “Periksa jawaban” membuka ringkasan setelah semua butir terjawab.
+- Alasan — orang tua bisa menunda pilihan yang belum diyakini sambil tetap memenuhi syarat kelengkapan instrumen.
+
+### Verifikasi alur pengisian
+
+- `npm run build` dan `npm run check:mock` — lulus.
+- Chrome pada 360 px dan 1440 px — nama anak dan penjelasan sebelum mulai tampil. Melewati butir tidak menambah progres, “Isi yang terlewat” membuka butir kosong pertama, dan ringkasan menunggu seluruh jawaban. Pemilihan dengan keyboard, profil komunikasi, edit ringkasan, dan kirim ke hasil mock lulus.
+- Pengamatan dilakukan melalui simulasi browser. Uji coba langsung dengan orang tua belum dilakukan.
+
+## Pengantar antarbagian
+
+Pengisian berjalan berurutan dari butir 1 hingga 48. Sebelum kategori pertama dan saat pertama kali maju ke kategori berikutnya, layar pengantar memberi nama kategori, posisinya dalam asesmen, jumlah butir, serta contoh aspek yang akan diamati.
+
+### `src/views/assessment/AssessmentIntroView.vue`
+
+- Bagian yang diubah — pengantar sebelum pertama kali memasuki suatu kategori secara berurutan.
+- Sebelum — tombol Lanjut langsung menampilkan butir berikutnya meskipun kategorinya berubah.
+- Sesudah — di batas kategori, tombol Lanjut membuka pengantar dengan tindakan “Mulai bagian”. Responden dapat kembali ke butir sebelumnya. Perpindahan lewat daftar nomor dan pengeditan dari ringkasan membuka butir yang dituju langsung. Progres tetap dihitung dari butir terjawab.
+- Alasan — memberi jeda baca di antara topik selama pengisian panjang, sambil mempertahankan navigasi ke butir tertentu.
+
+### Verifikasi pengantar
+
+- `npm run build` dan `npm run check:mock` — lulus.
+- Chrome pada viewport 360 × 740 px — lima pengantar tampil pada batas instrumen, dengan jumlah 11, 7, 8, 9, dan 13 butir. Setelah pengantar kedua, Kembali menampilkan butir 11 dengan jawaban yang masih terpilih. Pengantar yang sudah dimulai tidak berulang saat berpindah bolak-balik.
+- Lompatan langsung ke butir 27, kembali ke butir 1, melewati dan melengkapi butir 12 dan 36, memeriksa serta mengedit ringkasan 48 jawaban, dan mengirim ke hasil mock — lulus.
+
+## Pengisian tanpa daftar nomor
+
+### `src/views/assessment/AssessmentIntroView.vue`
+
+- Bagian yang diubah — tata letak pengisian dan navigasi untuk melengkapi pertanyaan.
+- Sebelum — daftar nomor dapat dibuka saat mengisi. Setelah melengkapi pertanyaan terlewat pertama, orang tua perlu mencari butir kosong berikutnya melalui daftar tersebut.
+- Sesudah — satu panel menampilkan pertanyaan aktif dan pilihan. Setelah pertanyaan terakhir, tindakan “Isi yang terlewat” memindahkan fokus langsung ke butir kosong berikutnya sampai semua jawaban lengkap.
+- Alasan — menjaga fokus pada satu pertanyaan dan menyediakan akses ke semua butir yang dilewati setelah daftar nomor dihapus.
+
+### Verifikasi alur
+
+- `npm run build` dan `npm run check:mock` — lulus.
+- Chrome pada 360 × 740 px dan 1440 × 960 px — urutan 48 butir dan lima pengantar kategori tampil tanpa daftar nomor. Butir 12 dan 36 sengaja dilewati, lalu dilengkapi langsung dengan “Isi yang terlewat”. Tinjau 48 jawaban, edit butir 36, dan kirim ke hasil mock lulus.
+
 ## Pekerjaan tersisa
 
 Backend `81a638b` menonaktifkan cooldown saat startup dan mengirim `error.details.retryAt` ketika cooldown diaktifkan. Finalisasi produksi masih bergantung pada metodologi. Retry setelah transaksi sukses bergantung pada ketersediaan hasil di GET `/results`. Jawaban yang belum dikirim berada di memori halaman. Verifikasi dengan backend dan PostgreSQL uji belum dijalankan.

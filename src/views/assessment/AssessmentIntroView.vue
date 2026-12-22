@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
-import { useMediaQuery } from '@vueuse/core'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import AssessmentQuestion from '@/components/assessment/AssessmentQuestion.vue'
 import AnswerScale from '@/components/assessment/AnswerScale.vue'
@@ -33,8 +32,9 @@ const starting = ref(false)
 const loadError = ref('')
 const actionError = ref('')
 const cooldownUntil = ref<string>()
-const desktop = useMediaQuery('(min-width: 860px)')
-const questionIndex = ref<HTMLDetailsElement | null>(null)
+const sectionStart = ref<number>()
+const startedSections = new Set<number>()
+const fillingSkipped = ref(false)
 const panel = ref<HTMLElement | null>(null)
 const sheet = ref<HTMLElement | null>(null)
 const reload = ref(0)
@@ -48,6 +48,50 @@ const communicationIndex = computed(() => assessment.questions.findIndex((questi
   question.category?.toLowerCase().includes('komunikasi dan interaksi sosial'),
 ))
 const currentAnswer = computed(() => assessment.currentQuestion && assessment.getAnswer(assessment.currentQuestion.id))
+const childName = computed(() => String(assessment.selectedChild?.id) === route.query.childId
+  ? assessment.selectedChild?.name
+  : undefined)
+const sections = computed(() => {
+  const items: { category: string; start: number; count: number }[] = []
+  assessment.questions.forEach((question, index) => {
+    const category = question.category?.trim()
+    if (!category) return
+    const previous = items.at(-1)
+    if (previous?.category === category && previous.start + previous.count === index) {
+      previous.count++
+    } else {
+      items.push({ category, start: index, count: 1 })
+    }
+  })
+  return items
+})
+const sectionIntro = computed(() => sections.value.find(({ start }) => start === sectionStart.value))
+const sectionDescriptions: Record<string, string> = {
+  'kemampuan komunikasi dan interaksi sosial':
+    'Ingat bagaimana anak memakai kata, gerakan, atau alat bantu untuk meminta sesuatu dan berinteraksi dengan orang lain.',
+  'regulasi emosi':
+    'Ingat bagaimana anak menunjukkan perasaannya, menghadapi perubahan, dan kembali tenang saat kecewa.',
+  'kemandirian (activities of daily living/adl)':
+    'Pikirkan kegiatan yang biasa anak lakukan, seperti makan, minum, menggunakan toilet, dan mandi.',
+  'kesiapan akademik':
+    'Pikirkan bagaimana anak mengenali huruf atau angka, mengikuti instruksi, dan menyelesaikan tugas sederhana.',
+  'persepsi sensorik dan kemampuan motorik':
+    'Ingat respons anak terhadap suara, cahaya, atau tekstur, serta bagaimana ia bergerak dan menggunakan tangannya.',
+}
+const nextQuestionIndex = computed(() => {
+  if (!fillingSkipped.value && assessment.currentIndex < assessment.totalQuestions - 1) {
+    return assessment.currentIndex + 1
+  }
+  const skippedIndex = assessment.questions.findIndex((question, index) =>
+    index !== assessment.currentIndex && assessment.getAnswer(question.id) == null,
+  )
+  return skippedIndex === -1 ? assessment.currentIndex : skippedIndex
+})
+const nextLabel = computed(() => {
+  if (assessment.allAnswered || nextQuestionIndex.value === assessment.currentIndex) return 'Periksa jawaban'
+  if (fillingSkipped.value || nextQuestionIndex.value < assessment.currentIndex) return 'Isi yang terlewat'
+  return currentAnswer.value == null ? 'Lewati dulu' : 'Lanjut'
+})
 
 const isFilling = () => phase.value === 'questions' || phase.value === 'review'
 function confirmLeave() {
@@ -80,6 +124,9 @@ watch([() => route.params.id, () => route.query.childId, () => route.query.attem
     onCleanup(() => { current = false })
     assessment.clearAttempt()
     phase.value = 'intro'
+    sectionStart.value = undefined
+    startedSections.clear()
+    fillingSkipped.value = false
     communication.value = ''
     communicationDetail.value = ''
     template.value = null
@@ -118,6 +165,13 @@ watch([() => route.params.id, () => route.query.childId, () => route.query.attem
       if (detail.attempt.status !== 'in_progress') throw new Error('Percobaan ini tidak dapat dilanjutkan.')
       assessment.loadAttempt(detail)
       phase.value = assessment.allAnswered ? 'review' : 'questions'
+      if (phase.value === 'questions') openSectionIntro(assessment.currentIndex)
+      if (String(assessment.selectedChild?.id) !== childId) {
+        // Profil anak melengkapi tampilan. Gangguan layanan profil tidak menghalangi attempt yang sudah dimuat.
+        void getChild(childId).then((child) => {
+          if (current) assessment.setSelectedChild(child)
+        }).catch(() => {})
+      }
     } catch (error) {
       if (!current) return
       const { status, message } = error as ApiError
@@ -163,15 +217,38 @@ async function focusPanel() {
 }
 
 function goToQuestion(index: number) {
-  if (!desktop.value && questionIndex.value) questionIndex.value.open = false
+  sectionStart.value = undefined
   assessment.navigateTo(index)
   void focusPanel()
 }
 
-function showReview() {
+function previousQuestion() {
+  if (assessment.currentIndex === communicationIndex.value) {
+    sectionStart.value = assessment.currentIndex
+    void focusPanel()
+    return
+  }
+  goToQuestion(assessment.currentIndex - 1)
+}
+
+function openSectionIntro(index: number) {
+  if (startedSections.has(index) || !sections.value.some(({ start }) => start === index)) return false
+  sectionStart.value = index
+  void focusPanel()
+  return true
+}
+
+function beginSection(index: number) {
+  startedSections.add(index)
+  goToQuestion(index)
+}
+
+function advance() {
   if (!assessment.allAnswered) {
-    const firstUnanswered = assessment.questions.findIndex((question) => assessment.getAnswer(question.id) == null)
-    goToQuestion(firstUnanswered)
+    const nextIndex = nextQuestionIndex.value
+    if (nextIndex < assessment.currentIndex) fillingSkipped.value = true
+    if (!fillingSkipped.value && openSectionIntro(nextIndex)) return
+    goToQuestion(nextIndex)
     return
   }
 
@@ -201,7 +278,7 @@ async function handleSubmit() {
 
 <template>
   <div class="mx-auto px-4 pt-5 pb-10 sm:pt-8"
-    :class="isFilling() ? 'max-w-[1040px]' : 'max-w-[680px]'">
+    :class="isFilling() ? 'max-w-[820px]' : 'max-w-[680px]'">
     <LoadingState v-if="loading" message="Memuat asesmen..." />
     <div v-else-if="loadError" class="text-center">
       <ErrorState :message="loadError" @retry="reload++" />
@@ -211,10 +288,13 @@ async function handleSubmit() {
     <section v-else-if="phase === 'intro' && template" class="flex flex-col gap-4">
       <h1>{{ template.name ?? 'Asesmen' }}</h1>
       <p v-if="template.version">Versi {{ template.version }}</p>
-      <p><strong>Anak yang mengikuti asesmen</strong> {{ assessment.selectedChild?.name }}</p>
+      <p class="m-0"><strong>Anak yang mengikuti asesmen</strong> {{ childName }}</p>
       <BaseCard v-if="template.description" padding="md">
         <p class="m-0 whitespace-pre-line">{{ template.description }}</p>
       </BaseCard>
+      <p class="m-0 text-sm text-muted-foreground">
+        Anda bisa melewati pertanyaan dan kembali sebelum mengirim. Isian yang belum dikirim akan hilang jika halaman ditutup.
+      </p>
       <BaseAlert v-if="cooldownUntil" variant="warning">
         Anda dapat mencoba kembali pada {{ formatDateTime(cooldownUntil) }}.
       </BaseAlert>
@@ -226,66 +306,72 @@ async function handleSubmit() {
 
     <section v-else-if="isFilling()" ref="sheet" class="assessment-sheet" aria-labelledby="assessment-title">
       <header class="sheet-header">
-        <h1 id="assessment-title" class="text-2xl">Asesmen</h1>
+        <div class="min-w-0">
+          <h1 id="assessment-title" class="text-xl sm:text-2xl">Asesmen</h1>
+          <p v-if="childName" class="mt-0.5 mb-0 text-sm break-words text-muted-foreground">{{ childName }}</p>
+        </div>
         <AssessmentProgress :answered="assessment.answeredCount" :total="assessment.totalQuestions" />
       </header>
 
-      <div v-if="phase === 'questions' && assessment.currentQuestion" class="question-layout">
-        <details ref="questionIndex" :open="desktop" class="question-index">
-          <summary class="disclosure">
-            Daftar pertanyaan
-          </summary>
-          <nav aria-label="Daftar pertanyaan" class="index-grid">
-            <button
-              v-for="(question, index) in assessment.questions"
-              :key="question.id"
-              type="button"
-              class="index-button"
-              :class="{ 'index-button--answered': assessment.answers.has(String(question.id)) }"
-              :aria-current="index === assessment.currentIndex ? 'step' : undefined"
-              :aria-label="`Pertanyaan ${index + 1}, ${assessment.answers.has(String(question.id)) ? 'sudah dijawab' : 'belum dijawab'}`"
-              @click="goToQuestion(index)"
-            >
-              {{ index + 1 }}
-              <span v-if="assessment.answers.has(String(question.id))" class="index-check" aria-hidden="true">✓</span>
-            </button>
-          </nav>
-        </details>
+      <div v-if="sectionIntro" ref="panel" class="section-intro">
+        <div>
+          <p class="mb-2 text-sm font-semibold text-primary">
+            Bagian {{ sections.indexOf(sectionIntro) + 1 }} dari {{ sections.length }} · {{ sectionIntro.count }} pertanyaan
+          </p>
+          <h2 tabindex="-1">{{ sectionIntro.category }}</h2>
+          <p class="mt-2 mb-0 text-muted-foreground">
+            {{ sectionDescriptions[sectionIntro.category.toLowerCase()] ?? 'Pilih jawaban yang paling sesuai dengan kondisi anak saat ini.' }}
+          </p>
+        </div>
+        <section v-if="sectionIntro.start === communicationIndex" class="communication">
+          <div>
+            <h3 class="text-base">Profil cara komunikasi anak <span class="text-sm font-normal text-muted-foreground">(opsional)</span></h3>
+            <p class="mt-1 mb-0 text-sm text-muted-foreground">
+              Informasi pendukung untuk menentukan dukungan komunikasi di kelas. Isian ini hanya tersedia selama pengisian.
+            </p>
+          </div>
+          <BaseSelect v-model="communication" label="Cara komunikasi" :options="communicationOptions" />
+          <BaseInput v-if="communication === 'Kombinasi'" v-model="communicationDetail" label="Rincian kombinasi" />
+        </section>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <BaseButton
+            v-if="sectionIntro.start > 0"
+            variant="ghost"
+            @click="goToQuestion(sectionIntro.start - 1)"
+          >
+            Kembali
+          </BaseButton>
+          <BaseButton class="ms-auto" @click="beginSection(sectionIntro.start)">
+            Mulai bagian
+          </BaseButton>
+        </div>
+      </div>
 
-        <div ref="panel" class="question-content">
-          <AssessmentQuestion
-            :question="assessment.currentQuestion"
-            :index="assessment.currentIndex"
-            :total="assessment.totalQuestions"
-          />
-          <AnswerScale
-            :key="assessment.currentQuestion.id"
-            :question-id="assessment.currentQuestion.id"
-            :model-value="currentAnswer"
-            :options="assessment.currentQuestion.options"
-            @update:model-value="handleAnswer"
-          />
+      <div v-else-if="phase === 'questions' && assessment.currentQuestion" ref="panel" class="question-content">
+        <AssessmentQuestion
+          :question="assessment.currentQuestion"
+          :index="assessment.currentIndex"
+          :total="assessment.totalQuestions"
+        />
+        <AnswerScale
+          :key="assessment.currentQuestion.id"
+          :question-id="assessment.currentQuestion.id"
+          :model-value="currentAnswer"
+          :options="assessment.currentQuestion.options"
+          @update:model-value="handleAnswer"
+        />
 
-          <details v-if="assessment.currentIndex === communicationIndex" class="communication">
-            <summary class="disclosure">
-              Profil cara komunikasi anak
-              <span class="text-xs font-normal text-muted-foreground">{{ communication || 'Opsional' }}</span>
-            </summary>
-            <div class="flex flex-col gap-3 pb-3">
-              <p class="m-0 text-sm text-muted-foreground">Isian ini hanya tersedia selama pengisian.</p>
-              <BaseSelect v-model="communication" label="Cara komunikasi" :options="communicationOptions" />
-              <BaseInput v-if="communication === 'Kombinasi'" v-model="communicationDetail" label="Rincian kombinasi" />
-            </div>
-          </details>
-
+        <div class="grid gap-2">
+          <p v-if="currentAnswer == null" class="m-0 text-sm text-muted-foreground">
+            Belum sempat mengamati? Amati sebentar atau tanyakan kepada guru atau terapis anak.
+          </p>
           <AssessmentNavigation
-            :can-prev="assessment.currentIndex > 0"
+            :can-prev="assessment.currentIndex > 0 || assessment.currentIndex === communicationIndex"
+            :can-next="assessment.allAnswered || nextQuestionIndex !== assessment.currentIndex"
             :has-answer="currentAnswer != null"
-            :finish-label="assessment.allAnswered ? 'Lihat Ringkasan'
-              : assessment.currentIndex === assessment.totalQuestions - 1 ? 'Ke pertanyaan kosong' : undefined"
-            @prev="goToQuestion(assessment.currentIndex - 1)"
-            @next="goToQuestion(assessment.currentIndex + 1)"
-            @submit="showReview"
+            :next-label="nextLabel"
+            @prev="previousQuestion"
+            @next="advance"
           />
         </div>
       </div>
@@ -324,67 +410,8 @@ async function handleSubmit() {
   border-bottom: 1px solid var(--color-border);
 }
 
-.question-index {
-  background: var(--color-background);
-  border-bottom: 1px solid var(--color-border);
-  padding: 0 var(--sheet-padding);
-}
-
-.disclosure {
-  cursor: pointer;
-  font-size: 0.875rem;
-  font-weight: 600;
-  padding-block: 0.75rem;
-}
-
-.disclosure::marker { color: var(--color-primary); }
-
-.index-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
-  gap: 0.375rem;
-  padding: 0.125rem 0.125rem 1rem;
-  max-height: 18rem;
-  overflow-y: auto;
-}
-
-.index-button {
-  position: relative;
-  min-height: 44px;
-  border: 1px solid var(--color-border-2);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  color: var(--color-text-2);
-  cursor: pointer;
-  font-size: 0.875rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.index-button--answered {
-  background: var(--color-primary-light);
-  border-color: var(--color-primary);
-  color: var(--color-primary-hover);
-  font-weight: 600;
-}
-
-.index-button:hover { border-color: var(--color-primary); }
-
-.index-check {
-  position: absolute;
-  inset-block-start: 0.125rem;
-  inset-inline-end: 0.25rem;
-  font-size: 0.625rem;
-  line-height: 1;
-}
-
-.index-button[aria-current="step"] {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  color: var(--color-primary-foreground);
-  font-weight: 600;
-}
-
 .question-content,
+.section-intro,
 .review-content {
   display: grid;
   gap: clamp(1.125rem, 3vw, 1.75rem);
@@ -392,33 +419,20 @@ async function handleSubmit() {
   padding: var(--sheet-padding);
 }
 
+.section-intro,
 .review-content { max-width: 48rem; margin-inline: auto; }
 
 .communication {
-  border-block: 1px solid var(--color-border);
-}
-
-.communication .disclosure span {
-  margin-inline-start: 0.375rem;
+  display: grid;
+  gap: 0.75rem;
+  border-top: 1px solid var(--color-border);
+  padding-top: 1rem;
 }
 
 @media (min-width: 860px) {
   .sheet-header {
     grid-template-columns: 1fr minmax(15rem, 18rem);
     padding-block: 1.25rem;
-  }
-
-  .question-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 14rem;
-  }
-
-  .question-index {
-    order: 1;
-    border-bottom: 0;
-    border-left: 1px solid var(--color-border);
-    border-end-end-radius: var(--radius-lg);
-    padding: 0.75rem 0.875rem 0;
   }
 }
 </style>

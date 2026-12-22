@@ -3,7 +3,8 @@ import BaseButton from '@/components/ui/BaseButton.vue'
 
 interface Props {
   canPrev: boolean
-  finishLabel?: string
+  canNext: boolean
+  nextLabel: string
   hasAnswer: boolean
 }
 
@@ -11,7 +12,6 @@ const props = defineProps<Props>()
 const emit = defineEmits<{
   prev: []
   next: []
-  submit: []
 }>()
 </script>
 
@@ -26,11 +26,12 @@ const emit = defineEmits<{
     </BaseButton>
 
     <BaseButton
-      variant="primary"
-      :disabled="!props.hasAnswer"
-      @click="props.finishLabel ? emit('submit') : emit('next')"
+      :variant="props.hasAnswer ? 'primary' : 'ghost'"
+      :disabled="!props.canNext"
+      @click="emit('next')"
     >
-      {{ props.finishLabel ?? 'Lanjut →' }}
+      {{ props.nextLabel }}
+      <span aria-hidden="true">→</span>
     </BaseButton>
   </div>
 </template>

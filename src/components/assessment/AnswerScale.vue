@@ -16,19 +16,20 @@ const options = computed(() => [...(props.options ?? [])].sort((a, b) => a.value
 
 <template>
   <fieldset class="min-w-0 border-0 p-0" :aria-labelledby="`assessment-question-${props.questionId}`">
-    <legend class="mb-2 text-sm font-semibold">Pilih satu jawaban</legend>
+    <legend class="mb-2 text-sm font-semibold">Pilih satu jawaban yang paling sesuai dengan kondisi anak saat ini</legend>
     <div class="answer-options">
       <label v-for="option in options" :key="option.value" class="answer-option">
-        <strong class="answer-score">{{ option.value }}</strong>
-        <span>{{ option.description }}</span>
         <input
           type="radio"
           :name="groupId"
           :value="option.value"
           :checked="props.modelValue === option.value"
-          class="size-4 accent-primary"
+          class="mt-1 size-4 accent-primary"
           @change="emit('update:modelValue', option.value)"
         />
+        <span>
+          <span class="answer-score">{{ option.value }}</span> {{ option.description }}
+        </span>
       </label>
     </div>
   </fieldset>
@@ -43,14 +44,14 @@ const options = computed(() => [...(props.options ?? [])].sort((a, b) => a.value
 
 .answer-option {
   display: grid;
-  grid-template-columns: 1.5rem minmax(0, 1fr) auto;
-  align-items: center;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
   gap: 0.75rem;
   padding: 0.75rem;
   min-height: 3.25rem;
   cursor: pointer;
-  font-size: 0.9375rem;
-  line-height: 1.5;
+  font-size: 1rem;
+  line-height: 1.55;
   color: var(--color-text-2);
 }
 
@@ -69,9 +70,9 @@ const options = computed(() => [...(props.options ?? [])].sort((a, b) => a.value
 }
 
 .answer-score {
-  align-self: start;
-  color: var(--color-primary-hover);
-  font-variant-numeric: tabular-nums;
-  text-align: center;
+  margin-inline-end: 0.25rem;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 </style>

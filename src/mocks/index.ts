@@ -8,7 +8,7 @@ import type { ParentProfile } from '@/types/profile/parent'
 import type { AssessmentAnswerInput, AssessmentAttempt, AssessmentQuestion } from '@/types/assessment/assessment'
 import type { AssessmentResultDetail } from '@/types/result/result'
 import { PHONE_PATTERN } from '@/utils/phone'
-import { communicationQuestions } from './communication-questions'
+import { respondentQuestionSections } from './respondent-question-sections'
 
 interface DemoAccount {
   user: User
@@ -31,20 +31,24 @@ export function setupMocks() {
 
   const template = {
     id: 'demo-template',
-    name: 'Simulasi Komunikasi dan Interaksi Sosial',
-    description: 'Simulasi bagian C.1 Instrumen Versi Responden. Pilih satu skor 1–4 yang paling menggambarkan kondisi anak saat ini. Isi setiap butir. Jika perilaku belum teramati, lakukan pengamatan singkat atau tanyakan kepada guru atau terapis anak.',
-    version: 'Responden (C.1)',
+    name: 'Simulasi Asesmen Lengkap',
+    description: 'Asesmen ini mencakup 48 pertanyaan dalam 5 bagian. Pilih satu jawaban yang paling sesuai dengan kondisi anak saat ini. Jika belum sempat mengamati, tanyakan kepada guru atau terapis anak.',
+    version: 'Responden (C.1–C.5)',
     isActive: true,
     createdAt: now(),
   }
-  const questions: AssessmentQuestion[] = communicationQuestions.map(([questionText, ...descriptions], index) => ({
-    id: `demo-question-${index + 1}`,
-    assessmentId: template.id,
-    questionOrder: index + 1,
-    questionText,
-    category: 'Kemampuan Komunikasi dan Interaksi Sosial',
-    options: descriptions.map((description, optionIndex) => ({ value: optionIndex + 1, description })),
-  }))
+  const questions: AssessmentQuestion[] = respondentQuestionSections
+    .flatMap(({ category, questions }) => questions.map(([questionText, ...descriptions]) => ({
+      category,
+      questionText,
+      options: descriptions.map((description, optionIndex) => ({ value: optionIndex + 1, description })),
+    })))
+    .map((question, index) => ({
+      ...question,
+      id: `demo-question-${index + 1}`,
+      assessmentId: template.id,
+      questionOrder: index + 1,
+    }))
 
   function sampleResult(id: string, attemptId: EntityId, createdAt: string): AssessmentResultDetail {
     return {
