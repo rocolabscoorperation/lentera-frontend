@@ -11,12 +11,34 @@ export interface AssessmentTemplate {
   updatedAt?: string | null
 }
 
-export interface AssessmentQuestion {
+/** One selectable answer of a question: the numeric score and its full description. */
+export interface AnswerOption {
+  value: number
+  description: string
+}
+
+/**
+ * Where a question's options come from.
+ * - `template`: the API sent a valid option list for this question.
+ * - `legacy`: the API sent no option list (template without a per-question catalogue).
+ * - `invalid`: the API sent an option list that cannot be used.
+ */
+export type AnswerOptionsSource = 'template' | 'legacy' | 'invalid'
+
+/** Question as sent by the API. `options` is validated by the service before use. */
+export interface AssessmentQuestionDto {
   id: EntityId
   assessmentId?: EntityId | null
   questionText?: string | null
   category?: string | null
   questionOrder?: number | null
+  options?: unknown
+}
+
+export interface AssessmentQuestion extends Omit<AssessmentQuestionDto, 'options'> {
+  /** Options in API order. Empty when `optionsSource` is `invalid`. */
+  options: AnswerOption[]
+  optionsSource: AnswerOptionsSource
 }
 
 export interface AssessmentAttempt {
@@ -28,15 +50,20 @@ export interface AssessmentAttempt {
   completedAt?: string | null
 }
 
-export interface AssessmentAttemptDetail {
+export interface AssessmentAttemptDetailDto {
   attempt: AssessmentAttempt
-  questions: AssessmentQuestion[]
+  questions: AssessmentQuestionDto[]
   answers: AssessmentAnswerInput[]
+}
+
+export interface AssessmentAttemptDetail extends Omit<AssessmentAttemptDetailDto, 'questions'> {
+  questions: AssessmentQuestion[]
 }
 
 /** DTO used when submitting a single answer */
 export interface AssessmentAnswerInput {
   questionId: EntityId
+  /** One of the `value`s in the question's options. */
   answer: number
 }
 

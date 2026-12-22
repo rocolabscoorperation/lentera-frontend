@@ -40,7 +40,7 @@ Jalankan `npm run dev` setelah backend siap. Pakai `VITE_USE_MOCK=true` untuk si
 | --- | --- | --- |
 | Akun | `POST /auth/register`, `POST /auth/login`, `GET /auth/me`, `POST /auth/logout` | Register dan login memberi `{ user, accessToken, tokenType }`. Sesi dipulihkan dari `{ user, profile }`. Logout memberi 204 kosong. |
 | Profil | `GET/PUT /parents/me`, `GET/POST /children`, `GET/PUT /children/:id` | Profil orang tua dibuat kosong saat register. PUT mengganti nilai profil. Koordinat opsional. Akses ke anak milik akun lain dijawab 404. |
-| Asesmen | `GET /assessments`, `POST /assessments/:id/start`, `GET /assessments/attempt/:id`, `POST /assessments/attempt/:id/answers`, `POST /assessments/attempt/:id/submit` | Pertanyaan dan jawaban berada di detail attempt dalam urutan API. Simpan jawaban memberi 204. Finalisasi sukses mengembalikan objek hasil dengan `id`. |
+| Asesmen | `GET /assessments`, `POST /assessments/:id/start`, `GET /assessments/attempt/:id`, `POST /assessments/attempt/:id/answers`, `POST /assessments/attempt/:id/submit` | Pertanyaan, opsi per butir, dan jawaban berada di detail attempt dalam urutan API. Nilai `answer` adalah salah satu `value` pada opsi butirnya. Simpan jawaban memberi 204. Finalisasi sukses mengembalikan objek hasil dengan `id`. |
 | Hasil | `GET /results`, `GET /results/:id` | Riwayat dan detail hasil. `totalScore`, `classification`, `placement`, dan `interpretation` dapat bernilai `null`. |
 | Sekolah | `GET /recommendations/result/:resultId` | Daftar rekomendasi dengan objek `school`. Gunakan urutan dan rank yang diterima. |
 | PDF | `GET /results/:id/pdf` | `application/pdf` sebagai Blob. Kegagalan memakai envelope error JSON. |
@@ -48,3 +48,71 @@ Jalankan `npm run dev` setelah backend siap. Pakai `VITE_USE_MOCK=true` untuk si
 Go membungkus respons JSON sukses dengan `{ "data": ... }`. Respons 204 kosong dan PDF biner langsung diteruskan ke service. Error Go berbentuk `{ "error": { "code": "...", "message": "...", "details": {} } }`. Klien memakai pesan yang sesuai untuk UI dan membaca waktu cooldown dari `error.details.retryAt` pada 409. Referensi kontrak yang diperiksa adalah backend commit `81a638b`. [Dokumentasi API Go](https://github.com/rocolabscoorperation/lentera-backend/blob/81a638b63c590a2a3ee32a596f29ef4130f7d533/docs/api.md)
 
 Backend commit ini memuat detail pertanyaan tanpa opsi per butir, menonaktifkan cooldown saat startup, dan menjawab 503 `METHODOLOGY_NOT_CONFIGURED` saat engine hasil belum tersedia. Data tersebut menentukan bagian alur asesmen yang bisa diuji pada tiap lingkungan.
+
+## Instrumen versi responden
+
+Acuan isi adalah `references/Instrumen Rekomendasi Penentuan Keputusan Versi Responden (WEB DEVELOPER).docx`. Acuan kontrak adalah [L05](https://github.com/rocolabscoorperation/lentera-backend/issues/2), [L06](https://github.com/rocolabscoorperation/lentera-backend/issues/4), dan [L07](https://github.com/rocolabscoorperation/lentera-backend/issues/7) di backend.
+
+### Bentuk data
+
+Setiap pertanyaan pada detail attempt membawa daftar opsi terurut. Template membawa `version` dari API dan frontend menampilkannya apa adanya.
+
+```json
+{
+  "id": "12",
+  "assessmentId": "1",
+  "category": "Regulasi Emosi",
+  "questionOrder": 18,
+  "questionText": "Setelah tantrum, berapa lama biasanya anak membutuhkan waktu hingga kembali tenang?",
+  "options": [
+    { "value": 1, "description": "Anak membutuhkan waktu lebih dari 30 menit untuk kembali tenang setelah tantrum" },
+    { "value": 4, "description": "Anak dapat kembali tenang dalam waktu kurang dari 5 menit" }
+  ]
+}
+```
+
+`mapQuestion()` di `services/assessment/assessments.ts` memeriksa `options` dan memberi setiap pertanyaan `options` serta `optionsSource`. Komponen dan store memakai hasil ini dan `isValidAnswer()`.
+
+| `optionsSource` | Kondisi dari API | Perilaku frontend |
+| --- | --- | --- |
+| `template` | `options` berisi nilai bilangan bulat unik dan deskripsi terisi | Nilai, teks, dan urutan dipakai sesuai kiriman API. |
+| `legacy` | `options` tidak dikirim | Butir memakai bilangan 1–5 tanpa deskripsi, sesuai `docs/api.md` backend untuk template sebelum versi responden. |
+| `invalid` | `options` kosong, bukan daftar, nilainya ganda atau bukan bilangan bulat, atau deskripsinya kosong | Butir tidak punya opsi, sehingga tidak ada nilai yang bisa disimpan. |
+
+Store asesmen hanya menyimpan jawaban yang nilainya ada pada opsi butir. Jawaban tersimpan dari API yang nilainya di luar opsi dihitung sebagai belum dijawab. Payload simpan tetap `{ "answers": [{ "questionId": "12", "answer": 3 }] }`.
+
+### Isi instrumen
+
+| Bagian | Tabel sumber | Butir | Deskripsi opsi |
+| --- | --- | --- | --- |
+| Kemampuan Komunikasi dan Interaksi Sosial | C.1 | 11 | 44 |
+| Regulasi Emosi | C.2 | 7 | 28 |
+| Kemandirian (Activities of Daily Living/ADL) | C.3 | 8 | 32 |
+| Kesiapan Akademik | C.4 | 9 | 36 |
+| Persepsi Sensorik dan Kemampuan Motorik | C.5 | 13 | 52 |
+| Total | | 48 | 192 |
+
+Semua butir wajib dijawab dengan satu dari empat opsi berskor 1–4. Mode mock memakai salinan tabel ini di `src/mocks/respondentInstrument.ts`, dengan `questionOrder` 1–48 mengikuti urutan bagian dan baris tabel.
+
+### Identitas dan informasi pendukung
+
+Bagian A dan profil cara komunikasi adalah informasi pendukung dan tidak menjadi butir berskor. Frontend mengirim data ini hanya lewat field yang sudah ada di API.
+
+| Isian instrumen | Data di API saat ini |
+| --- | --- |
+| Inisial anak | `name` pada anak |
+| Usia anak | dihitung dari `birthDate` anak |
+| Jenis kelamin anak | `gender` pada anak |
+| Alamat tempat tinggal anak | `address` pada profil orang tua |
+| Nama/inisial pengisi | `name` pada profil orang tua |
+| Tanggal pengisian | `startedAt` dan `completedAt` pada attempt |
+| Jenjang pendidikan anak saat ini | belum ada field |
+| Tempat bersekolah anak saat ini | belum ada field |
+| Hubungan dengan anak | belum ada field |
+| Profil cara komunikasi anak (Lisan, Gestur, Gambar/kartu, Tulisan, AAC, Kombinasi) | belum ada field |
+
+### Catatan sumber untuk pemilik instrumen
+
+- **Skala.** Instrumen responden memakai skor 1–4. `references/LENTERA FRONTEND IMPLEMENTATION.docx` dan `docs/api.md` backend masih menyebut skala 1–5. Frontend mengikuti opsi per butir dari API, sehingga versi responden memakai 1–4.
+- **Butir durasi Regulasi Emosi.** Petunjuk B menyebut “butir 11 pada bagian Regulasi Emosi”, sedangkan tabel C.2 hanya berisi 7 butir dan pertanyaan durasi kembali tenang berada di baris 7. Frontend mengikuti tabel C.2.
+- **Halaman Panduan.** `src/views/GuideView.vue` masih berjudul “Cara menjawab skala 1–5” dan menjadi bagian PUB-01.

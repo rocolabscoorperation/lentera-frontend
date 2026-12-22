@@ -164,7 +164,7 @@ async function handleSubmit() {
 
       <div class="intro-info">
         <p>Jawab setiap pertanyaan dengan jujur sesuai kondisi anak Anda.</p>
-        <p>Gunakan skala <strong>1–5</strong> untuk setiap jawaban.</p>
+        <p>Pilih satu jawaban untuk setiap pertanyaan. Semua pertanyaan wajib dijawab.</p>
         <p>Hasil asesmen diproses oleh sistem dan tidak menggantikan penilaian profesional.</p>
       </div>
 
@@ -195,6 +195,7 @@ async function handleSubmit() {
 
       <AnswerScale
         :question-id="assessmentStore.currentQuestion.id"
+        :options="assessmentStore.currentQuestion.options"
         :model-value="currentAnswer ?? null"
         @update:model-value="handleAnswer"
       />

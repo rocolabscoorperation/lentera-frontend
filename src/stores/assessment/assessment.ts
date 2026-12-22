@@ -23,15 +23,15 @@ export const useAssessmentStore = defineStore('assessment', () => {
   // ── Getters ────────────────────────────────────────────────────────────────
   const currentQuestion = computed(() => questions.value[currentIndex.value] ?? null)
   const totalQuestions = computed(() => questions.value.length)
-  const answeredCount = computed(() => answers.value.size)
+  const isAnswered = (question: AssessmentQuestion) =>
+    assessmentService.isValidAnswer(question, answers.value.get(String(question.id))?.answer)
+  const answeredCount = computed(() => questions.value.filter(isAnswered).length)
   const progress = computed(() =>
     totalQuestions.value > 0
       ? Math.round((answeredCount.value / totalQuestions.value) * 100)
       : 0,
   )
-  const allAnswered = computed(() =>
-    questions.value.every((q) => answers.value.has(String(q.id))),
-  )
+  const allAnswered = computed(() => questions.value.every(isAnswered))
   const isOnCooldown = computed(() => {
     if (!cooldownUntil.value) return false
     return new Date(cooldownUntil.value) > new Date()
@@ -90,8 +90,12 @@ export const useAssessmentStore = defineStore('assessment', () => {
     }
   }
 
-  function setAnswer(questionId: EntityId, answer: number): void {
+  /** Store an answer only if it is one of the question's options. Returns whether it was stored. */
+  function setAnswer(questionId: EntityId, answer: number): boolean {
+    const question = questions.value.find((q) => String(q.id) === String(questionId))
+    if (!question || !assessmentService.isValidAnswer(question, answer)) return false
     answers.value.set(String(questionId), { questionId, answer })
+    return true
   }
 
   function getAnswer(questionId: EntityId): number | undefined {
@@ -118,7 +122,7 @@ export const useAssessmentStore = defineStore('assessment', () => {
     isSubmitting.value = true
     error.value = null
     try {
-      const answersArray = Array.from(answers.value.values())
+      const answersArray = questions.value.map((q) => answers.value.get(String(q.id))!)
       await assessmentService.submitAnswers(attempt.value.id, { answers: answersArray })
       return await assessmentService.submitAttempt(attempt.value.id)
     } catch (e) {

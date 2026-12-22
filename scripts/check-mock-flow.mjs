@@ -69,8 +69,64 @@ try {
 
   assert.equal(attempt.childId, child.id)
   assert.equal(attempt.assessmentId, template.id)
-  assert.deepEqual(flow.questions.map((question) => question.questionOrder), [1, 2, 3, 4, 5])
-  for (const question of flow.questions) flow.setAnswer(question.id, 3)
+  // Instrumen versi responden: 48 butir, empat opsi berskor 1–4 per butir, 192 deskripsi.
+  const { questions } = flow
+  assert.equal(flow.template.version, template.version)
+  assert.deepEqual(questions.map((question) => question.questionOrder), Array.from({ length: 48 }, (_, i) => i + 1))
+  assert.equal(new Set(questions.map((question) => question.id)).size, 48)
+  const perCategory = Object.entries(Object.groupBy(questions, (question) => question.category))
+  assert.deepEqual(perCategory.map(([category, items]) => [category, items.length]), [
+    ['Kemampuan Komunikasi dan Interaksi Sosial', 11],
+    ['Regulasi Emosi', 7],
+    ['Kemandirian (Activities of Daily Living/ADL)', 8],
+    ['Kesiapan Akademik', 9],
+    ['Persepsi Sensorik dan Kemampuan Motorik', 13],
+  ])
+  for (const question of questions) {
+    assert.equal(question.optionsSource, 'template')
+    assert.deepEqual(question.options.map((option) => option.value), [1, 2, 3, 4])
+  }
+  const descriptions = questions.flatMap((question) => question.options.map((option) => option.description))
+  assert.equal(descriptions.filter(Boolean).length, 192)
+  // Butir durasi berada di baris 7 tabel Regulasi Emosi dan memakai deskripsi durasinya sendiri.
+  const calmDown = perCategory[1][1][6]
+  assert.match(calmDown.questionText, /^Setelah tantrum, berapa lama/)
+  assert.match(calmDown.options[0].description, /lebih dari 30 menit/)
+  assert.match(calmDown.options[3].description, /kurang dari 5 menit/)
+  // Profil cara komunikasi adalah informasi pendukung, bukan butir berskor.
+  assert.ok(questions.every((question) => !/profil cara komunikasi/i.test(question.questionText)))
+
+  // Nilai di luar opsi butir ditolak oleh store dan oleh API.
+  const [first] = questions
+  for (const value of [0, 5, 2.5, '3']) assert.equal(flow.setAnswer(first.id, value), false)
+  assert.equal(flow.setAnswer('butir-lain', 3), false)
+  assert.equal(flow.answeredCount, 0)
+  await assert.rejects(
+    assessments.submitAnswers(attempt.id, { answers: [{ questionId: first.id, answer: 5 }] }),
+    (error) => error.status === 422,
+  )
+  for (const question of questions) assert.equal(flow.setAnswer(question.id, 4), true)
+  assert.equal(flow.setAnswer(first.id, 1), true)
+  assert.equal(flow.getAnswer(first.id), 1)
+  assert.equal(flow.allAnswered, true)
+
+  // Tanpa daftar opsi, butir mengikuti skala template lama. Daftar opsi yang cacat tidak bisa dijawab.
+  const legacy = assessments.mapQuestion({ id: 'lama', questionText: 'Butir template lama' })
+  assert.equal(legacy.optionsSource, 'legacy')
+  assert.deepEqual(legacy.options.map((option) => option.value), [1, 2, 3, 4, 5])
+  const malformed = [
+    [],
+    'opsi',
+    [{ value: 1, description: '' }],
+    [{ value: '1', description: 'Teks' }],
+    [{ value: 1, description: 'A' }, { value: 1, description: 'B' }],
+  ]
+  for (const options of malformed) {
+    const broken = assessments.mapQuestion({ id: 'cacat', options })
+    assert.equal(broken.optionsSource, 'invalid')
+    assert.equal(assessments.isValidAnswer(broken, 1), false)
+  }
+
   const { id } = await flow.submitAssessment()
   assert.equal((await results.getResults()).length, 2)
   assert.equal((await results.getResult(id)).placement, 'Sekolah Inklusi')
@@ -102,7 +158,7 @@ try {
   assert.equal((await children.getChildren()).length, 0)
   assert.equal((await results.getResults()).length, 0)
   await assert.rejects(results.getResult(id), (error) => error.status === 404)
-  console.log('Alur mock: bearer, profil, attempt, cooldown, hasil, PDF dan logout lulus.')
+  console.log('Alur mock: bearer, profil, attempt, 48 butir berskala 1–4, cooldown, hasil, PDF dan logout lulus.')
 } finally {
   await server.close()
 }
