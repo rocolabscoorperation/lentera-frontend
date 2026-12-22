@@ -55,6 +55,7 @@ const unanswered = () =>
         <p class="review-item-answer">
           <template v-if="props.answers.has(String(q.id))">
             <strong>{{ props.answers.get(String(q.id))?.answer }}</strong>
+            {{ q.options?.find((option) => option.value === props.answers.get(String(q.id))?.answer)?.description }}
           </template>
           <template v-else>
             <span class="review-item-missing">Belum dijawab</span>

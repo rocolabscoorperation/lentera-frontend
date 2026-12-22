@@ -9,6 +9,8 @@ import AssessmentReview from '@/components/assessment/AssessmentReview.vue'
 import BaseAlert from '@/components/ui/BaseAlert.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseCard from '@/components/ui/BaseCard.vue'
+import BaseInput from '@/components/ui/BaseInput.vue'
+import BaseSelect from '@/components/ui/BaseSelect.vue'
 import LoadingState from '@/components/ui/LoadingState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import { useAssessmentStore } from '@/stores/assessment/assessment'
@@ -32,6 +34,15 @@ const actionError = ref('')
 const cooldownUntil = ref<string>()
 const editingReview = ref(false)
 const reload = ref(0)
+const communication = ref('')
+const communicationDetail = ref('')
+const communicationOptions = [
+  { value: '', label: 'Tidak diisi' },
+  ...['Lisan', 'Gestur', 'Gambar/kartu', 'Tulisan', 'AAC', 'Kombinasi'].map((value) => ({ value, label: value })),
+]
+const communicationIndex = computed(() => assessment.questions.findIndex((question) =>
+  question.category?.toLowerCase().includes('komunikasi dan interaksi sosial'),
+))
 const currentAnswer = computed(() => assessment.currentQuestion && assessment.getAnswer(assessment.currentQuestion.id))
 
 const isFilling = () => phase.value === 'questions' || phase.value === 'review'
@@ -66,6 +77,8 @@ watch([() => route.params.id, () => route.query.childId, () => route.query.attem
     assessment.clearAttempt()
     phase.value = 'intro'
     editingReview.value = false
+    communication.value = ''
+    communicationDetail.value = ''
     template.value = null
     loadError.value = ''
     actionError.value = ''
@@ -192,6 +205,15 @@ async function handleSubmit() {
     <div v-else-if="phase === 'questions' && assessment.currentQuestion" class="flex flex-col gap-5">
       <AssessmentProgress :answered="assessment.answeredCount" :total="assessment.totalQuestions" />
 
+      <BaseCard v-if="assessment.currentIndex === communicationIndex" padding="md">
+        <div class="flex flex-col gap-3">
+          <h2 class="text-lg">Profil cara komunikasi anak</h2>
+          <p class="m-0 text-sm text-muted-foreground">Isian pendukung ini opsional dan hanya tersedia selama pengisian.</p>
+          <BaseSelect v-model="communication" label="Cara komunikasi" :options="communicationOptions" />
+          <BaseInput v-if="communication === 'Kombinasi'" v-model="communicationDetail" label="Rincian kombinasi" />
+        </div>
+      </BaseCard>
+
       <AssessmentQuestion
         :question="assessment.currentQuestion"
         :index="assessment.currentIndex"
@@ -201,6 +223,7 @@ async function handleSubmit() {
         :key="assessment.currentQuestion.id"
         :question-id="assessment.currentQuestion.id"
         :model-value="currentAnswer"
+        :options="assessment.currentQuestion.options"
         @update:model-value="handleAnswer"
       />
       <AssessmentNavigation

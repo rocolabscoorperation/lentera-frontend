@@ -30,9 +30,12 @@ export const useAssessmentStore = defineStore('assessment', () => {
       throw new Error('Belum ada pertanyaan untuk asesmen ini.')
     }
     if (detail.questions.some((question) =>
-      !question || !isEntityId(question.id) || typeof question.questionText !== 'string' || !question.questionText.trim(),
+      !question || !isEntityId(question.id) || typeof question.questionText !== 'string' || !question.questionText.trim() ||
+      !Array.isArray(question.options) || question.options.length !== 4 ||
+      [1, 2, 3, 4].some((value) => !question.options?.some((option) =>
+        option?.value === value && typeof option.description === 'string' && option.description.trim())),
     )) {
-      throw new Error('Pertanyaan asesmen belum lengkap. Muat ulang atau hubungi pengelola.')
+      throw new Error('Pertanyaan atau pilihan jawaban instrumen belum lengkap. Muat ulang atau hubungi pengelola.')
     }
     if (new Set(detail.questions.map((question) => String(question.id))).size !== detail.questions.length) {
       throw new Error('Ada pertanyaan dengan ID yang sama. Hubungi pengelola asesmen.')
@@ -49,7 +52,7 @@ export const useAssessmentStore = defineStore('assessment', () => {
 
   function setAnswer(questionId: EntityId, answer: number): void {
     const question = questions.value.find((item) => String(item.id) === String(questionId))
-    if (isSubmitting.value || !question || !Number.isInteger(answer) || answer < 1 || answer > 5 ||
+    if (isSubmitting.value || !question?.options?.some((option) => option.value === answer) ||
         getAnswer(questionId) === answer) return
     answers.value.set(String(question.id), { questionId: question.id, answer })
     answersSaved = false

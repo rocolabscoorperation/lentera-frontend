@@ -70,7 +70,13 @@ try {
   assert.equal(detail.attempt.assessmentId, template.id)
   assert.throws(() => flow.loadAttempt({ ...detail, questions: [] }), /Belum ada pertanyaan/)
   flow.loadAttempt(detail)
-  assert.deepEqual(flow.questions.map((question) => question.questionOrder), [1, 2, 3, 4, 5])
+  assert.equal(flow.questions.length, 11)
+  assert.equal(flow.questions.flatMap((question) => question.options).length, 44)
+  for (const [index, question] of flow.questions.entries()) {
+    assert.equal(question.questionOrder, index + 1)
+    assert.deepEqual(question.options.map((option) => option.value), [1, 2, 3, 4])
+    assert.ok(question.options.every((option) => option.description.trim()))
+  }
   for (const question of flow.questions) flow.setAnswer(question.id, 3)
   let saves = 0
   let submits = 0
@@ -85,9 +91,9 @@ try {
     if (config.url.endsWith('/submit')) response.data = { data: { id: '' } }
     return response
   }
-  flow.setAnswer(flow.questions[0].id, 6)
+  flow.setAnswer(flow.questions[0].id, 5)
   flow.setAnswer('bukan-butir', 4)
-  assert.equal(flow.answeredCount, 5)
+  assert.equal(flow.answeredCount, 11)
   assert.equal(flow.getAnswer(flow.questions[0].id), 3)
   await assert.rejects(flow.submitAssessment(), (error) => error.status === 500)
   const submitting = flow.submitAssessment()
@@ -95,7 +101,7 @@ try {
   await assert.rejects(submitting, (error) => error.code === 'METHODOLOGY_NOT_CONFIGURED')
   assert.equal(flow.getAnswer(flow.questions[0].id), 3)
   const saved = await assessments.getAttempt(attempt.id)
-  assert.equal(saved.answers.length, 5)
+  assert.equal(saved.answers.length, 11)
   flow.loadAttempt(saved)
   const id = await flow.submitAssessment()
   assert.equal(saves, 2)

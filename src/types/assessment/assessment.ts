@@ -11,12 +11,18 @@ export interface AssessmentTemplate {
   updatedAt?: string | null
 }
 
+export interface AssessmentOption {
+  value: number
+  description: string
+}
+
 export interface AssessmentQuestion {
   id: EntityId
   assessmentId?: EntityId | null
   questionText?: string | null
   category?: string | null
   questionOrder?: number | null
+  options?: AssessmentOption[] | null
 }
 
 export interface AssessmentAttempt {

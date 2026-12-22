@@ -8,6 +8,7 @@ import type { ParentProfile } from '@/types/profile/parent'
 import type { AssessmentAnswerInput, AssessmentAttempt, AssessmentQuestion } from '@/types/assessment/assessment'
 import type { AssessmentResultDetail } from '@/types/result/result'
 import { PHONE_PATTERN } from '@/utils/phone'
+import { communicationQuestions } from './communication-questions'
 
 interface DemoAccount {
   user: User
@@ -30,24 +31,19 @@ export function setupMocks() {
 
   const template = {
     id: 'demo-template',
-    name: 'Simulasi asesmen pendidikan',
-    description: 'Pertanyaan di bawah hanya contoh untuk mencoba alur. Bukan instrumen penelitian final.',
-    version: 'Demo',
+    name: 'Simulasi Komunikasi dan Interaksi Sosial',
+    description: 'Simulasi bagian C.1 Instrumen Versi Responden. Pilih satu skor 1–4 yang paling menggambarkan kondisi anak saat ini. Isi setiap butir. Jika perilaku belum teramati, lakukan pengamatan singkat atau tanyakan kepada guru atau terapis anak.',
+    version: 'Responden (C.1)',
     isActive: true,
     createdAt: now(),
   }
-  const statements = [
-    'Anak menyampaikan kebutuhan sehari-hari kepada orang dewasa di sekitarnya.',
-    'Anak mengikuti instruksi sederhana dalam kegiatan bersama.',
-    'Anak mencoba berinteraksi dengan teman sebaya saat bermain.',
-    'Anak menyelesaikan kegiatan sederhana dengan dukungan yang tersedia.',
-    'Anak menunjukkan minat mengikuti kegiatan belajar bersama.',
-  ]
-  const questions: AssessmentQuestion[] = statements.map((questionText, index) => ({
+  const questions: AssessmentQuestion[] = communicationQuestions.map(([questionText, ...descriptions], index) => ({
     id: `demo-question-${index + 1}`,
     assessmentId: template.id,
     questionOrder: index + 1,
-    questionText: `${questionText} (contoh uji coba)`,
+    questionText,
+    category: 'Kemampuan Komunikasi dan Interaksi Sosial',
+    options: descriptions.map((description, optionIndex) => ({ value: optionIndex + 1, description })),
   }))
 
   function sampleResult(id: string, attemptId: EntityId, createdAt: string): AssessmentResultDetail {
@@ -184,8 +180,8 @@ export function setupMocks() {
     const answers = payload(config).answers as AssessmentAnswerInput[]
     if (!Array.isArray(answers) || !answers.length ||
         new Set(answers.map((answer) => String(answer.questionId))).size !== answers.length ||
-        answers.some((answer) => !questions.some((q) => String(q.id) === String(answer.questionId)) ||
-          !Number.isInteger(answer.answer) || answer.answer < 1 || answer.answer > 5)) return [422, {}]
+        answers.some((answer) => !questions.some((q) => String(q.id) === String(answer.questionId) &&
+          q.options?.some((option) => option.value === answer.answer)))) return [422, {}]
     for (const answer of answers) attempt.answers.set(String(answer.questionId), answer)
     return [204]
   }))

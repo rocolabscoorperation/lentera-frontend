@@ -1,121 +1,37 @@
 <script setup lang="ts">
-import { useId } from 'vue'
+import { computed, useId } from 'vue'
+import type { AssessmentOption } from '@/types/assessment/assessment'
 import type { EntityId } from '@/types/common'
 
-interface Props {
+const props = defineProps<{
   questionId: EntityId
+  options?: AssessmentOption[] | null
   modelValue?: number | null
-}
-
-const props = defineProps<Props>()
-const emit = defineEmits<{
-  'update:modelValue': [value: number]
 }>()
+const emit = defineEmits<{ 'update:modelValue': [value: number] }>()
 
 const groupId = useId()
-
-const scaleValues = [1, 2, 3, 4, 5]
+const options = computed(() => [...(props.options ?? [])].sort((a, b) => a.value - b.value))
 </script>
 
 <template>
-  <fieldset class="answer-scale" :aria-labelledby="`assessment-question-${props.questionId}`">
-    <legend class="visually-hidden">Pilih jawaban angka 1 sampai 5</legend>
-    <div class="scale-options">
-      <label
-        v-for="val in scaleValues"
-        :key="val"
-        class="scale-option"
-        :class="{ 'scale-option--selected': props.modelValue === val }"
-      >
-        <input
-          type="radio"
-          :name="`question-${groupId}`"
-          :value="val"
-          :checked="props.modelValue === val"
-          class="scale-radio"
-          @change="emit('update:modelValue', val)"
-        />
-        <span class="scale-value">{{ val }}</span>
-      </label>
-    </div>
-    <p class="scale-hint">Makna setiap angka mengikuti petunjuk asesmen yang diberikan penyelenggara.</p>
+  <fieldset class="flex min-w-0 flex-col gap-2 border-0 p-0" :aria-labelledby="`assessment-question-${props.questionId}`">
+    <legend class="sr-only">Pilih satu jawaban</legend>
+    <label
+      v-for="option in options"
+      :key="option.value"
+      class="flex min-h-11 cursor-pointer items-start gap-3 rounded-md border p-3 text-foreground hover:border-primary focus-within:outline-2 focus-within:outline-primary"
+      :class="props.modelValue === option.value ? 'border-primary bg-accent' : 'border-input'"
+    >
+      <input
+        type="radio"
+        :name="groupId"
+        :value="option.value"
+        :checked="props.modelValue === option.value"
+        class="mt-1 shrink-0 accent-primary"
+        @change="emit('update:modelValue', option.value)"
+      />
+      <span><strong>{{ option.value }}</strong> {{ option.description }}</span>
+    </label>
   </fieldset>
 </template>
-
-<style scoped>
-.answer-scale {
-  border: none;
-  padding: 0;
-  margin: 0;
-}
-
-.scale-options {
-  display: flex;
-  gap: 0.5rem;
-  justify-content: center;
-  flex-wrap: wrap;
-}
-
-.scale-option {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  cursor: pointer;
-}
-
-.scale-radio {
-  position: absolute;
-  opacity: 0;
-  width: 0;
-  height: 0;
-}
-
-.scale-value {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 48px;
-  border-radius: var(--radius-md);
-  border: 2px solid var(--color-border);
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: var(--color-text-2);
-  background: var(--color-surface);
-  transition: all 0.15s;
-  user-select: none;
-}
-
-.scale-option:hover .scale-value {
-  border-color: var(--color-primary);
-  background: var(--color-primary-light);
-  color: var(--color-primary);
-}
-
-.scale-option--selected .scale-value {
-  border-color: var(--color-primary);
-  background: var(--color-primary);
-  color: #fff;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
-}
-
-.scale-radio:focus-visible + .scale-value {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-}
-
-.scale-hint {
-  font-size: 0.8125rem;
-  color: var(--color-muted);
-  text-align: center;
-  margin: 0.75rem 0 0;
-}
-
-@media (min-width: 480px) {
-  .scale-options { gap: 0.75rem; }
-  .scale-value {
-    width: 64px;
-    height: 64px;
-  }
-}
-</style>
