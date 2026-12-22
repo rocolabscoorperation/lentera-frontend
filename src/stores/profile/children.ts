@@ -4,6 +4,7 @@ import type { Child, CreateChildRequest, UpdateChildRequest } from '@/types/prof
 import type { EntityId } from '@/types/common'
 import * as childrenService from '@/services/profile/children'
 import type { ApiError } from '@/types/api'
+import { useAssessmentStore } from '@/stores/assessment/assessment'
 
 export const useChildrenStore = defineStore('children', () => {
   // ── State ──────────────────────────────────────────────────────────────────
@@ -37,6 +38,11 @@ export const useChildrenStore = defineStore('children', () => {
     if (idx !== -1) children.value[idx] = updated
     if (selectedChild.value && String(selectedChild.value.id) === String(id)) {
       selectedChild.value = updated
+    }
+    // The assessment flow keeps its own copy of the chosen child; keep it from going stale.
+    const assessment = useAssessmentStore()
+    if (assessment.selectedChild && String(assessment.selectedChild.id) === String(id)) {
+      assessment.setSelectedChild(updated)
     }
     return updated
   }
