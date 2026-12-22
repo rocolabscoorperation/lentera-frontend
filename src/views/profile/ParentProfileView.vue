@@ -15,7 +15,8 @@ const authStore = useAuthStore()
 const successMessage = ref<string | null>(null)
 const formError = ref<string | null>(null)
 
-onMounted(() => { parentStore.fetchProfile() })
+// Fetch once per session: a refetch landing while the user types would overwrite their input.
+onMounted(() => { if (!parentStore.hasLoaded) parentStore.fetchProfile() })
 
 async function handleSubmit(data: UpdateParentProfileRequest) {
   successMessage.value = null

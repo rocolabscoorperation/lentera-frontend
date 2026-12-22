@@ -1,123 +1,87 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import type { AssessmentTemplate, AssessmentQuestion, AssessmentAttempt, AssessmentAttemptDetail, AssessmentAnswerInput } from '@/types/assessment/assessment'
+import type { AssessmentQuestion, AssessmentAttempt, AssessmentAttemptDetail, AssessmentAnswerInput } from '@/types/assessment/assessment'
 import type { Child } from '@/types/profile/child'
-import type { EntityId } from '@/types/common'
-import * as assessmentService from '@/services/assessment/assessments'
+import { isEntityId, type EntityId } from '@/types/common'
+import { getAttempt, isValidAnswer, submitAnswers, submitAttempt } from '@/services/assessment/assessments'
+import { getResults } from '@/services/result/results'
 import type { ApiError } from '@/types/api'
 
 export const useAssessmentStore = defineStore('assessment', () => {
-  // ── State ──────────────────────────────────────────────────────────────────
   const selectedChild = ref<Child | null>(null)
-  const template = ref<AssessmentTemplate | null>(null)
   const attempt = ref<AssessmentAttempt | null>(null)
   const questions = ref<AssessmentQuestion[]>([])
-  const answers = ref<Map<string, AssessmentAnswerInput>>(new Map())
+  const answers = ref(new Map<string, AssessmentAnswerInput>())
   const currentIndex = ref(0)
   const isSubmitting = ref(false)
-  const isLoading = ref(false)
-  const error = ref<ApiError | null>(null)
-  /** ISO datetime string from backend indicating when next attempt is allowed */
-  const cooldownUntil = ref<string | null>(null)
+  let answersSaved = false
 
-  // ── Getters ────────────────────────────────────────────────────────────────
   const currentQuestion = computed(() => questions.value[currentIndex.value] ?? null)
   const totalQuestions = computed(() => questions.value.length)
   const isAnswered = (question: AssessmentQuestion) =>
-    assessmentService.isValidAnswer(question, answers.value.get(String(question.id))?.answer)
+    isValidAnswer(question, answers.value.get(String(question.id))?.answer)
   const answeredCount = computed(() => questions.value.filter(isAnswered).length)
-  const progress = computed(() =>
-    totalQuestions.value > 0
-      ? Math.round((answeredCount.value / totalQuestions.value) * 100)
-      : 0,
-  )
-  const allAnswered = computed(() => questions.value.every(isAnswered))
-  const isOnCooldown = computed(() => {
-    if (!cooldownUntil.value) return false
-    return new Date(cooldownUntil.value) > new Date()
-  })
-
-  // ── Actions ────────────────────────────────────────────────────────────────
+  const allAnswered = computed(() => totalQuestions.value > 0 && answeredCount.value === totalQuestions.value)
 
   function setSelectedChild(child: Child): void {
     selectedChild.value = child
   }
 
-  async function loadAssessment(assessmentId: EntityId): Promise<void> {
-    isLoading.value = true
-    error.value = null
-    try {
-      attempt.value = null
-      questions.value = []
-      cooldownUntil.value = null
-      template.value = null
-      const templates = await assessmentService.getAssessments()
-      template.value = templates.find((t) => String(t.id) === String(assessmentId)) ?? null
-      if (!template.value) throw new Error('Template asesmen tidak tersedia.')
-    } catch (e) {
-      error.value = e as ApiError
-      throw e
-    } finally {
-      isLoading.value = false
+  function validateQuestions(detail: AssessmentAttemptDetail): void {
+    if (!Array.isArray(detail.questions) || detail.questions.length === 0) {
+      throw new Error('Belum ada pertanyaan untuk asesmen ini.')
+    }
+    if (detail.questions.some((question) =>
+      !question || !isEntityId(question.id) || typeof question.questionText !== 'string' || !question.questionText.trim(),
+    )) {
+      throw new Error('Pertanyaan asesmen belum lengkap. Muat ulang atau hubungi pengelola.')
+    }
+    if (detail.questions.some((question) => question.assessmentId != null &&
+        String(question.assessmentId) !== String(detail.attempt.assessmentId))) {
+      throw new Error('Pertanyaan tidak sesuai dengan template asesmen ini.')
+    }
+    if (new Set(detail.questions.map((question) => String(question.id))).size !== detail.questions.length) {
+      throw new Error('Ada pertanyaan dengan ID yang sama. Hubungi pengelola asesmen.')
     }
   }
 
-  async function startAttempt(assessmentId: EntityId): Promise<AssessmentAttempt> {
-    const child = selectedChild.value
-    if (!child) throw new Error('Pilih anak terlebih dahulu.')
-    isLoading.value = true
-    error.value = null
-    try {
-      let current = attempt.value
-      if (!current || String(current.childId) !== String(child.id) ||
-          String(current.assessmentId) !== String(assessmentId)) {
-        current = await assessmentService.startAttempt(assessmentId, child.id)
-        if (selectedChild.value !== child) throw new Error('Pilihan anak sudah berubah.')
-        attempt.value = current
-      }
-      const detail = await assessmentService.getAttempt(current.id)
-      if (String(attempt.value?.id) !== String(current.id)) throw new Error('Percobaan asesmen sudah berubah.')
-      if (String(detail.attempt.assessmentId) !== String(assessmentId)) {
-        throw new Error('Percobaan ini dibuat dari template asesmen lain. Kembali ke halaman Asesmen dan mulai lagi.')
-      }
-      questions.value = questionsOfAttempt(detail)
-      answers.value = new Map(detail.answers.map((answer) => [String(answer.questionId), answer]))
-      currentIndex.value = 0
-      return detail.attempt
-    } catch (e) {
-      error.value = e as ApiError
-      throw e
-    } finally {
-      isLoading.value = false
-    }
+  function loadAttempt(detail: AssessmentAttemptDetail): void {
+    validateQuestions(detail)
+    clearAttempt()
+    attempt.value = detail.attempt
+    questions.value = detail.questions
+    for (const { questionId, answer } of detail.answers ?? []) setAnswer(questionId, answer)
+    answersSaved = allAnswered.value
+    const unanswered = questions.value.findIndex((question) => !answers.value.has(String(question.id)))
+    navigateTo(unanswered === -1 ? questions.value.length - 1 : unanswered)
   }
 
-  /** Questions of an attempt, checked against the template the attempt was started from. */
-  function questionsOfAttempt(detail: AssessmentAttemptDetail): AssessmentQuestion[] {
-    if (detail.questions.length === 0) throw new Error('Pertanyaan asesmen belum tersedia.')
-    const templateId = String(detail.attempt.assessmentId)
-    if (detail.questions.some((q) => q.assessmentId != null && String(q.assessmentId) !== templateId)) {
-      throw new Error('Pertanyaan yang diterima tidak sesuai dengan template asesmen ini. Muat ulang halaman atau hubungi penyelenggara asesmen.')
-    }
-    return detail.questions
-  }
-
-  /** Fetch the questions and options of the active attempt again. Answers given so far are kept. */
   async function reloadQuestions(): Promise<void> {
-    const current = attempt.value
-    if (!current) throw new Error('Tidak ada asesmen aktif')
-    const detail = await assessmentService.getAttempt(current.id)
-    if (String(attempt.value?.id) !== String(current.id)) throw new Error('Percobaan asesmen sudah berubah.')
-    questions.value = questionsOfAttempt(detail)
-    currentIndex.value = Math.min(currentIndex.value, questions.value.length - 1)
+    const activeAttempt = attempt.value
+    if (!activeAttempt || isSubmitting.value) return
+    const detail = await getAttempt(activeAttempt.id)
+    if (attempt.value !== activeAttempt || isSubmitting.value) return
+    if (String(detail.attempt?.id) !== String(activeAttempt.id) ||
+        String(detail.attempt?.childId) !== String(activeAttempt.childId) ||
+        String(detail.attempt?.assessmentId) !== String(activeAttempt.assessmentId) ||
+        detail.attempt.status !== 'in_progress') {
+      throw new Error('Percobaan tidak sesuai dengan anak atau template yang dipilih.')
+    }
+    validateQuestions(detail)
+
+    const questionId = currentQuestion.value?.id
+    questions.value = detail.questions
+    const index = detail.questions.findIndex((question) => String(question.id) === String(questionId))
+    navigateTo(index === -1 ? Math.min(currentIndex.value, detail.questions.length - 1) : index)
+    if (!allAnswered.value) answersSaved = false
   }
 
-  /** Store an answer only if it is one of the question's options. Returns whether it was stored. */
-  function setAnswer(questionId: EntityId, answer: number): boolean {
-    const question = questions.value.find((q) => String(q.id) === String(questionId))
-    if (!question || !assessmentService.isValidAnswer(question, answer)) return false
-    answers.value.set(String(questionId), { questionId, answer })
-    return true
+  function setAnswer(questionId: EntityId, answer: number): void {
+    const question = questions.value.find((item) => String(item.id) === String(questionId))
+    if (isSubmitting.value || !question || !isValidAnswer(question, answer) ||
+        getAnswer(questionId) === answer) return
+    answers.value.set(String(question.id), { questionId: question.id, answer })
+    answersSaved = false
   }
 
   function getAnswer(questionId: EntityId): number | undefined {
@@ -125,81 +89,76 @@ export const useAssessmentStore = defineStore('assessment', () => {
   }
 
   function navigateTo(index: number): void {
-    if (index >= 0 && index < questions.value.length) {
-      currentIndex.value = index
+    if (index >= 0 && index < totalQuestions.value) currentIndex.value = index
+  }
+
+  async function submitAssessment(): Promise<EntityId> {
+    const activeAttempt = attempt.value
+    if (isSubmitting.value || !activeAttempt || !allAnswered.value) {
+      throw new Error('Asesmen belum siap dikirim.')
     }
-  }
-
-  function navigateNext(): void {
-    navigateTo(currentIndex.value + 1)
-  }
-
-  function navigatePrev(): void {
-    navigateTo(currentIndex.value - 1)
-  }
-
-  async function submitAssessment(): Promise<assessmentService.SubmitAttemptResponse> {
-    if (!attempt.value) throw new Error('Tidak ada asesmen aktif')
-    if (!allAnswered.value || questions.value.length === 0) throw new Error('Lengkapi semua jawaban')
     isSubmitting.value = true
-    error.value = null
     try {
-      const answersArray = questions.value.map((q) => answers.value.get(String(q.id))!)
-      await assessmentService.submitAnswers(attempt.value.id, { answers: answersArray })
-      return await assessmentService.submitAttempt(attempt.value.id)
-    } catch (e) {
-      error.value = e as ApiError
-      throw e
+      if (!answersSaved) {
+        const orderedAnswers = questions.value.map((question) => answers.value.get(String(question.id))!)
+        await submitAnswers(activeAttempt.id, { answers: orderedAnswers })
+        if (attempt.value !== activeAttempt) throw new Error('Asesmen sudah ditutup.')
+        answersSaved = true
+      }
+      try {
+        const { resultId, id } = await submitAttempt(activeAttempt.id)
+        const result = resultId ?? id
+        if (isEntityId(result)) return result
+        throw new Error('API belum mengembalikan ID hasil yang valid.')
+      } catch (error) {
+        const { status, code } = error as ApiError
+        if (attempt.value === activeAttempt && code !== 'METHODOLOGY_NOT_CONFIGURED' &&
+            (!status || status === 409 || status >= 500)) {
+          const result = await getResults()
+            .then((results) => results.find((item) => String(item.attemptId) === String(activeAttempt.id)))
+            .catch(() => undefined)
+          if (isEntityId(result?.id)) return result.id
+        }
+        throw error
+      }
     } finally {
-      isSubmitting.value = false
+      if (attempt.value === activeAttempt) isSubmitting.value = false
     }
   }
 
-  function setCooldown(until: string | null): void {
-    cooldownUntil.value = until
+  function clearAttempt(): void {
+    attempt.value = null
+    questions.value = []
+    answers.value.clear()
+    currentIndex.value = 0
+    isSubmitting.value = false
+    answersSaved = false
   }
 
   function reset(): void {
     selectedChild.value = null
-    template.value = null
-    attempt.value = null
-    questions.value = []
-    answers.value = new Map()
-    currentIndex.value = 0
-    isSubmitting.value = false
-    isLoading.value = false
-    error.value = null
-    cooldownUntil.value = null
+    clearAttempt()
   }
 
   return {
     selectedChild,
-    template,
     attempt,
     questions,
     answers,
     currentIndex,
     isSubmitting,
-    isLoading,
-    error,
-    cooldownUntil,
     currentQuestion,
     totalQuestions,
     answeredCount,
-    progress,
     allAnswered,
-    isOnCooldown,
     setSelectedChild,
-    loadAssessment,
-    startAttempt,
+    loadAttempt,
     reloadQuestions,
     setAnswer,
     getAnswer,
     navigateTo,
-    navigateNext,
-    navigatePrev,
     submitAssessment,
-    setCooldown,
+    clearAttempt,
     reset,
   }
 })

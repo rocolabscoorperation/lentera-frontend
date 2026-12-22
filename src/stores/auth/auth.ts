@@ -40,10 +40,8 @@ export const useAuthStore = defineStore('auth', () => {
     isLoading.value = true
     try {
       const response = await authService.login(payload)
-      if (response.accessToken) {
-        token.value = response.accessToken
-        localStorage.setItem('lentera_token', response.accessToken)
-      }
+      token.value = response.accessToken
+      localStorage.setItem('lentera_token', response.accessToken)
       user.value = response.user ?? await authService.getMe()
     } finally {
       isLoading.value = false
@@ -54,10 +52,8 @@ export const useAuthStore = defineStore('auth', () => {
     isLoading.value = true
     try {
       const response = await authService.register(payload)
-      if (response.accessToken) {
-        token.value = response.accessToken
-        localStorage.setItem('lentera_token', response.accessToken)
-      }
+      token.value = response.accessToken
+      localStorage.setItem('lentera_token', response.accessToken)
       if (response.user) {
         user.value = response.user
       } else {

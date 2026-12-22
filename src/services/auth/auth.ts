@@ -1,24 +1,26 @@
 import { api } from '../api'
+import type { ApiError } from '@/types/api'
 import type { LoginRequest, RegisterRequest, AuthResponse, User } from '@/types/auth/auth'
 import type { ParentMeResponse } from '@/types/profile/parent'
 import { normalizePhone } from '@/utils/phone'
 
-/**
- * POST /auth/register
- * Create a new user account.
- */
-export async function register(payload: RegisterRequest): Promise<AuthResponse> {
-  const { data } = await api.post<AuthResponse>('/auth/register', { ...payload, phoneNumber: normalizePhone(payload.phoneNumber) })
-  return data ?? {}
+export function register(payload: RegisterRequest): Promise<AuthResponse> {
+  return createSession('/auth/register', payload)
 }
 
-/**
- * POST /auth/login
- * Authenticate with phone number and password.
- */
-export async function login(payload: LoginRequest): Promise<AuthResponse> {
-  const { data } = await api.post<AuthResponse>('/auth/login', { ...payload, phoneNumber: normalizePhone(payload.phoneNumber) })
-  return data ?? {}
+export function login(payload: LoginRequest): Promise<AuthResponse> {
+  return createSession('/auth/login', payload)
+}
+
+async function createSession(path: '/auth/register' | '/auth/login', payload: LoginRequest): Promise<AuthResponse> {
+  const { data } = await api.post<AuthResponse>(path, {
+    ...payload,
+    phoneNumber: normalizePhone(payload.phoneNumber),
+  })
+  if (typeof data?.accessToken !== 'string' || !data.accessToken.trim()) {
+    throw { message: 'API tidak mengembalikan sesi yang valid.' } satisfies ApiError
+  }
+  return data
 }
 
 /**

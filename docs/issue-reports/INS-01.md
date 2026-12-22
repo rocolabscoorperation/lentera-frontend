@@ -90,6 +90,16 @@ Pekerjaan dibuat di branch `feat/ins-01-respondent-template` dari `main` pada `e
 - Uji browser (ponsel, desktop, keyboard, pembaca layar) — belum dijalankan. Tampilan pilihan dirombak di ASE-03 dan diuji di sana.
 - Uji terhadap API Go dengan mock dimatikan — belum dijalankan karena backend `a2d7146` belum mengirim `options`.
 
+## Penyelarasan setelah ASE-02 masuk main
+
+- `src/services/assessment/assessments.ts` — sebelumnya parser menerima setiap daftar bilangan bulat unik. Sekarang opsi harus mencakup 1–4 tepat sekali dengan deskripsi terisi. Jika sebagian butir berkatalog kehilangan opsi, butir tersebut ditandai cacat. Fallback lama 1–5 digunakan saat seluruh attempt tidak menyertakan field opsi, sesuai bentuk payload backend yang tersedia.
+- `src/stores/assessment/assessment.ts` — sebelumnya branch INS-01 memakai store sebelum ASE-02. Sekarang validasi nilai per butir, scope template, dan urutan payload dipadukan dengan penanganan retry, pemulihan, serta pencegahan submit ganda dari ASE-02.
+- `src/views/assessment/AssessmentIntroView.vue` — pemanggilan komponen pilihan memakai opsi dari DTO dengan alur start dan review yang sudah digabung ke main.
+- `scripts/check-mock-flow.mjs` — uji katalog, opsi, dan nilai tidak valid digabung dengan pemeriksaan cooldown, simpan gagal, finalisasi gagal, pemulihan, retry, dan profil dari main. Uji payload memeriksa urutan butir saat jawaban dimasukkan dari urutan terbalik.
+- `docs/api-integration.md` — contoh durasi dan tabel pemetaan mencakup keempat opsi sesuai format.
+- Build dan `check:mock` lulus. Perbandingan fixture dengan DOCX memverifikasi 48 pertanyaan dan 192 deskripsi persis sesuai C.1–C.5.
+- Kontrak mock terverifikasi. Backend `a2d7146` masih belum mengirim opsi dan field profil komunikasi. Penanda versi lama masih menunggu L05.
+
 ## Pekerjaan tersisa
 
 - Setelah L07 selesai, uji `mapQuestion()` terhadap payload backend nyata dan cek 48 butir, 192 deskripsi, serta teksnya terhadap tabel sumber.

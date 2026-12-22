@@ -33,8 +33,8 @@ const unanswered = computed(() => items.value.filter((item) => !item.selected))
 <template>
   <section class="flex flex-col gap-5" aria-labelledby="review-title">
     <div class="flex flex-col gap-1">
-      <h2 id="review-title" class="text-text m-0 text-[1.375rem] font-bold">Ringkasan Jawaban</h2>
-      <p class="text-muted m-0 text-[0.9375rem]">
+      <h2 id="review-title" class="text-foreground m-0 text-[1.375rem] font-bold">Ringkasan Jawaban</h2>
+      <p class="text-muted-foreground m-0 text-[0.9375rem]">
         Periksa skor dan deskripsi pilihan pada setiap pertanyaan sebelum mengirim.
       </p>
     </div>
@@ -42,9 +42,9 @@ const unanswered = computed(() => items.value.filter((item) => !item.selected))
     <div
       v-if="unanswered.length > 0"
       role="status"
-      class="border-warning-border bg-warning-bg text-text flex items-start gap-3 rounded-md border p-4 text-[0.9375rem]"
+      class="border-[var(--color-warning)] bg-[var(--color-warning-bg)] text-foreground flex items-start gap-3 rounded-md border p-4 text-[0.9375rem]"
     >
-      <Icon :icon="alertIcon" class="text-warning mt-0.5 size-5 shrink-0" aria-hidden="true" />
+      <Icon :icon="alertIcon" class="text-[var(--color-warning)] mt-0.5 size-5 shrink-0" aria-hidden="true" />
       <p class="m-0">
         {{ unanswered.length }} pertanyaan belum dijawab: nomor
         {{ unanswered.map((item) => item.number).join(', ') }}.
@@ -52,35 +52,36 @@ const unanswered = computed(() => items.value.filter((item) => !item.selected))
       </p>
     </div>
 
-    <ol class="m-0 flex list-none flex-col gap-3 p-0">
+    <ol role="list" class="m-0 flex list-none flex-col gap-3 p-0">
       <li
         v-for="item in items"
         :key="item.question.id"
-        class="bg-surface flex flex-col gap-2 rounded-md border p-4"
-        :class="item.selected ? 'border-border' : 'border-warning'"
+        class="bg-card flex flex-col gap-2 rounded-md border p-4"
+        :class="item.selected ? 'border-border' : 'border-[var(--color-warning)]'"
       >
         <div class="flex items-center justify-between gap-3">
           <p class="text-primary m-0 text-sm font-semibold">Pertanyaan {{ item.number }}</p>
           <button
             type="button"
-            class="text-primary hover:text-primary-hover -my-2 -mr-2 inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-sm px-2 text-sm font-semibold"
+            class="text-primary hover:text-[var(--color-primary-hover)] -my-2 -mr-2 inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-sm px-2 text-sm font-semibold"
             :aria-label="`Ubah jawaban pertanyaan ${item.number}`"
+            :disabled="props.isSubmitting"
             @click="emit('goTo', item.number - 1)"
           >
             <Icon :icon="pencilIcon" class="size-4" aria-hidden="true" />
             Ubah
           </button>
         </div>
-        <p class="text-text m-0 text-[0.9375rem]">{{ item.question.questionText }}</p>
+        <p class="text-foreground m-0 text-[0.9375rem]">{{ item.question.questionText }}</p>
 
-        <div v-if="item.selected" class="bg-surface-2 text-text-2 flex items-start gap-3 rounded-sm p-3 text-[0.9375rem]">
-          <span class="text-text shrink-0 font-bold">
+        <div v-if="item.selected" class="bg-accent text-foreground flex items-start gap-3 rounded-sm p-3 text-[0.9375rem]">
+          <span class="text-foreground shrink-0 font-bold">
             <span class="visually-hidden">Jawaban Anda:</span> Skor {{ item.selected.value }}
           </span>
           <span v-if="item.selected.description" class="min-w-0 break-words">{{ item.selected.description }}</span>
         </div>
-        <p v-else class="text-text m-0 flex items-center gap-2 text-[0.9375rem] font-semibold">
-          <Icon :icon="alertIcon" class="text-warning size-4 shrink-0" aria-hidden="true" />
+        <p v-else class="text-foreground m-0 flex items-center gap-2 text-[0.9375rem] font-semibold">
+          <Icon :icon="alertIcon" class="text-[var(--color-warning)] size-4 shrink-0" aria-hidden="true" />
           {{ item.question.optionsSource === 'invalid' ? 'Pilihan jawaban tidak dapat ditampilkan' : 'Belum dijawab' }}
         </p>
       </li>
@@ -97,7 +98,7 @@ const unanswered = computed(() => items.value.filter((item) => !item.selected))
       >
         Kirim Asesmen
       </BaseButton>
-      <p v-if="unanswered.length > 0" class="text-muted m-0 text-center text-sm">
+      <p v-if="unanswered.length > 0" class="text-muted-foreground m-0 text-center text-sm">
         Lengkapi semua jawaban sebelum mengirim.
       </p>
     </div>

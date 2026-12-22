@@ -55,16 +55,21 @@ function select(value: unknown) {
         v-for="option in props.question.options"
         :key="option.value"
         :for="`${groupId}-${option.value}`"
-        class="border-border-2 bg-surface hover:border-primary has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary-light has-[:focus-visible]:outline-primary flex has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 cursor-pointer items-start gap-3 rounded-md border p-4 transition-colors"
+        class="border-input bg-card hover:border-primary has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-[var(--color-primary-light)] has-[:focus-visible]:outline-primary flex has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 cursor-pointer items-start gap-3 rounded-md border p-4 transition-colors"
       >
-        <RadioGroupItem :id="`${groupId}-${option.value}`" :value="option.value" class="mt-0.5 size-5" />
-        <span class="text-text w-4 shrink-0 text-center leading-6 font-bold">{{ option.value }}</span>
-        <span v-if="option.description" class="text-text-2 min-w-0 leading-6 break-words">
+        <RadioGroupItem
+          :id="`${groupId}-${option.value}`"
+          :value="option.value"
+          :aria-label="[option.value, option.description].filter(Boolean).join(' ')"
+          class="mt-0.5 size-5"
+        />
+        <span class="text-foreground w-4 shrink-0 text-center leading-6 font-bold">{{ option.value }}</span>
+        <span v-if="option.description" class="text-foreground min-w-0 leading-6 break-words">
           {{ option.description }}
         </span>
       </label>
     </RadioGroup>
-    <p v-if="props.question.optionsSource === 'legacy'" class="text-muted m-0 text-sm">
+    <p v-if="props.question.optionsSource === 'legacy'" class="text-muted-foreground m-0 text-sm">
       Template ini tidak menyertakan deskripsi pilihan. Ikuti petunjuk skor dari penyelenggara asesmen.
     </p>
   </div>

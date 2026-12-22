@@ -1,0 +1,129 @@
+# AKU-01 Integrasikan daftar, masuk, dan sesi pengguna
+
+## Ringkasan
+
+Alur masuk dan pendaftaran lokal dari `ccfff31` diselaraskan dengan `main` pada `ef90bbd`, setelah FON-01 digabungkan. Form memakai komponen bersama. Service mengirim nomor dalam format yang sesuai API dan memastikan respons akun memiliki bearer token. Guard yang sudah ada menjaga rute privat, sementara form masuk mengembalikan pengguna ke rute internal yang valid. [Draft AKU-01 di Project LENTERA](https://github.com/orgs/rocolabscoorperation/projects/4?pane=issue&itemId=342009075) · [PR FON-01](https://github.com/rocolabscoorperation/lentera-frontend/pull/2) · [L02 backend](https://github.com/rocolabscoorperation/lentera-backend/issues/3)
+
+## Perubahan per file
+
+### `src/views/auth/LoginView.vue`
+
+- Bagian yang diubah — form, validasi nomor, status menunggu, dan tujuan setelah masuk.
+- Sebelum — form memakai komponen Base, validasi nomor berbeda dari Go, dan redirect menerima path yang belum diperiksa terhadap daftar rute.
+- Sesudah — form memakai Button, Alert, Field, dan Input bersama. Nomor diperiksa dengan pola API. Tombol dan handler mencegah pengiriman ulang selama request. Redirect diperiksa oleh router dan memakai profil sebagai tujuan cadangan.
+- Alasan — memungkinkan pengguna kembali ke tujuan yang valid dan mengulangi login setelah 401.
+
+### `src/views/auth/RegisterView.vue`
+
+- Bagian yang diubah — form, validasi, serta pemetaan konflik nomor.
+- Sebelum — validasi memakai minimum enam karakter dan tampilan konflik bergantung pada detail field dari API.
+- Sesudah — form memakai komponen bersama. Kata sandi diperiksa berdasarkan 8–72 byte UTF-8 dan konfirmasi wajib cocok. Status 409 memberi pesan pada field nomor. Input tetap tersedia setelah kegagalan.
+- Alasan — mengikuti validasi register pada Go dan menangani konflik tanpa menghapus isian.
+
+### `src/services/auth/auth.ts`
+
+- Bagian yang diubah — permintaan login dan register.
+- Sebelum — kedua fungsi menormalisasi nomor sendiri dan respons kosong diterima sebagai objek kosong.
+- Sesudah — satu jalur di service menormalisasi nomor dan menolak respons yang tidak memiliki `accessToken` terisi.
+- Alasan — form hanya dapat menganggap autentikasi berhasil setelah menerima sesi yang bisa dipakai.
+
+### `src/types/auth/auth.ts`
+
+- Bagian yang diubah — DTO respons akun.
+- Sebelum — `accessToken` bersifat opsional.
+- Sesudah — `accessToken` wajib pada respons autentikasi yang diteruskan service.
+- Alasan — respons sukses Go berisi bearer token.
+
+### `src/stores/auth/auth.ts`
+
+- Bagian yang diubah — login dan register.
+- Sebelum — penyimpanan token dilakukan jika respons kebetulan memuat token.
+- Sesudah — store menyimpan token yang sudah divalidasi service. Pemulihan dan pengosongan sesi tetap memakai logika FON-01.
+- Alasan — menjaga store dan local storage selaras dengan sesi yang diterima.
+
+### `src/mocks/index.ts`
+
+- Bagian yang diubah — panjang kata sandi pada simulator register.
+- Sebelum — mock hanya mengukur panjang string minimum.
+- Sesudah — mock memakai batas 8–72 byte UTF-8.
+- Alasan — menyelaraskan 422 dengan validasi Go.
+
+### `scripts/check-mock-flow.mjs`
+
+- Bagian yang diubah — skenario akun.
+- Sebelum — pemeriksaan mencakup login, token, dan logout dasar.
+- Sesudah — pemeriksaan menambahkan kata sandi pendek dan terlalu panjang, duplikat 409, respons tanpa token, pemulihan sesi, dan pengosongan token yang ditolak.
+- Alasan — menangkap regresi kontrak akun pada mode mock.
+
+### `src/style.css`
+
+- Bagian yang diubah — token tema dan layer Tailwind untuk komponen bersama.
+- Sebelum — token warna halaman belum dipetakan ke utility yang dipakai komponen autentikasi.
+- Sesudah — token LENTERA dipetakan ke tema, dan rule dasar memungkinkan utility mengatur tampilan form. Batas input login serta register memakai token warna teks sekunder untuk kontras yang dapat terlihat.
+- Alasan — menyatukan tampilan dan fokus keyboard pada kedua form.
+
+### `package.json`
+
+- Bagian yang diubah — dependensi komponen bersama.
+- Sebelum — dependensi shadcn-vue dan Iconify belum ada di `main`.
+- Sesudah — manifest membawa dependensi yang sudah dipakai pada pekerjaan lokal AKU-01.
+- Alasan — memakai komponen sebelumnya dan mempertahankan ikon lokal.
+
+### `package-lock.json`
+
+- Bagian yang diubah — versi paket yang dikunci npm.
+- Sebelum — lockfile hanya mencakup dependensi baseline.
+- Sesudah — lockfile mencakup dependensi komponen bersama dan teruji lewat `npm ci`.
+- Alasan — menjaga instalasi npm dapat diulang.
+
+### `tsconfig.json`
+
+- Bagian yang diubah — alias `@/*` di konfigurasi akar.
+- Sebelum — alias tersedia di konfigurasi aplikasi.
+- Sesudah — konfigurasi akar juga mendefinisikan alias yang dipakai registry komponen.
+- Alasan — CLI komponen dapat mengenali tata letak proyek.
+
+### Komponen dan konfigurasi baru di baseline `main`
+
+Berkas di bawah dibawa dari commit lokal AKU-01 yang sudah ada. Masing-masing belum tersedia di baseline dan kini dipakai oleh halaman akun atau komponen bersama yang mendukungnya.
+
+| File | Bagian dan alasan |
+| --- | --- |
+| `components.json` | Konfigurasi shadcn-vue dan lokasi komponen. |
+| `src/lib/utils.ts` | Penggabungan class utility pada komponen bersama. |
+| `src/components/ui/alert/Alert.vue` | Tampilan pesan status dan kesalahan API. |
+| `src/components/ui/alert/AlertDescription.vue` | Teks isi alert. |
+| `src/components/ui/alert/AlertTitle.vue` | Slot judul alert dalam komponen registry. |
+| `src/components/ui/alert/index.ts` | Ekspor dan varian alert. |
+| `src/components/ui/button/Button.vue` | Tombol submit kedua form. |
+| `src/components/ui/button/index.ts` | Ekspor dan varian tombol. |
+| `src/components/ui/field/Field.vue` | Grup input, label, dan validasi. |
+| `src/components/ui/field/FieldContent.vue` | Isi grup field dalam komponen registry. |
+| `src/components/ui/field/FieldDescription.vue` | Deskripsi field dalam komponen registry. |
+| `src/components/ui/field/FieldError.vue` | Pesan validasi yang terhubung ke input. |
+| `src/components/ui/field/FieldGroup.vue` | Pengelompokan field dalam komponen registry. |
+| `src/components/ui/field/FieldLabel.vue` | Label programatik pada form. |
+| `src/components/ui/field/FieldLegend.vue` | Legenda fieldset dalam komponen registry. |
+| `src/components/ui/field/FieldSeparator.vue` | Pemisah kelompok field dalam komponen registry. |
+| `src/components/ui/field/FieldSet.vue` | Fieldset dalam komponen registry. |
+| `src/components/ui/field/FieldTitle.vue` | Judul field dalam komponen registry. |
+| `src/components/ui/field/index.ts` | Ekspor dan varian field. |
+| `src/components/ui/input/Input.vue` | Input nomor, kata sandi, dan konfirmasi. |
+| `src/components/ui/input/index.ts` | Ekspor Input. |
+| `src/components/ui/label/Label.vue` | Label bersama untuk FieldLabel. |
+| `src/components/ui/label/index.ts` | Ekspor Label. |
+| `src/components/ui/separator/Separator.vue` | Pemisah bersama untuk FieldSeparator. |
+| `src/components/ui/separator/index.ts` | Ekspor Separator. |
+
+## Kriteria penerimaan dan verifikasi
+
+- Register dan login berbasis nomor telepon, pemulihan sesi, serta pengosongan saat logout atau 401 — terpenuhi pada uji mock dan Chrome dengan API Go `81a638b` serta PostgreSQL terisolasi. Register memberi 201, login gagal memberi 401, nomor duplikat memberi 409, token valid pulih setelah reload, token ditolak dibuang, dan logout memberi 204.
+- Rute privat dan tujuan setelah masuk — terpenuhi di Chrome. Tamu dibawa ke masuk dengan tujuan asli termasuk query. Login yang berhasil kembali ke tujuan tersebut. Redirect eksternal, rute tamu, dan rute tidak ditemukan memakai profil.
+- Validasi, status menunggu, dan error API — terpenuhi. Chrome menguji nomor kurang panjang, konfirmasi tidak cocok, tombol nonaktif serta `aria-busy`, peluang mencoba ulang setelah salah kata sandi, dan pesan duplikat pada input nomor.
+- `npm ci`, `npm run build`, dan `npm run check:mock` — lulus.
+- Chrome pada lebar 390 dan 1280 px — halaman masuk dan daftar tidak menggulir horizontal, fokus keyboard terlihat pada input, dan batas input mencapai rasio kontras 3:1.
+- Uji memakai akun khusus fixture. Laporan tidak memuat nomor uji, kata sandi, atau token.
+
+## Pekerjaan tersisa
+
+Go mengembalikan 204 saat logout dan frontend menghapus token lokal. Revokasi token di server masih tercatat di L02 backend. Pengujian dilakukan dengan PostgreSQL terisolasi, sementara lingkungan deployment belum diuji.

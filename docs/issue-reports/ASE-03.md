@@ -96,6 +96,24 @@ Pekerjaan dibuat di branch `feat/ase-03-option-descriptions`, di atas branch INS
 - Kontras — teks utama dan deskripsi memakai `--color-text` dan `--color-text-2`. Warna `--color-warning` hanya dipakai untuk ikon dan border. Teks pesan bahaya memakai `BaseAlert` yang sudah ada.
 - Uji terhadap API Go dengan mock dimatikan — belum dijalankan karena backend belum mengirim `options` (L07).
 
+## Penyelarasan setelah ASE-02 masuk main
+
+PR [#10](https://github.com/rocolabscoorperation/lentera-frontend/pull/10) dilanjutkan pada branch yang sama di atas INS-01 `dc353d7`, yang memuat `main` pada `2260dbd`. Bagian per file sebelumnya mencatat implementasi awal. Penyelarasan memakai konfigurasi shadcn-vue, dependensi, dan token AKU-01 yang sudah ada di main.
+
+- `src/components/assessment/AnswerScale.vue` dan `AssessmentQuestion.vue` — radio hanya dirender sekali dari butir aktif. Opsi memakai token yang sudah ada, dan nama aksesibel radio memuat skor serta deskripsi.
+- `src/components/assessment/AssessmentReview.vue` — tombol Ubah dinonaktifkan selama pengiriman dan daftar tetap memiliki semantik daftar untuk teknologi bantu.
+- `src/components/ui/radio-group/RadioGroupItem.vue` — indikator memakai nama token permukaan yang sesuai dengan konfigurasi dari main.
+- `src/stores/assessment/assessment.ts` — muat ulang memeriksa attempt, anak, template, dan status. Pemilihan butir dipertahankan menurut ID. Opsi boleh diperbarui tanpa menghapus jawaban yang sudah dipilih, sementara progres hanya menghitung jawaban yang masih cocok dengan opsi.
+- `src/views/assessment/AssessmentIntroView.vue` — integrasi opsi cacat, pesan gagal muat ulang, dan review dipadukan dengan retry finalisasi serta pengalihan hasil ASE-02.
+- `scripts/check-mock-flow.mjs` — data opsi yang hilang dari katalog ditolak. Uji memastikan jawaban sebelumnya tetap terisi, penolakan katalog dari template lain tidak mengubah butir aktif, dan muat ulang data yang valid mengembalikan pilihan.
+- `docs/api-integration.md` — menambahkan perilaku pesan dan pemulihan terkait opsi yang tidak valid.
+
+### Verifikasi setelah penyelarasan
+
+- `npm run build` dan `npm run check:mock` lulus.
+- Chrome pada 360 × 740 dan 1440 × 960 px lulus. Uji mencakup klik label, navigasi panah, nama aksesibel, opsi butir kedua yang sengaja dihilangkan, muat ulang, dan jawaban sebelumnya yang tetap terpilih. Uji melewati 48 butir, memeriksa opsi durasi pada butir 18, mengubah skor dan deskripsi dari ringkasan, serta mencapai hasil mock.
+- Pengujian pembaca layar dan payload katalog dari backend produksi masih menunggu perangkat dan kontrak yang tersedia.
+
 ## Pekerjaan tersisa
 
 - Uji dengan pembaca layar sungguhan di ponsel dan desktop.

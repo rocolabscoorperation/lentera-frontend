@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import ChildCard from '@/components/profile/ChildCard.vue'
 import BaseCard from '@/components/ui/BaseCard.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
-import BaseAlert from '@/components/ui/BaseAlert.vue'
 import LoadingState from '@/components/ui/LoadingState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -20,20 +19,27 @@ const childrenStore = useChildrenStore()
 const assessmentStore = useAssessmentStore()
 
 const templates = ref<AssessmentTemplate[]>([])
-const templatesLoading = ref(false)
+const templatesLoading = ref(true)
 const templatesError = ref<string | null>(null)
-const error = ref<string | null>(null)
+const selectedChild = computed(() => childrenStore.children.find((child) =>
+  String(child.id) === String(assessmentStore.selectedChild?.id),
+))
 
-onMounted(async () => {
-  childrenStore.fetchChildren()
+async function loadTemplates() {
+  templatesLoading.value = true
+  templatesError.value = null
   try {
-    templatesLoading.value = true
     templates.value = await assessmentService.getAssessments()
   } catch (e) {
     templatesError.value = (e as ApiError).message
   } finally {
     templatesLoading.value = false
   }
+}
+
+onMounted(() => {
+  void childrenStore.fetchChildren()
+  void loadTemplates()
 })
 
 function selectChild(child: Child) {
@@ -42,11 +48,8 @@ function selectChild(child: Child) {
 }
 
 function startAssessment(templateId: string | number) {
-  if (!assessmentStore.selectedChild) {
-    error.value = 'Pilih anak terlebih dahulu.'
-    return
-  }
-  router.push({ path: `/assessment/${templateId}`, query: { childId: String(assessmentStore.selectedChild.id) } })
+  if (!selectedChild.value) return
+  router.push({ name: 'assessment-intro', params: { id: templateId }, query: { childId: String(selectedChild.value.id) } })
 }
 </script>
 
@@ -59,7 +62,7 @@ function startAssessment(templateId: string | number) {
 
     <!-- Step 1: Select child -->
     <section class="step-section">
-      <h2 class="step-heading">1. Pilih Anak</h2>
+      <h2 class="step-heading">Pilih Anak</h2>
 
       <LoadingState v-if="childrenStore.isLoading" message="Memuat data anak..." />
       <ErrorState
@@ -80,25 +83,21 @@ function startAssessment(templateId: string | number) {
           :key="child.id"
           :child="child"
           :selectable="true"
-          :selected="assessmentStore.selectedChild?.id === child.id"
+          :selected="selectedChild?.id === child.id"
           @select="selectChild"
         />
       </div>
     </section>
 
     <!-- Step 2: Select template -->
-    <section class="step-section" v-if="assessmentStore.selectedChild">
-      <h2 class="step-heading">2. Pilih Asesmen</h2>
-
-      <BaseAlert v-if="error" variant="danger" dismissible @dismiss="error = null">
-        {{ error }}
-      </BaseAlert>
+    <section v-if="selectedChild && !childrenStore.isLoading && !childrenStore.error" class="step-section">
+      <h2 class="step-heading">Pilih Asesmen</h2>
 
       <LoadingState v-if="templatesLoading" message="Memuat template asesmen..." />
       <ErrorState
         v-else-if="templatesError"
         :message="templatesError"
-        @retry="$router.go(0)"
+        @retry="loadTemplates"
       />
       <div v-else-if="templates.length === 0">
         <EmptyState title="Belum ada asesmen tersedia" message="Belum ada template asesmen yang aktif." />

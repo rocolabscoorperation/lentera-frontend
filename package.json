@@ -13,6 +13,7 @@
     "@iconify/vue": "^5.0.6",
     "@vueuse/core": "^15.1.0",
     "axios": "^1.20.0",
+    "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "date-fns": "^4.4.0",
     "pinia": "^4.0.3",
@@ -22,7 +23,7 @@
     "vue-router": "^4.6.4"
   },
   "devDependencies": {
-    "@iconify-icons/lucide": "^2.0.45",
+    "@iconify-icons/lucide": "^2.0.42",
     "@tailwindcss/vite": "^4.3.3",
     "@types/node": "^24.13.3",
     "@vitejs/plugin-vue": "^6.0.8",
