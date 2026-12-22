@@ -114,6 +114,14 @@ PR [#10](https://github.com/rocolabscoorperation/lentera-frontend/pull/10) dilan
 - Chrome pada 360 × 740 dan 1440 × 960 px lulus. Uji mencakup klik label, navigasi panah, nama aksesibel, opsi butir kedua yang sengaja dihilangkan, muat ulang, dan jawaban sebelumnya yang tetap terpilih. Uji melewati 48 butir, memeriksa opsi durasi pada butir 18, mengubah skor dan deskripsi dari ringkasan, serta mencapai hasil mock.
 - Pengujian pembaca layar dan payload katalog dari backend produksi masih menunggu perangkat dan kontrak yang tersedia.
 
+## Verifikasi dengan API Go
+
+- Pada branch ini, pemetaan dari INS-01 memakai kontrak versi dari backend [PR #30](https://github.com/rocolabscoorperation/lentera-backend/pull/30) (`b58dfe2`). `docs/api-integration.md` mencatat fallback legacy, data versi dan progres, serta status deployment.
+- Build dan `npm run check:mock` lulus setelah pembaruan DTO.
+- Chrome pada 360 × 740 px dengan mock dimatikan, Go, dan PostgreSQL terisolasi memuat 48 butir berskala 1–4, menampilkan pilihan durasi Regulasi Emosi, dan menyimpan 48 jawaban. Setelah server menjawab 503 `METHODOLOGY_NOT_CONFIGURED`, UI menampilkan bahwa jawaban sudah tersimpan. Membuka URL attempt kembali menampilkan ringkasan 48 jawaban.
+- Template lama yang dikirim Go dengan `options: []` menampilkan lima skor. Memilih skor 5 menampilkan nilai yang sama di ringkasan.
+- Rekomendasi dan hasil akhir masih bergantung pada [L13](https://github.com/rocolabscoorperation/lentera-backend/issues/9). Verifikasi deployment menunggu PR backend digabung dan katalog diisi.
+
 ## Pekerjaan tersisa
 
 - Uji dengan pembaca layar sungguhan di ponsel dan desktop.

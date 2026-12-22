@@ -16,7 +16,9 @@ export interface SubmitAttemptResponse {
   resultId?: EntityId
 }
 
-/** Scores accepted for a question that arrives without an option list (pre-respondent templates). */
+const RESPONDENT_VERSION = 'responden-v1'
+
+/** Scores accepted for templates without an option catalogue. */
 const LEGACY_ANSWER_VALUES = [1, 2, 3, 4, 5]
 const RESPONDENT_ANSWER_VALUES = [1, 2, 3, 4]
 
@@ -36,13 +38,14 @@ function parseOptions(raw: unknown): AnswerOption[] | null {
 /**
  * Attach a validated option list to a question.
  * The respondent template sends `options: [{ value, description }]` per question; values,
- * texts, and order are used as sent. A question without `options` keeps the 1–5 integers
- * of older templates and has no descriptions. A malformed list leaves the question
+ * texts, and order are used as sent. Older templates omit `options` or send an empty list.
+ * They keep the 1–5 scale with no descriptions. A malformed catalogue leaves the question
  * without selectable options so no value outside the template can be stored.
  */
 export function mapQuestion(dto: AssessmentQuestionDto, expectsOptions = false): AssessmentQuestion {
   const { options: raw, ...question } = dto
-  if (raw === undefined && !expectsOptions) {
+  const noCatalogue = raw === undefined || (Array.isArray(raw) && raw.length === 0)
+  if (noCatalogue && !expectsOptions) {
     return {
       ...question,
       options: LEGACY_ANSWER_VALUES.map((value) => ({ value, description: '' })),
@@ -93,8 +96,9 @@ export async function getAttempt(attemptId: EntityId): Promise<AssessmentAttempt
   if (!Array.isArray(data?.questions) || data.questions.some((question) => !question || typeof question !== 'object')) {
     throw new Error('Pertanyaan asesmen belum lengkap. Muat ulang atau hubungi pengelola.')
   }
-  // Kontrak lama belum punya penanda versi. Adanya field opsi berarti seluruh attempt memakai katalog.
-  const expectsOptions = data.questions.some((question) => question.options !== undefined)
+  // Beberapa versi API mengirim katalog tanpa attempt.version.
+  const expectsOptions = data.attempt?.version === RESPONDENT_VERSION ||
+    data.questions.some(({ options }) => Array.isArray(options) && options.length > 0)
   return { ...data, questions: data.questions.map((question) => mapQuestion(question, expectsOptions)) }
 }
 

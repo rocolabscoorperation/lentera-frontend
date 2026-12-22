@@ -33,7 +33,7 @@ export function setupMocks() {
     id: 'demo-template',
     name: 'Instrumen versi responden (simulasi)',
     description: 'Berisi 48 butir dalam lima bagian. Setiap butir dijawab dengan satu dari empat pilihan.',
-    version: 'Responden',
+    version: 'responden-v1',
     isActive: true,
     createdAt: now(),
   }
@@ -172,13 +172,18 @@ export function setupMocks() {
     const { childId } = payload(config)
     if (!account.children.some((child) => String(child.id) === String(childId))) return [404, {}]
     const id = `demo-attempt-${++sequence}`
-    const attempt = { id, childId, assessmentId: template.id, status: 'in_progress', startedAt: now() }
+    const attempt = { id, childId, assessmentId: template.id, version: template.version, status: 'in_progress', startedAt: now() }
     account.attempts.set(id, { attempt, answers: new Map() })
     return [201, attempt]
   }))
   mock.onGet(/\/assessments\/attempt\/[^/]+$/).reply(secure((config, account) => {
     const detail = account.attempts.get(attemptId(config))
-    return detail ? [200, { attempt: detail.attempt, questions, answers: Array.from(detail.answers.values()) }] : [404, {}]
+    return detail ? [200, {
+      attempt: detail.attempt,
+      questions,
+      answers: Array.from(detail.answers.values()),
+      progress: { answered: detail.answers.size, total: questions.length },
+    }] : [404, {}]
   }))
   mock.onPost(/\/assessments\/attempt\/[^/]+\/answers$/).reply(secure((config, account) => {
     const attempt = account.attempts.get(attemptId(config))
