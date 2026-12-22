@@ -78,6 +78,10 @@ Branch ini memuat `origin/main` pada `ef90bbd` dan AKU-01 pada `4152f94`. Servic
 - `npm run build` dan `npm run check:mock` — lulus pada branch ini.
 - Uji fixture memeriksa 11 butir, 44 deskripsi, urutan 1–4, penolakan nilai 5, dan pemulihan jawaban.
 
+## Penyempurnaan tampilan pengisian
+
+Profil komunikasi dapat dibuka dari bawah daftar jawaban pada butir pertama kategori. Chrome dengan mock memverifikasi bahwa Kombinasi dan rinciannya tetap tersedia ketika butir dibuka kembali dan tidak menambah progres. Perubahan komponen dan hasil uji desktop serta ponsel tercatat di laporan ASE-02. [Laporan ASE-02](ASE-02.md#penyempurnaan-tampilan-pengisian).
+
 ## Pekerjaan tersisa
 
 Backend `9816d90` belum menyediakan daftar opsi atau tempat penyimpanan profil komunikasi. Simulasi hanya mencakup bagian C.1 sesuai lingkup draft. Katalog 48 butir dan penanganan versi lama tetap bergantung pada INS-01/L05–L07.

@@ -12,16 +12,11 @@ defineProps<Props>()
 
 <template>
   <div class="question-container">
-    <div class="question-counter">
-      Pertanyaan {{ index + 1 }} dari {{ total }}
+    <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
+      <span class="font-semibold text-primary">Pertanyaan {{ index + 1 }} dari {{ total }}</span>
+      <span v-if="question.category" class="text-muted-foreground">{{ question.category }}</span>
     </div>
-    <p
-      v-if="question.category"
-      class="question-category"
-    >
-      {{ question.category }}
-    </p>
-    <h2 :id="`assessment-question-${question.id}`" class="question-text">
+    <h2 :id="`assessment-question-${question.id}`" tabindex="-1" class="question-text">
       {{ question.questionText ?? '—' }}
     </h2>
   </div>
@@ -29,31 +24,14 @@ defineProps<Props>()
 
 <style scoped>
 .question-container {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.question-counter {
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--color-primary);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-.question-category {
-  font-size: 0.875rem;
-  color: var(--color-muted);
-  margin: 0;
-  font-style: italic;
+  display: grid;
+  gap: 0.625rem;
 }
 
 .question-text {
-  font-size: clamp(1.25rem, 4vw, 1.5rem);
-  font-weight: 600;
-  color: var(--color-text);
-  line-height: 1.45;
-  margin: 0;
+  font-size: clamp(1.25rem, 2.5vw, 1.75rem);
+  font-weight: 650;
+  line-height: 1.35;
+  text-wrap: pretty;
 }
 </style>

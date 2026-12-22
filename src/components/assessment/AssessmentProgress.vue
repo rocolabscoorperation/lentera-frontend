@@ -10,21 +10,10 @@ const props = defineProps<Props>()
 </script>
 
 <template>
-  <div class="assessment-progress">
-    <ProgressBar
-      :value="props.answered"
-      :max="props.total"
-      label="Progres asesmen"
-      :show-text="true"
-    />
-  </div>
+  <ProgressBar
+    :value="props.answered"
+    :max="props.total"
+    label="Terjawab"
+    :show-text="true"
+  />
 </template>
-
-<style scoped>
-.assessment-progress {
-  display: flex;
-  flex-direction: column;
-  gap: 0.625rem;
-}
-
-</style>

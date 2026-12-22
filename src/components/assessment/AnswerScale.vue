@@ -15,23 +15,63 @@ const options = computed(() => [...(props.options ?? [])].sort((a, b) => a.value
 </script>
 
 <template>
-  <fieldset class="flex min-w-0 flex-col gap-2 border-0 p-0" :aria-labelledby="`assessment-question-${props.questionId}`">
-    <legend class="sr-only">Pilih satu jawaban</legend>
-    <label
-      v-for="option in options"
-      :key="option.value"
-      class="flex min-h-11 cursor-pointer items-start gap-3 rounded-md border p-3 text-foreground hover:border-primary focus-within:outline-2 focus-within:outline-primary"
-      :class="props.modelValue === option.value ? 'border-primary bg-accent' : 'border-input'"
-    >
-      <input
-        type="radio"
-        :name="groupId"
-        :value="option.value"
-        :checked="props.modelValue === option.value"
-        class="mt-1 shrink-0 accent-primary"
-        @change="emit('update:modelValue', option.value)"
-      />
-      <span><strong>{{ option.value }}</strong> {{ option.description }}</span>
-    </label>
+  <fieldset class="min-w-0 border-0 p-0" :aria-labelledby="`assessment-question-${props.questionId}`">
+    <legend class="mb-2 text-sm font-semibold">Pilih satu jawaban</legend>
+    <div class="answer-options">
+      <label v-for="option in options" :key="option.value" class="answer-option">
+        <strong class="answer-score">{{ option.value }}</strong>
+        <span>{{ option.description }}</span>
+        <input
+          type="radio"
+          :name="groupId"
+          :value="option.value"
+          :checked="props.modelValue === option.value"
+          class="size-4 accent-primary"
+          @change="emit('update:modelValue', option.value)"
+        />
+      </label>
+    </div>
   </fieldset>
 </template>
+
+<style scoped>
+.answer-options {
+  border: 1px solid var(--color-border-2);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.answer-option {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  min-height: 3.25rem;
+  cursor: pointer;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--color-text-2);
+}
+
+.answer-option + .answer-option { border-top: 1px solid var(--color-border); }
+.answer-option:hover { background: var(--color-background); }
+
+.answer-option:has(input:checked) {
+  background: var(--color-primary-light);
+  box-shadow: inset 3px 0 var(--color-primary);
+  color: var(--color-text);
+}
+
+.answer-option:has(input:focus-visible) {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+.answer-score {
+  align-self: start;
+  color: var(--color-primary-hover);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+</style>

@@ -86,6 +86,59 @@ Branch ini memuat `origin/main` pada `ef90bbd` dan AKU-01 pada `4152f94`. Servic
 - `npm run build` dan `npm run check:mock` — lulus pada branch ini.
 - Uji penolakan skor, cooldown berbentuk nested error, simpan 500, finalisasi 503, kirim ganda, pemulihan dan retry tanpa simpan ulang lulus.
 
+## Penyempurnaan tampilan pengisian
+
+Layar pengisian memakai satu panel dengan progres, area baca, dan daftar nomor yang membawa responden langsung ke butir yang ingin dibuka. Di ponsel, daftar nomor bisa dilipat agar pertanyaan langsung terlihat.
+
+### `src/views/assessment/AssessmentIntroView.vue`
+
+- Bagian yang diubah — tata letak pertanyaan, daftar nomor, dan perpindahan fokus.
+- Sebelum — progres terpisah dan responden berpindah satu langkah pada satu waktu. Profil komunikasi tampil sebelum pertanyaan pertama kategori.
+- Sesudah — daftar nomor menandai posisi aktif dan butir yang sudah dijawab. Memilih nomor atau tombol navigasi memindahkan fokus ke judul butir. Profil komunikasi dapat dibuka di bawah opsi jawaban.
+- Alasan — memudahkan responden membaca butir, kembali ke pilihan sebelumnya, dan melengkapi bagian yang terlewat.
+
+### `src/components/assessment/AssessmentProgress.vue`
+
+- Bagian yang diubah — label progres di kepala panel.
+- Sebelum — label “Progres asesmen” tampil di atas kolom pengisian.
+- Sesudah — “Terjawab” menjelaskan arti jumlah di sebelah judul asesmen dan tetap terlihat di ringkasan.
+- Alasan — membedakan jumlah jawaban dari posisi butir saat ini.
+
+### `src/components/assessment/AssessmentQuestion.vue`
+
+- Bagian yang diubah — susunan posisi, kategori, dan teks butir.
+- Sebelum — posisi ditulis kapital dan kategori diberi satu baris terpisah dengan huruf miring.
+- Sesudah — posisi dan kategori dapat berbagi satu baris. Judul butir mendapat fokus saat responden berpindah.
+- Alasan — memprioritaskan teks pertanyaan dan memperjelas perpindahan untuk pengguna keyboard.
+
+### `src/components/assessment/AnswerScale.vue`
+
+- Bagian yang diubah — daftar radio, label baris, dan penanda pilihan.
+- Sebelum — setiap pilihan memakai kotak dengan jarak dan batas tersendiri.
+- Sesudah — pilihan memakai satu daftar dengan pemisah. Nilai, deskripsi, dan radio sejajar. Baris terpilih dan fokus keyboard memiliki penanda yang terlihat.
+- Alasan — memudahkan perbandingan deskripsi dan menjaga seluruh baris bisa disentuh.
+
+### `src/components/assessment/AssessmentNavigation.vue`
+
+- Bagian yang diubah — tindakan utama saat mendekati ringkasan.
+- Sebelum — tombol ringkasan tampil di butir terakhir atau ketika mengedit dari ringkasan.
+- Sesudah — tombol ringkasan tersedia setelah seluruh butir terjawab. Jika butir terakhir dijawab lebih awal, tindakan utama mengarah ke butir pertama yang kosong.
+- Alasan — memberi langkah berikutnya yang sesuai dengan status jawaban ketika berpindah lewat daftar nomor.
+
+### `src/components/assessment/AssessmentReview.vue`
+
+- Bagian yang diubah — susunan daftar tinjauan dan tombol edit.
+- Sebelum — ringkasan menumpuk kartu terpisah bagi setiap butir.
+- Sesudah — daftar bernomor menempatkan pertanyaan, deskripsi terpilih, dan tombol Edit pada baris yang sama.
+- Alasan — mempercepat pemeriksaan jawaban sebelum mengirim.
+
+### Kriteria penerimaan dan verifikasi tampilan
+
+- Tampilan responsif — Chrome menampilkan daftar nomor terbuka pada lebar 1440 px dan terlipat pada lebar 390 px. Kedua viewport tidak mengalami luapan horizontal.
+- Progres dan navigasi — Chrome memverifikasi 11 butir dengan empat opsi per butir, progres berdasarkan jawaban, lompatan dari butir terakhir ke butir kosong, pemindahan fokus, dan pemilihan radio dengan keyboard.
+- Profil dan ringkasan — pilihan Kombinasi dan rincian tetap tersedia saat butir dibuka kembali. Kedua viewport berhasil mengedit jawaban dari ringkasan dan mengirim ke halaman hasil mock.
+- `npm run build` dan `npm run check:mock` — lulus pada worktree INS-02 yang memuat komponen opsi per butir.
+
 ## Pekerjaan tersisa
 
 Backend `81a638b` menonaktifkan cooldown saat startup dan mengirim `error.details.retryAt` ketika cooldown diaktifkan. Finalisasi produksi masih bergantung pada metodologi. Retry setelah transaksi sukses bergantung pada ketersediaan hasil di GET `/results`. Jawaban yang belum dikirim berada di memori halaman. Verifikasi dengan backend dan PostgreSQL uji belum dijalankan.
