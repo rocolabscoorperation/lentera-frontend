@@ -30,9 +30,6 @@ export const useParentStore = defineStore('parent', () => {
     error.value = null
     try {
       profile.value = await parentService.updateParentProfile(payload)
-    } catch (e) {
-      error.value = e as ApiError
-      throw e
     } finally {
       isLoading.value = false
     }
