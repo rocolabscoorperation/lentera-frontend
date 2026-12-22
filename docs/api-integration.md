@@ -77,9 +77,9 @@ Setiap pertanyaan pada detail attempt membawa daftar opsi terurut. Template memb
 | --- | --- | --- |
 | `template` | `options` berisi nilai bilangan bulat unik dan deskripsi terisi | Nilai, teks, dan urutan dipakai sesuai kiriman API. |
 | `legacy` | `options` tidak dikirim | Butir memakai bilangan 1–5 tanpa deskripsi, sesuai `docs/api.md` backend untuk template sebelum versi responden. |
-| `invalid` | `options` kosong, bukan daftar, nilainya ganda atau bukan bilangan bulat, atau deskripsinya kosong | Butir tidak punya opsi, sehingga tidak ada nilai yang bisa disimpan. |
+| `invalid` | `options` kosong, bukan daftar, nilainya ganda atau bukan bilangan bulat, atau deskripsinya kosong | Butir tidak punya opsi, sehingga tidak ada nilai yang bisa disimpan. Layar pengisian menampilkan pesan dan tombol “Muat ulang pilihan” yang memanggil `reloadQuestions()` di store. |
 
-Store asesmen hanya menyimpan jawaban yang nilainya ada pada opsi butir. Jawaban tersimpan dari API yang nilainya di luar opsi dihitung sebagai belum dijawab. Payload simpan tetap `{ "answers": [{ "questionId": "12", "answer": 3 }] }`.
+Store asesmen hanya menyimpan jawaban yang nilainya ada pada opsi butir. Store menolak detail attempt yang `assessmentId`-nya berbeda dari template yang dibuka, atau yang memuat pertanyaan dari template lain. Jawaban tersimpan dari API yang nilainya di luar opsi dihitung sebagai belum dijawab. Payload simpan tetap `{ "answers": [{ "questionId": "12", "answer": 3 }] }`.
 
 ### Isi instrumen
 

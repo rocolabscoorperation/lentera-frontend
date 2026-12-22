@@ -110,6 +110,34 @@ try {
   assert.equal(flow.getAnswer(first.id), 1)
   assert.equal(flow.allAnswered, true)
 
+  // Opsi cacat dari API: butir tidak bisa dijawab atau dikirim sampai pilihan dimuat ulang.
+  let patch = (question, index) => (index ? question : { ...question, options: [] })
+  api.defaults.adapter = async (config) => {
+    const response = await adapter(config)
+    if (config.method === 'get' && config.url.startsWith('/assessments/attempt/')) {
+      const detail = response.data.data
+      response.data = { data: { ...detail, questions: detail.questions.map(patch) } }
+    }
+    return response
+  }
+  await flow.reloadQuestions()
+  assert.equal(flow.questions[0].optionsSource, 'invalid')
+  assert.equal(flow.setAnswer(first.id, 2), false)
+  assert.equal(flow.answeredCount, 47)
+  assert.equal(flow.allAnswered, false)
+  await assert.rejects(flow.submitAssessment(), /Lengkapi semua jawaban/)
+  // Pertanyaan dari template lain ditolak dan daftar pertanyaan tidak diganti.
+  patch = (question) => ({ ...question, assessmentId: 'template-lain' })
+  await assert.rejects(flow.reloadQuestions(), /tidak sesuai dengan template/)
+  assert.equal(flow.questions[0].optionsSource, 'invalid')
+  // Setelah opsi kembali utuh, jawaban yang sudah dipilih tetap dipakai.
+  patch = (question) => question
+  await flow.reloadQuestions()
+  api.defaults.adapter = adapter
+  assert.equal(flow.questions[0].optionsSource, 'template')
+  assert.equal(flow.getAnswer(first.id), 1)
+  assert.equal(flow.allAnswered, true)
+
   // Tanpa daftar opsi, butir mengikuti skala template lama. Daftar opsi yang cacat tidak bisa dijawab.
   const legacy = assessments.mapQuestion({ id: 'lama', questionText: 'Butir template lama' })
   assert.equal(legacy.optionsSource, 'legacy')
@@ -158,7 +186,7 @@ try {
   assert.equal((await children.getChildren()).length, 0)
   assert.equal((await results.getResults()).length, 0)
   await assert.rejects(results.getResult(id), (error) => error.status === 404)
-  console.log('Alur mock: bearer, profil, attempt, 48 butir berskala 1–4, cooldown, hasil, PDF dan logout lulus.')
+  console.log('Alur mock: bearer, profil, attempt, 48 butir berskala 1–4, opsi cacat, cooldown, hasil, PDF dan logout lulus.')
 } finally {
   await server.close()
 }

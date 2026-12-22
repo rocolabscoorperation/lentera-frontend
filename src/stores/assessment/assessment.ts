@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import type { AssessmentTemplate, AssessmentQuestion, AssessmentAttempt, AssessmentAnswerInput } from '@/types/assessment/assessment'
+import type { AssessmentTemplate, AssessmentQuestion, AssessmentAttempt, AssessmentAttemptDetail, AssessmentAnswerInput } from '@/types/assessment/assessment'
 import type { Child } from '@/types/profile/child'
 import type { EntityId } from '@/types/common'
 import * as assessmentService from '@/services/assessment/assessments'
@@ -77,8 +77,10 @@ export const useAssessmentStore = defineStore('assessment', () => {
       }
       const detail = await assessmentService.getAttempt(current.id)
       if (String(attempt.value?.id) !== String(current.id)) throw new Error('Percobaan asesmen sudah berubah.')
-      if (detail.questions.length === 0) throw new Error('Pertanyaan asesmen belum tersedia.')
-      questions.value = detail.questions
+      if (String(detail.attempt.assessmentId) !== String(assessmentId)) {
+        throw new Error('Percobaan ini dibuat dari template asesmen lain. Kembali ke halaman Asesmen dan mulai lagi.')
+      }
+      questions.value = questionsOfAttempt(detail)
       answers.value = new Map(detail.answers.map((answer) => [String(answer.questionId), answer]))
       currentIndex.value = 0
       return detail.attempt
@@ -88,6 +90,26 @@ export const useAssessmentStore = defineStore('assessment', () => {
     } finally {
       isLoading.value = false
     }
+  }
+
+  /** Questions of an attempt, checked against the template the attempt was started from. */
+  function questionsOfAttempt(detail: AssessmentAttemptDetail): AssessmentQuestion[] {
+    if (detail.questions.length === 0) throw new Error('Pertanyaan asesmen belum tersedia.')
+    const templateId = String(detail.attempt.assessmentId)
+    if (detail.questions.some((q) => q.assessmentId != null && String(q.assessmentId) !== templateId)) {
+      throw new Error('Pertanyaan yang diterima tidak sesuai dengan template asesmen ini. Muat ulang halaman atau hubungi penyelenggara asesmen.')
+    }
+    return detail.questions
+  }
+
+  /** Fetch the questions and options of the active attempt again. Answers given so far are kept. */
+  async function reloadQuestions(): Promise<void> {
+    const current = attempt.value
+    if (!current) throw new Error('Tidak ada asesmen aktif')
+    const detail = await assessmentService.getAttempt(current.id)
+    if (String(attempt.value?.id) !== String(current.id)) throw new Error('Percobaan asesmen sudah berubah.')
+    questions.value = questionsOfAttempt(detail)
+    currentIndex.value = Math.min(currentIndex.value, questions.value.length - 1)
   }
 
   /** Store an answer only if it is one of the question's options. Returns whether it was stored. */
@@ -170,6 +192,7 @@ export const useAssessmentStore = defineStore('assessment', () => {
     setSelectedChild,
     loadAssessment,
     startAttempt,
+    reloadQuestions,
     setAnswer,
     getAnswer,
     navigateTo,

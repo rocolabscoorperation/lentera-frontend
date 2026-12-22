@@ -2,7 +2,6 @@
 import { onMounted, onUnmounted, ref, computed } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import AssessmentQuestion from '@/components/assessment/AssessmentQuestion.vue'
-import AnswerScale from '@/components/assessment/AnswerScale.vue'
 import AssessmentProgress from '@/components/assessment/AssessmentProgress.vue'
 import AssessmentNavigation from '@/components/assessment/AssessmentNavigation.vue'
 import AssessmentReview from '@/components/assessment/AssessmentReview.vue'
@@ -89,6 +88,22 @@ const currentAnswer = computed(() =>
 function handleAnswer(val: number) {
   if (!assessmentStore.currentQuestion) return
   assessmentStore.setAnswer(assessmentStore.currentQuestion.id, val)
+}
+
+const isReloading = ref(false)
+const reloadError = ref<string | null>(null)
+
+async function handleReloadOptions() {
+  if (isReloading.value) return
+  isReloading.value = true
+  reloadError.value = null
+  try {
+    await assessmentStore.reloadQuestions()
+  } catch (e) {
+    reloadError.value = (e as ApiError).message ?? 'Pilihan jawaban gagal dimuat ulang. Periksa koneksi lalu coba lagi.'
+  } finally {
+    isReloading.value = false
+  }
 }
 
 function handleNext() {
@@ -187,17 +202,18 @@ async function handleSubmit() {
         :total="assessmentStore.totalQuestions"
       />
 
+      <BaseAlert v-if="reloadError" variant="danger" dismissible @dismiss="reloadError = null">
+        {{ reloadError }}
+      </BaseAlert>
+
       <AssessmentQuestion
         :question="assessmentStore.currentQuestion"
         :index="assessmentStore.currentIndex"
         :total="assessmentStore.totalQuestions"
-      />
-
-      <AnswerScale
-        :question-id="assessmentStore.currentQuestion.id"
-        :options="assessmentStore.currentQuestion.options"
         :model-value="currentAnswer ?? null"
+        :reloading="isReloading"
         @update:model-value="handleAnswer"
+        @reload="handleReloadOptions"
       />
 
       <AssessmentNavigation

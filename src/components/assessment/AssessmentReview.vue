@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import { Icon } from '@iconify/vue'
+import pencilIcon from '@iconify-icons/lucide/pencil'
+import alertIcon from '@iconify-icons/lucide/triangle-alert'
 import BaseButton from '@/components/ui/BaseButton.vue'
-import BaseCard from '@/components/ui/BaseCard.vue'
 import type { AssessmentQuestion, AssessmentAnswerInput } from '@/types/assessment/assessment'
 
 interface Props {
@@ -15,143 +18,88 @@ const emit = defineEmits<{
   submit: []
 }>()
 
-const unanswered = () =>
-  props.questions.filter((q) => !props.answers.has(String(q.id)))
+/** Each question with the option that matches its stored answer, if any. */
+const items = computed(() => props.questions.map((question, index) => {
+  const answer = props.answers.get(String(question.id))?.answer
+  return {
+    question,
+    number: index + 1,
+    selected: question.options.find((option) => option.value === answer),
+  }
+}))
+const unanswered = computed(() => items.value.filter((item) => !item.selected))
 </script>
 
 <template>
-  <div class="review-container">
-    <h2 class="review-title">Ringkasan Jawaban</h2>
-    <p class="review-subtitle">
-      Periksa kembali jawaban Anda sebelum mengirim.
-    </p>
-
-    <!-- Unanswered warning -->
-    <div v-if="unanswered().length > 0" class="review-warning">
-      ⚠️ {{ unanswered().length }} pertanyaan belum dijawab. Anda dapat kembali untuk melengkapinya.
+  <section class="flex flex-col gap-5" aria-labelledby="review-title">
+    <div class="flex flex-col gap-1">
+      <h2 id="review-title" class="text-text m-0 text-[1.375rem] font-bold">Ringkasan Jawaban</h2>
+      <p class="text-muted m-0 text-[0.9375rem]">
+        Periksa skor dan deskripsi pilihan pada setiap pertanyaan sebelum mengirim.
+      </p>
     </div>
 
-    <div class="review-list">
-      <BaseCard
-        v-for="(q, idx) in props.questions"
-        :key="q.id"
-        padding="sm"
-        class="review-item"
-        :class="{ 'review-item--unanswered': !props.answers.has(String(q.id)) }"
+    <div
+      v-if="unanswered.length > 0"
+      role="status"
+      class="border-warning-border bg-warning-bg text-text flex items-start gap-3 rounded-md border p-4 text-[0.9375rem]"
+    >
+      <Icon :icon="alertIcon" class="text-warning mt-0.5 size-5 shrink-0" aria-hidden="true" />
+      <p class="m-0">
+        {{ unanswered.length }} pertanyaan belum dijawab: nomor
+        {{ unanswered.map((item) => item.number).join(', ') }}.
+        Pilih “Ubah” pada pertanyaan tersebut untuk melengkapinya.
+      </p>
+    </div>
+
+    <ol class="m-0 flex list-none flex-col gap-3 p-0">
+      <li
+        v-for="item in items"
+        :key="item.question.id"
+        class="bg-surface flex flex-col gap-2 rounded-md border p-4"
+        :class="item.selected ? 'border-border' : 'border-warning'"
       >
-        <div class="review-item-header">
-          <span class="review-item-num">{{ idx + 1 }}</span>
-          <button class="review-item-edit" type="button" @click="emit('goTo', idx)">
-            Edit
+        <div class="flex items-center justify-between gap-3">
+          <p class="text-primary m-0 text-sm font-semibold">Pertanyaan {{ item.number }}</p>
+          <button
+            type="button"
+            class="text-primary hover:text-primary-hover -my-2 -mr-2 inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-sm px-2 text-sm font-semibold"
+            :aria-label="`Ubah jawaban pertanyaan ${item.number}`"
+            @click="emit('goTo', item.number - 1)"
+          >
+            <Icon :icon="pencilIcon" class="size-4" aria-hidden="true" />
+            Ubah
           </button>
         </div>
-        <p class="review-item-question">{{ q.questionText }}</p>
-        <p class="review-item-answer">
-          <template v-if="props.answers.has(String(q.id))">
-            Jawaban: <strong>{{ props.answers.get(String(q.id))?.answer }}</strong>
-          </template>
-          <template v-else>
-            <span class="review-item-missing">Belum dijawab</span>
-          </template>
-        </p>
-      </BaseCard>
-    </div>
+        <p class="text-text m-0 text-[0.9375rem]">{{ item.question.questionText }}</p>
 
-    <div class="review-actions">
+        <div v-if="item.selected" class="bg-surface-2 text-text-2 flex items-start gap-3 rounded-sm p-3 text-[0.9375rem]">
+          <span class="text-text shrink-0 font-bold">
+            <span class="visually-hidden">Jawaban Anda:</span> Skor {{ item.selected.value }}
+          </span>
+          <span v-if="item.selected.description" class="min-w-0 break-words">{{ item.selected.description }}</span>
+        </div>
+        <p v-else class="text-text m-0 flex items-center gap-2 text-[0.9375rem] font-semibold">
+          <Icon :icon="alertIcon" class="text-warning size-4 shrink-0" aria-hidden="true" />
+          {{ item.question.optionsSource === 'invalid' ? 'Pilihan jawaban tidak dapat ditampilkan' : 'Belum dijawab' }}
+        </p>
+      </li>
+    </ol>
+
+    <div class="flex flex-col gap-2">
       <BaseButton
         variant="primary"
         size="lg"
         full
         :loading="props.isSubmitting"
-        :disabled="unanswered().length > 0"
+        :disabled="unanswered.length > 0"
         @click="emit('submit')"
       >
         Kirim Asesmen
       </BaseButton>
-      <p v-if="unanswered().length > 0" class="review-disabled-hint">
+      <p v-if="unanswered.length > 0" class="text-muted m-0 text-center text-sm">
         Lengkapi semua jawaban sebelum mengirim.
       </p>
     </div>
-  </div>
+  </section>
 </template>
-
-<style scoped>
-.review-container { display: flex; flex-direction: column; gap: 1.25rem; }
-
-.review-title {
-  font-size: 1.375rem;
-  font-weight: 700;
-  color: var(--color-text);
-  margin: 0;
-}
-
-.review-subtitle {
-  color: var(--color-muted);
-  margin: 0;
-  font-size: 0.9375rem;
-}
-
-.review-warning {
-  background: var(--color-warning-bg);
-  color: var(--color-warning);
-  border: 1px solid #fde68a;
-  border-radius: var(--radius-md);
-  padding: 0.875rem 1rem;
-  font-size: 0.9375rem;
-}
-
-.review-list { display: flex; flex-direction: column; gap: 0.625rem; }
-
-.review-item { }
-.review-item--unanswered { border-color: var(--color-warning) !important; }
-
-.review-item-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 0.375rem;
-}
-
-.review-item-num {
-  font-size: 0.8125rem;
-  font-weight: 700;
-  color: var(--color-primary);
-  background: var(--color-primary-light);
-  padding: 0.15rem 0.5rem;
-  border-radius: 9999px;
-}
-
-.review-item-edit {
-  background: none;
-  border: none;
-  font-size: 0.875rem;
-  color: var(--color-primary);
-  cursor: pointer;
-  font-family: inherit;
-  font-weight: 600;
-  padding: 0;
-}
-
-.review-item-question {
-  font-size: 0.9375rem;
-  color: var(--color-text);
-  margin: 0 0 0.25rem;
-}
-
-.review-item-answer {
-  font-size: 0.875rem;
-  color: var(--color-muted);
-  margin: 0;
-}
-
-.review-item-missing { color: var(--color-warning); font-weight: 600; }
-
-.review-actions { display: flex; flex-direction: column; gap: 0.5rem; }
-
-.review-disabled-hint {
-  text-align: center;
-  font-size: 0.875rem;
-  color: var(--color-muted);
-  margin: 0;
-}
-</style>
