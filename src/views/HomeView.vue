@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useElementBounding, useWindowSize } from '@vueuse/core'
 import AnswerOptions from '@/components/assessment/AnswerOptions.vue'
 import { aspects, levels, sampleQuestion, scores, workedExample } from '@/content/instrument'
-import { author, examiners, type Person } from '@/content/people'
+import { author, examiners, supervisors, type Person } from '@/content/people'
 import { vReveal } from '@/directives/reveal'
 import { useAuthStore } from '@/stores/auth/auth'
 
@@ -17,8 +17,8 @@ const sampleOptions = sample.options.map((description, index) => ({ value: index
 const chosen = ref(3)
 const mostItems = Math.max(...aspects.map((aspect) => aspect.items))
 
-// The author first, then the examiners. Initials stand in for a missing photo; titles after a comma are left out of them.
-const people = [...(author ? [author] : []), ...examiners]
+// The author first, then the supervisors and the examiners. Initials stand in for a missing photo; titles after a comma are left out of them.
+const people = [...(author ? [author] : []), ...supervisors, ...examiners]
 const initials = (person: Person) => person.name.split(',')[0].split(/\s+/).filter((word) => /^\p{Lu}/u.test(word) && !word.endsWith('.'))
   .slice(0, 2).map((word) => word[0]).join('')
 
@@ -256,7 +256,7 @@ const progress = computed(() => height.value ? Math.min(1, Math.max(0, (viewport
       <header v-reveal class="section-head">
         <p class="eyebrow">Di balik LENTERA</p>
         <h2>Dikembangkan sebagai penelitian skripsi</h2>
-        <p>LENTERA disusun oleh penulis dan diuji oleh dewan penguji berikut.</p>
+        <p>LENTERA disusun oleh penulis dengan arahan dosen pembimbing.</p>
       </header>
       <ul class="people">
         <li v-for="(person, index) in people" :key="person.role" v-reveal="index" class="person" :class="{ 'person--author': person === author }">
@@ -383,7 +383,7 @@ h3 { font-size: 1.0625rem; font-weight: 650; line-height: 1.35; margin: 0; }
 /* People */
 .people { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 2rem 1.25rem; }
 .person img, .person-initials { display: block; width: 100%; aspect-ratio: 4 / 5; border-radius: var(--radius-sm); background: var(--color-surface-2); margin-bottom: 1rem; }
-.person img { height: auto; object-fit: cover; }
+.person img { height: auto; object-fit: cover; object-position: top; }
 .person-initials { display: grid; place-items: center; font-size: clamp(2rem, 6vw, 3rem); font-weight: 700; letter-spacing: -0.02em; color: var(--color-muted); }
 .person-role { font-size: 0.8125rem; font-weight: 650; letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-primary); margin: 0 0 0.25rem; }
 .person--author .person-role { color: var(--color-text); }
@@ -397,7 +397,7 @@ h3 { font-size: 1.0625rem; font-weight: 650; line-height: 1.35; margin: 0; }
   .figures { grid-template-columns: repeat(4, 1fr); }
   .scores { grid-template-columns: repeat(2, 1fr); }
   .limits { grid-template-columns: repeat(3, 1fr); gap: 2rem; }
-  .people { grid-template-columns: repeat(4, 1fr); gap: 2rem; }
+  .people { grid-template-columns: repeat(3, 1fr); gap: 2rem; }
 }
 @media (min-width: 900px) {
   .hero-grid { grid-template-columns: 1.05fr 0.95fr; padding-top: 5.5rem; padding-bottom: 5.5rem; }
