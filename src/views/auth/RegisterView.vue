@@ -4,6 +4,8 @@ import { useRouter } from 'vue-router'
 import { Icon } from '@iconify/vue'
 import circleAlert from '@iconify-icons/lucide/circle-alert'
 import loaderCircle from '@iconify-icons/lucide/loader-circle'
+import { toast } from 'vue-sonner'
+import PasswordInput from '@/components/auth/PasswordInput.vue'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Field, FieldError, FieldLabel } from '@/components/ui/field'
@@ -31,10 +33,14 @@ function validate(): boolean {
     errors.value.phoneNumber = 'Masukkan nomor telepon yang valid'
     valid = false
   }
-  // Backend limits passwords to 8–72 bytes (bcrypt), so count bytes, not characters.
-  const passwordBytes = new TextEncoder().encode(form.value.password).length
-  if (passwordBytes < 8 || passwordBytes > 72) {
-    errors.value.password = passwordBytes < 8 ? 'Kata sandi terlalu pendek' : 'Kata sandi terlalu panjang'
+  // The backend (bcrypt) limits a password to 72 bytes, which is 72 characters unless it has
+  // accented letters or emoji. The length is checked in bytes, and the message speaks of characters.
+  if ([...form.value.password].length < 8) {
+    errors.value.password = 'Kata sandi minimal 8 karakter'
+    valid = false
+  }
+  else if (new TextEncoder().encode(form.value.password).length > 72) {
+    errors.value.password = 'Kata sandi terlalu panjang, maksimal 72 karakter'
     valid = false
   }
   if (form.value.password !== form.value.confirmPassword) {
@@ -50,6 +56,7 @@ async function handleSubmit() {
   submitError.value = null
   try {
     const authenticated = await auth.register({ phoneNumber: form.value.phoneNumber, password: form.value.password })
+    toast.success('Pendaftaran berhasil.')
     router.push(authenticated ? '/profile' : '/login?registered=1')
   } catch (e) {
     const error = e as ApiError
@@ -89,12 +96,10 @@ async function handleSubmit() {
 
       <Field :data-invalid="!!errors.password">
         <FieldLabel for="register-password">Kata Sandi</FieldLabel>
-        <Input
+        <PasswordInput
           id="register-password"
           v-model="form.password"
-          class="h-11 border-muted-foreground"
-          type="password"
-          placeholder="8–72 byte"
+          placeholder="Minimal 8 karakter"
           autocomplete="new-password"
           required
           :aria-invalid="!!errors.password"
@@ -105,11 +110,9 @@ async function handleSubmit() {
 
       <Field :data-invalid="!!errors.confirmPassword">
         <FieldLabel for="register-confirm">Konfirmasi Kata Sandi</FieldLabel>
-        <Input
+        <PasswordInput
           id="register-confirm"
           v-model="form.confirmPassword"
-          class="h-11 border-muted-foreground"
-          type="password"
           placeholder="Ulangi kata sandi"
           autocomplete="new-password"
           required

@@ -6,6 +6,8 @@ import circleAlert from '@iconify-icons/lucide/circle-alert'
 import circleCheck from '@iconify-icons/lucide/circle-check'
 import info from '@iconify-icons/lucide/info'
 import loaderCircle from '@iconify-icons/lucide/loader-circle'
+import { toast } from 'vue-sonner'
+import PasswordInput from '@/components/auth/PasswordInput.vue'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Field, FieldError, FieldLabel } from '@/components/ui/field'
@@ -46,6 +48,7 @@ async function handleSubmit() {
   submitError.value = null
   try {
     await auth.login({ phoneNumber: form.value.phoneNumber, password: form.value.password })
+    toast.success('Berhasil masuk.')
     const requested = route.query.redirect
     // Only return to an internal route that exists and is not a guest page.
     const target = typeof requested === 'string' && requested.startsWith('/') && !requested.startsWith('//') && !requested.includes('\\')
@@ -99,11 +102,9 @@ async function handleSubmit() {
 
       <Field :data-invalid="!!errors.password">
         <FieldLabel for="login-password">Kata Sandi</FieldLabel>
-        <Input
+        <PasswordInput
           id="login-password"
           v-model="form.password"
-          class="h-11 border-muted-foreground"
-          type="password"
           placeholder="Masukkan kata sandi"
           autocomplete="current-password"
           required

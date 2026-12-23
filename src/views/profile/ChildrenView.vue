@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { toast } from 'vue-sonner'
 import ChildCard from '@/components/profile/ChildCard.vue'
 import ChildForm from '@/components/profile/ChildForm.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
@@ -44,8 +45,10 @@ async function handleSubmit(data: CreateChildRequest) {
   try {
     if (editingChild.value) {
       await childrenStore.updateChild(editingChild.value.id, data)
+      toast.success('Data anak berhasil diperbarui.')
     } else {
       await childrenStore.createChild(data)
+      toast.success('Data anak berhasil ditambahkan.')
     }
     closeModal()
   } catch (e) {

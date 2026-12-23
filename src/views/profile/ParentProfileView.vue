@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { toast } from 'vue-sonner'
 import ParentProfileForm from '@/components/profile/ParentProfileForm.vue'
 import BaseAlert from '@/components/ui/BaseAlert.vue'
 import LoadingState from '@/components/ui/LoadingState.vue'
@@ -12,18 +13,16 @@ import type { ApiError } from '@/types/api'
 const parentStore = useParentStore()
 const authStore = useAuthStore()
 
-const successMessage = ref<string | null>(null)
 const formError = ref<string | null>(null)
 
 // Fetch once per session: a refetch landing while the user types would overwrite their input.
 onMounted(() => { if (!parentStore.hasLoaded) parentStore.fetchProfile() })
 
 async function handleSubmit(data: UpdateParentProfileRequest) {
-  successMessage.value = null
   formError.value = null
   try {
     await parentStore.updateProfile(data)
-    successMessage.value = 'Profil berhasil disimpan.'
+    toast.success('Profil berhasil disimpan.')
   } catch (e) {
     formError.value = (e as ApiError).message ?? 'Gagal menyimpan profil.'
   }
@@ -48,9 +47,6 @@ async function handleSubmit(data: UpdateParentProfileRequest) {
     <div v-else class="page-card">
       <BaseAlert v-if="parentStore.error" variant="danger">
         {{ parentStore.error.message }}
-      </BaseAlert>
-      <BaseAlert v-if="successMessage" variant="success" dismissible @dismiss="successMessage = null">
-        {{ successMessage }}
       </BaseAlert>
 
       <ParentProfileForm
