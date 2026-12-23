@@ -1,59 +1,42 @@
 <script setup lang="ts">
+import AnswerScale from '@/components/assessment/AnswerScale.vue'
 import type { AssessmentQuestion } from '@/types/assessment/assessment'
 
 interface Props {
   question: AssessmentQuestion
   index: number
   total: number
+  modelValue?: number | null
+  reloading?: boolean
 }
 
 defineProps<Props>()
+const emit = defineEmits<{
+  'update:modelValue': [value: number]
+  reload: []
+}>()
 </script>
 
 <template>
-  <div class="question-container">
-    <div class="question-counter">
-      Pertanyaan {{ index + 1 }} dari {{ total }}
+  <div class="flex flex-col gap-5">
+    <div class="flex flex-col gap-2">
+      <p class="text-primary m-0 text-sm font-semibold">
+        Pertanyaan {{ index + 1 }} dari {{ total }}
+      </p>
+      <p v-if="question.category" class="text-muted-foreground m-0 text-sm">
+        {{ question.category }}
+      </p>
+      <h2 :id="`assessment-question-${question.id}`" class="text-foreground m-0 text-xl leading-snug font-semibold sm:text-2xl">
+        {{ question.questionText ?? '—' }}
+      </h2>
     </div>
-    <p
-      v-if="question.category"
-      class="question-category"
-    >
-      {{ question.category }}
-    </p>
-    <h2 :id="`assessment-question-${question.id}`" class="question-text">
-      {{ question.questionText ?? '—' }}
-    </h2>
+
+    <AnswerScale
+      :question="question"
+      :model-value="modelValue"
+      :reloading="reloading"
+      @update:model-value="emit('update:modelValue', $event)"
+      @reload="emit('reload')"
+    />
   </div>
 </template>
-
-<style scoped>
-.question-container {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.question-counter {
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--color-primary);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-.question-category {
-  font-size: 0.875rem;
-  color: var(--color-muted);
-  margin: 0;
-  font-style: italic;
-}
-
-.question-text {
-  font-size: clamp(1.25rem, 4vw, 1.5rem);
-  font-weight: 600;
-  color: var(--color-text);
-  line-height: 1.45;
-  margin: 0;
-}
-</style>

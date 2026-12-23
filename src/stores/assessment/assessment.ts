@@ -3,7 +3,7 @@ import { ref, computed } from 'vue'
 import type { AssessmentQuestion, AssessmentAttempt, AssessmentAttemptDetail, AssessmentAnswerInput } from '@/types/assessment/assessment'
 import type { Child } from '@/types/profile/child'
 import { isEntityId, type EntityId } from '@/types/common'
-import { isValidAnswer, submitAnswers, submitAttempt } from '@/services/assessment/assessments'
+import { getAttempt, isValidAnswer, submitAnswers, submitAttempt } from '@/services/assessment/assessments'
 import { getResults } from '@/services/result/results'
 import type { ApiError } from '@/types/api'
 
@@ -18,14 +18,16 @@ export const useAssessmentStore = defineStore('assessment', () => {
 
   const currentQuestion = computed(() => questions.value[currentIndex.value] ?? null)
   const totalQuestions = computed(() => questions.value.length)
-  const answeredCount = computed(() => answers.value.size)
+  const isAnswered = (question: AssessmentQuestion) =>
+    isValidAnswer(question, answers.value.get(String(question.id))?.answer)
+  const answeredCount = computed(() => questions.value.filter(isAnswered).length)
   const allAnswered = computed(() => totalQuestions.value > 0 && answeredCount.value === totalQuestions.value)
 
   function setSelectedChild(child: Child): void {
     selectedChild.value = child
   }
 
-  function loadAttempt(detail: AssessmentAttemptDetail): void {
+  function validateQuestions(detail: AssessmentAttemptDetail): void {
     if (!Array.isArray(detail.questions) || detail.questions.length === 0) {
       throw new Error('Belum ada pertanyaan untuk asesmen ini.')
     }
@@ -41,7 +43,10 @@ export const useAssessmentStore = defineStore('assessment', () => {
     if (new Set(detail.questions.map((question) => String(question.id))).size !== detail.questions.length) {
       throw new Error('Ada pertanyaan dengan ID yang sama. Hubungi pengelola asesmen.')
     }
+  }
 
+  function loadAttempt(detail: AssessmentAttemptDetail): void {
+    validateQuestions(detail)
     clearAttempt()
     attempt.value = detail.attempt
     questions.value = detail.questions
@@ -49,6 +54,26 @@ export const useAssessmentStore = defineStore('assessment', () => {
     answersSaved = allAnswered.value
     const unanswered = questions.value.findIndex((question) => !answers.value.has(String(question.id)))
     navigateTo(unanswered === -1 ? questions.value.length - 1 : unanswered)
+  }
+
+  async function reloadQuestions(): Promise<void> {
+    const activeAttempt = attempt.value
+    if (!activeAttempt || isSubmitting.value) return
+    const detail = await getAttempt(activeAttempt.id)
+    if (attempt.value !== activeAttempt || isSubmitting.value) return
+    if (String(detail.attempt?.id) !== String(activeAttempt.id) ||
+        String(detail.attempt?.childId) !== String(activeAttempt.childId) ||
+        String(detail.attempt?.assessmentId) !== String(activeAttempt.assessmentId) ||
+        detail.attempt.status !== 'in_progress') {
+      throw new Error('Percobaan tidak sesuai dengan anak atau template yang dipilih.')
+    }
+    validateQuestions(detail)
+
+    const questionId = currentQuestion.value?.id
+    questions.value = detail.questions
+    const index = detail.questions.findIndex((question) => String(question.id) === String(questionId))
+    navigateTo(index === -1 ? Math.min(currentIndex.value, detail.questions.length - 1) : index)
+    if (!allAnswered.value) answersSaved = false
   }
 
   function setAnswer(questionId: EntityId, answer: number): void {
@@ -128,6 +153,7 @@ export const useAssessmentStore = defineStore('assessment', () => {
     allAnswered,
     setSelectedChild,
     loadAttempt,
+    reloadQuestions,
     setAnswer,
     getAnswer,
     navigateTo,

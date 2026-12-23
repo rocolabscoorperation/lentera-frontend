@@ -142,6 +142,34 @@ try {
     assessments.submitAnswers(attempt.id, { answers: [{ questionId: flow.questions[0].id, answer: 5 }] }),
     (error) => error.status === 422,
   )
+  const [firstQuestion, secondQuestion] = flow.questions
+  flow.setAnswer(firstQuestion.id, 2)
+  flow.navigateTo(1)
+  let catalogMode = 'incomplete'
+  api.defaults.adapter = async (config) => {
+    const response = await adapter(config)
+    const detail = response.data.data
+    if (catalogMode === 'incomplete') delete detail.questions[1].options
+    if (catalogMode === 'wrong-template') detail.questions[1].assessmentId = 'template-lain'
+    return response
+  }
+  try {
+    await flow.reloadQuestions()
+    assert.equal(flow.currentQuestion.id, secondQuestion.id)
+    assert.equal(flow.currentQuestion.optionsSource, 'invalid')
+    assert.equal(flow.getAnswer(firstQuestion.id), 2)
+    flow.setAnswer(secondQuestion.id, 4)
+    assert.equal(flow.answeredCount, 1)
+    catalogMode = 'wrong-template'
+    await assert.rejects(flow.reloadQuestions(), /tidak sesuai dengan template/)
+    assert.equal(flow.currentQuestion.optionsSource, 'invalid')
+    catalogMode = 'valid'
+    await flow.reloadQuestions()
+    assert.equal(flow.currentQuestion.optionsSource, 'template')
+    assert.equal(flow.getAnswer(firstQuestion.id), 2)
+  } finally {
+    api.defaults.adapter = adapter
+  }
   for (const question of [...flow.questions].reverse()) flow.setAnswer(question.id, 3)
   let saves = 0
   let submits = 0

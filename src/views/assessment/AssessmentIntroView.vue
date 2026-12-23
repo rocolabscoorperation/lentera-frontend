@@ -2,7 +2,6 @@
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import AssessmentQuestion from '@/components/assessment/AssessmentQuestion.vue'
-import AnswerScale from '@/components/assessment/AnswerScale.vue'
 import AssessmentProgress from '@/components/assessment/AssessmentProgress.vue'
 import AssessmentNavigation from '@/components/assessment/AssessmentNavigation.vue'
 import AssessmentReview from '@/components/assessment/AssessmentReview.vue'
@@ -30,6 +29,8 @@ const starting = ref(false)
 const loadError = ref('')
 const actionError = ref('')
 const cooldownUntil = ref<string>()
+const reloadingOptions = ref(false)
+const optionsError = ref('')
 const editingReview = ref(false)
 const reload = ref(0)
 const currentAnswer = computed(() => assessment.currentQuestion && assessment.getAnswer(assessment.currentQuestion.id))
@@ -70,6 +71,8 @@ watch([() => route.params.id, () => route.query.childId, () => route.query.attem
     loadError.value = ''
     actionError.value = ''
     cooldownUntil.value = undefined
+    reloadingOptions.value = false
+    optionsError.value = ''
     loading.value = true
     try {
       if (!isEntityId(assessmentId) || !isEntityId(childId) ||
@@ -140,8 +143,31 @@ function handleAnswer(answer: number) {
   if (assessment.currentQuestion) assessment.setAnswer(assessment.currentQuestion.id, answer)
 }
 
+async function handleReloadOptions() {
+  const activeAttempt = assessment.attempt
+  if (!activeAttempt || reloadingOptions.value) return
+  reloadingOptions.value = true
+  optionsError.value = ''
+  try {
+    await assessment.reloadQuestions()
+  } catch (error) {
+    if (assessment.attempt === activeAttempt) {
+      optionsError.value = (error as ApiError).message || 'Pilihan gagal dimuat ulang. Coba lagi.'
+    }
+  } finally {
+    if (assessment.attempt === activeAttempt) reloadingOptions.value = false
+  }
+}
+
 function showReview() {
-  if (assessment.allAnswered) phase.value = 'review'
+  if (assessment.allAnswered) {
+    phase.value = 'review'
+    return
+  }
+  const unanswered = assessment.questions.findIndex((question) =>
+    !question.options.some((option) => option.value === assessment.getAnswer(question.id)),
+  )
+  assessment.navigateTo(unanswered)
 }
 
 function editAnswer(index: number) {
@@ -192,22 +218,21 @@ async function handleSubmit() {
     <div v-else-if="phase === 'questions' && assessment.currentQuestion" class="flex flex-col gap-5">
       <AssessmentProgress :answered="assessment.answeredCount" :total="assessment.totalQuestions" />
 
+      <BaseAlert v-if="optionsError" variant="danger">{{ optionsError }}</BaseAlert>
       <AssessmentQuestion
+        :key="assessment.currentQuestion.id"
         :question="assessment.currentQuestion"
         :index="assessment.currentIndex"
         :total="assessment.totalQuestions"
-      />
-      <AnswerScale
-        :key="assessment.currentQuestion.id"
-        :question-id="assessment.currentQuestion.id"
-        :options="assessment.currentQuestion.options"
         :model-value="currentAnswer"
+        :reloading="reloadingOptions"
         @update:model-value="handleAnswer"
+        @reload="handleReloadOptions"
       />
       <AssessmentNavigation
         :can-prev="assessment.currentIndex > 0"
         :is-last="editingReview || assessment.currentIndex === assessment.totalQuestions - 1"
-        :has-answer="currentAnswer != null"
+        :has-answer="assessment.currentQuestion.options.some((option) => option.value === currentAnswer)"
         @prev="assessment.navigateTo(assessment.currentIndex - 1)"
         @next="assessment.navigateTo(assessment.currentIndex + 1)"
         @submit="showReview"
