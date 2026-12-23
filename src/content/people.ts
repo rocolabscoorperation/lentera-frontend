@@ -1,7 +1,7 @@
 // The people behind LENTERA, shown at the end of the home page: the author, the supervisors, then the examiners.
-// A slot whose name is still unknown stays empty: the role with a blank photo box. Do not put a made-up name in it.
+// Only people whose name is known are listed. Do not put a made-up name here.
 //
-// To fill a slot: write the name, put the photo in public/tim/, and write its path as `photo: '/tim/<file>'`.
+// To add a person: write the name and the role, put the photo in public/tim/, and write its path as `photo: '/tim/<file>'`.
 // A named person without a photo is shown with their initials.
 
 export interface Person {
@@ -25,8 +25,5 @@ export const supervisors: Person[] = [
   { name: 'Ediyanto, M.Pd., Ph.D.', role: 'Pembimbing 2', photo: '/tim/ediyanto.jpg' },
 ]
 
-export const examiners: Person[] = [
-  { name: '', role: 'Penguji 1' },
-  { name: '', role: 'Penguji 2' },
-  { name: '', role: 'Penguji 3' },
-]
+// Not known yet. Add them as `{ name: '…', role: 'Penguji 1', photo: '/tim/<file>' }`.
+export const examiners: Person[] = []

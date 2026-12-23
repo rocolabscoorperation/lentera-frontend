@@ -256,7 +256,7 @@ const progress = computed(() => height.value ? Math.min(1, Math.max(0, (viewport
       <header v-reveal class="section-head">
         <p class="eyebrow">Di balik LENTERA</p>
         <h2>Dikembangkan sebagai penelitian skripsi</h2>
-        <p>LENTERA disusun oleh penulis dengan arahan dosen pembimbing, lalu diuji oleh dewan penguji.</p>
+        <p>LENTERA disusun oleh penulis dengan arahan dosen pembimbing.</p>
       </header>
       <ul class="people">
         <li v-for="(person, index) in people" :key="person.role" v-reveal="index" class="person" :class="{ 'person--author': person === author }">
