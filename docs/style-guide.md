@@ -1,13 +1,13 @@
 # Panduan gaya halaman LENTERA
 
-Panduan ini merangkum gaya Beranda (`src/views/HomeView.vue`) supaya halaman lain terlihat dan terbaca sama. Panduan (`src/views/GuideView.vue`) sudah mengikutinya dan bisa dipakai sebagai contoh kedua.
+Panduan ini merangkum gaya Beranda (`src/views/HomeView.vue`) supaya halaman lain terlihat dan terbaca sama. Panduan (`src/views/GuideView.vue`) dan Kontak (`src/views/ContactView.vue`) sudah mengikutinya dan bisa dipakai sebagai contoh.
 
 Yang sudah menjadi milik bersama: token warna di `src/style.css`, direktif `v-reveal`, dan data instrumen di `src/content/instrument.ts`. Kelas-kelas lain di bawah ini masih berada di dalam `<style scoped>` Beranda dan Panduan. Salin polanya ke halaman baru; bila sebuah pola sudah dipakai di tiga halaman, pindahkan ke `src/style.css`.
 
 ## Prinsip
 
 1. **Isi dulu, hiasan belakangan.** Setiap bagian menjawab satu pertanyaan pembaca dengan angka, contoh, atau tabel yang nyata. Bila sebuah bagian hanya berisi kalimat umum, hapus atau ganti dengan faktanya.
-2. **Satu warna aksen.** Biru `--color-primary` dipakai untuk tindakan utama, label kecil di atas judul, dan penanda status aktif. Merah `--color-danger` hanya untuk penanda rumah di peta dan pesan gagal.
+2. **Satu warna aksen untuk isi.** Biru `--color-primary` dipakai untuk tindakan utama, label kecil di atas judul, dan penanda status aktif. Merah `--color-danger` hanya untuk penanda rumah di peta dan pesan gagal. Jingga `--color-glow` hanya untuk bentuk hias.
 3. **Garis tipis, bukan bayangan.** Bagian dan baris dipisah garis 1 px. Bayangan (`--shadow-md`) hanya untuk elemen yang sedang aktif.
 4. **Gerak harus punya fungsi.** Animasi dipakai untuk menunjukkan urutan, posisi, atau perubahan status, dan tidak berulang.
 5. **Angka mengikuti instrumen.** Jumlah pertanyaan, arti nilai, dan tabel level diambil dari `src/content/instrument.ts`, tidak ditulis ulang di tiap halaman.
@@ -30,6 +30,7 @@ Selalu pakai variabel, jangan menulis kode warna langsung.
 | `--color-border` | `#E2E8F0` | Garis pemisah bagian dan baris |
 | `--color-border-2` | `#CBD5E1` | Garis yang perlu lebih tegas: tepi isian, garis jumlah pada tabel |
 | `--color-danger` | `#DC2626` | Pesan gagal, penanda rumah |
+| `--color-glow` | `#F59E0B` | Bentuk hias dan garis penekanan saja (lihat "Aksen SVG") |
 | `--radius-sm` | 6 px | Tombol, kartu kecil, foto |
 | `--radius-md` | 10 px | Kotak yang membungkus beberapa elemen |
 | `--shadow-md` | — | Hanya elemen aktif |
@@ -146,6 +147,50 @@ Satu hal yang tidak boleh terlewat pembaca. Paling banyak satu per bagian. Conto
 .note { border-left: 3px solid var(--color-primary); padding: 0.25rem 0 0.25rem 1rem; color: var(--color-text); }
 ```
 
+### Judul tampilan
+
+Halaman publik yang pendek boleh dibuka dengan judul sangat besar: `clamp(2.75rem, 9.5vw, 7rem)`, `letter-spacing: -0.055em`, `line-height: 0.98`, dengan satu baris berwarna aksen. Tiap baris naik dari kotak terpotong saat halaman dibuka (kelas `.line` di Kontak). Satu judul tampilan per halaman, selalu di atas latar terang. Latar gelap tidak dipakai.
+
+### Aksen SVG
+
+Supaya halaman tidak terasa datar, pakai gambar SVG kecil yang berangkat dari tanda LENTERA dan gagasan cahaya lentera. Semuanya ada di Kontak dan bisa disalin:
+
+| Aksen | Bentuk | Dipakai untuk |
+| --- | --- | --- |
+| Tanda LENTERA | Delapan jari-jari (`<symbol id="mark">`) | Di depan label bagian, dan sebagai hiasan di samping judul. Berputar sedikit mengikuti gulir. |
+| Cahaya lentera | Inti bulat berwarna `--color-glow` berisi tanda, dikelilingi cincin dan titik | Satu kali, di samping judul tampilan. Cincinnya tergambar saat halaman dibuka. |
+| Garis tangan | Garis bergelombang di bawah satu kata | Menekankan satu kata di judul tampilan. Tergambar setelah teksnya muncul. |
+| Percik | Bintang empat sudut (`<symbol id="spark">`) | Dua atau tiga di sekitar gambar utama. |
+| Busur | Garis lengkung, satu putus-putus dan satu utuh | Sudut bagian penutup. |
+
+Aturannya:
+
+- Semua aksen diberi `aria-hidden="true"` dan `pointer-events: none`; tidak ada informasi yang hanya ada di gambar.
+- Warnanya hanya `--color-primary` dan `--color-glow`. `--color-glow` (jingga, `#F59E0B`) khusus untuk bentuk hias dan garis penekanan, tidak untuk teks atau tombol.
+- Bentuk digambar sekali di dalam `<symbol>` lalu dipakai ulang dengan `<use>`, bukan disalin.
+- Di layar sempit, gambar utama dipudarkan (`opacity: 0.4`) dan digeser keluar sehingga tidak menutupi teks.
+- Paling banyak satu gambar utama per halaman; sisanya aksen kecil.
+
+### Baris indeks
+
+Pengganti deretan kartu untuk daftar jalur atau tautan: satu baris selebar halaman tiap butir, bernomor `01`, `02`, dipisah garis. Judul butir besar, keterangan di kolom sebelahnya, panah di ujung kanan. Saat disorot, judul bergeser ke kanan dan panah bergerak serong.
+
+```css
+.index-link { display: grid; grid-template-columns: 4rem 1.1fr 1fr 2rem; align-items: baseline; padding: 1.75rem 0; border-bottom: 1px solid var(--color-border-2); }
+.index-title { font-size: clamp(1.25rem, 3vw, 1.875rem); font-weight: 700; letter-spacing: -0.025em; transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.index-link:hover .index-title { transform: translateX(0.75rem); color: var(--color-primary); }
+```
+
+Ikon hanya untuk tanda arah atau buka-tutup (panah, tanda tambah), diambil dari `@iconify-icons/lucide` dan diberi `aria-hidden="true"`.
+
+### Isi yang belum tersedia
+
+Bila sebuah data belum ada (kontak resmi, nama penulis), tempatnya tetap ditampilkan dengan tulisan redup "Belum tersedia" atau "menyusul", lebih kecil daripada isi yang sebenarnya. Jangan menyembunyikannya dan jangan mengisinya dengan data karangan.
+
+### Tanya jawab
+
+Daftar pertanyaan memakai `details` dan `summary` bawaan browser, sehingga bisa dibuka dengan papan ketik tanpa JavaScript. Tiap pertanyaan bernomor, dan tanda tambah di kanan berputar 45° saat terbuka. Jawaban ditulis dari perilaku aplikasi yang sebenarnya.
+
 ### Urutan langkah
 
 Daftar bernomor dengan garis tegak di kiri (`.timeline` di Beranda). Pakai hanya bila urutannya memang penting; untuk langkah pendek di halaman isi, daftar bernomor biasa sudah cukup.
@@ -162,6 +207,7 @@ Foto potret dengan perbandingan 4:5, `object-fit: cover`, sudut `--radius-sm`. T
 | Berurutan | Butir dalam satu baris atau daftar | `v-reveal="index"`, selisih 70 ms tiap butir |
 | Batang terisi | Nilai yang dibandingkan antarbaris | `transform: scaleX()` yang dipicu kelas `is-visible` |
 | Menempel saat digulir | Penunjang yang menemani teks panjang di sebelahnya (skala, daftar isi) | `position: sticky; top: 6rem`, hanya dari 900 px |
+| Sorotan baris | Baris yang bisa diklik: judul bergeser, panah bergerak serong, atau latar terisi dari kiri | `transform` dengan transisi 0,35–0,45 detik |
 | Penanda mengikuti bacaan | Menunjukkan bagian atau butir yang sedang dibaca | `IntersectionObserver` dengan `rootMargin` yang menyisakan pita di tengah layar |
 
 Cara memakai `v-reveal`:
@@ -183,7 +229,7 @@ Aturan:
 - Kemunculan dan perpindahan memakai `opacity` dan `transform`. Perubahan warna latar atau garis hanya untuk status aktif.
 - Setiap animasi baru harus dimatikan di dalam `@media (prefers-reduced-motion: reduce)`. Untuk `v-reveal` ini sudah diatur di `src/style.css`.
 - Jangan pakai `v-reveal` pada isi yang sudah terlihat saat halaman dibuka (bagian pembuka), pada form, atau pada halaman aplikasi tempat orang bekerja: profil, pengisian asesmen, hasil.
-- Tidak ada animasi berulang, paralaks, atau angka yang menghitung naik.
+- Tidak ada animasi yang berulang sendiri dan tidak ada angka yang menghitung naik. Aksen boleh berputar sedikit mengikuti posisi gulir, dan garis boleh tergambar sekali saat halaman dibuka.
 
 ## Menulis teks
 
@@ -206,8 +252,8 @@ Aturan:
 
 ## Yang dihindari
 
-- Gradien, bercak warna buram, dan latar bergambar.
-- Emoji atau ikon sebagai hiasan di samping setiap judul.
+- Gradien, bercak warna buram, latar bergambar, dan bagian berlatar gelap.
+- Emoji, atau ikon sebagai hiasan di samping judul dan kartu. Ikon hanya untuk tanda arah dan buka-tutup.
 - Deretan kartu seragam berisi ikon, judul dua kata, dan satu kalimat umum.
 - Bayangan tebal dan sudut membulat besar pada setiap kotak.
 - Lebih dari satu warna aksen, atau teks berwarna aksen untuk paragraf.
