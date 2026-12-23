@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, type Directive } from 'vue'
 import { useElementBounding, useWindowSize } from '@vueuse/core'
+import { aspects, levels, sampleQuestion, scores, workedExample } from '@/content/instrument'
+import { author, examiners, type Person } from '@/content/people'
 import { useAuthStore } from '@/stores/auth/auth'
 
 const auth = useAuthStore()
@@ -8,47 +10,14 @@ const start = computed(() => auth.isAuthenticated
   ? { to: '/assessment', label: 'Mulai asesmen' }
   : { to: '/register', label: 'Buat akun dan mulai' })
 
-// Everything below is taken from the respondent instrument in references/: the sections and their
-// item counts, the meaning of the four scores, the level table, and the worked example of "Anak A".
-const sample = {
-  section: 'Kemandirian',
-  question: 'Bagaimana kemampuan anak dalam makan sendiri sampai selesai tanpa disuap (boleh berantakan)?',
-  options: [
-    'Anak belum makan sendiri meskipun sudah dibantu. Anak harus disuap sepenuhnya, menolak memegang sendok, atau hanya memainkan makanan',
-    'Anak baru dapat makan bila tangannya dipegang dan dituntun langsung saat menyendok dan memasukkan makanan ke mulut, atau sebagian besar makanannya masih disuapkan',
-    'Anak makan sendiri dengan bantuan ringan, misalnya sendok diletakkan di tangannya, diingatkan "ayo, makan lagi", diberi contoh, dipanggil kembali ke meja makan, atau sesekali dibantu menyendok',
-    'Anak makan sendiri dari awal sampai selesai tanpa disuap, dituntun, atau diingatkan, meskipun berantakan',
-  ],
-}
+const sample = sampleQuestion
 const chosen = ref(3)
-
-const aspects = [
-  { name: 'Kemampuan Komunikasi dan Interaksi Sosial', items: 11, example: 'Bagaimana kemampuan anak dalam menoleh ke arah asal suara ketika namanya dipanggil?' },
-  { name: 'Regulasi Emosi', items: 7, example: 'Bagaimana kemampuan anak dalam menunjukkan perasaannya lewat ekspresi yang sesuai dengan situasinya?' },
-  { name: 'Kemandirian (ADL)', items: 8, example: sample.question },
-  { name: 'Kesiapan Akademik', items: 9, example: 'Bagaimana kemampuan anak dalam menunjuk huruf yang diminta, misalnya huruf B?' },
-  { name: 'Persepsi Sensorik dan Kemampuan Motorik', items: 13, example: 'Bagaimana kemampuan anak dalam tetap tenang saat mendengar suara sehari-hari, misalnya suara blender?' },
-]
 const mostItems = Math.max(...aspects.map((aspect) => aspect.items))
 
-const scores = [
-  { value: 1, name: 'Belum muncul', meaning: 'Perilaku belum tampak, meskipun anak sudah diberi bantuan.' },
-  { value: 2, name: 'Muncul dengan bantuan penuh', meaning: 'Perilaku hanya muncul bila anak dibimbing secara langsung.' },
-  { value: 3, name: 'Muncul dengan bantuan sebagian', meaning: 'Perilaku muncul dengan sedikit bantuan.' },
-  { value: 4, name: 'Mandiri', meaning: 'Perilaku konsisten muncul tanpa bantuan.' },
-]
-
-// Lowest score first, the order of the scale from left to right.
-const levels = [
-  { name: 'Level 3', range: '1,00 – 2,00', need: 'Perlu dukungan sangat substansial', placement: 'Sekolah Khusus (SLB)' },
-  { name: 'Level 2', range: '2,01 – 3,00', need: 'Perlu dukungan substansial', placement: 'Sekolah Inklusi dengan bantuan tertentu' },
-  { name: 'Level 1', range: '3,01 – 4,00', need: 'Perlu dukungan', placement: 'Sekolah Inklusi' },
-]
-const example = [
-  { aspect: 'Komunikasi dan Interaksi Sosial', average: '2,73' }, { aspect: 'Regulasi Emosi', average: '2,14' },
-  { aspect: 'Kemandirian', average: '3,25' }, { aspect: 'Kesiapan Akademik', average: '2,22' },
-  { aspect: 'Sensorik dan Motorik', average: '2,92' },
-]
+// The author first, then the examiners. Initials stand in for a missing photo; titles after a comma are left out of them.
+const people = [...(author ? [author] : []), ...examiners]
+const initials = (person: Person) => person.name.split(',')[0].split(/\s+/).filter((word) => /^\p{Lu}/u.test(word) && !word.endsWith('.'))
+  .slice(0, 2).map((word) => word[0]).join('')
 
 const steps = [
   { title: 'Buat akun', text: 'Cukup nomor telepon dan kata sandi.' },
@@ -237,11 +206,11 @@ const progress = computed(() => height.value ? Math.min(1, Math.max(0, (viewport
           <p>Seorang anak mendapat rata-rata berikut di tiap aspek:</p>
           <table>
             <tbody>
-              <tr v-for="row in example" :key="row.aspect"><th scope="row">{{ row.aspect }}</th><td>{{ row.average }}</td></tr>
+              <tr v-for="row in workedExample.averages" :key="row.aspect"><th scope="row">{{ row.aspect }}</th><td>{{ row.average }}</td></tr>
             </tbody>
-            <tfoot><tr><th scope="row">Skor akhir (rata-rata kelimanya)</th><td>2,65</td></tr></tfoot>
+            <tfoot><tr><th scope="row">Skor akhir (rata-rata kelimanya)</th><td>{{ workedExample.score }}</td></tr></tfoot>
           </table>
-          <p>2,65 berada di antara 2,01 dan 3,00: Level 2, sekolah inklusi dengan bantuan tertentu.</p>
+          <p>{{ workedExample.conclusion }}</p>
         </aside>
       </div>
     </section>
@@ -309,6 +278,24 @@ const progress = computed(() => height.value ? Math.min(1, Math.max(0, (viewport
           </li>
         </ul>
       </div>
+    </section>
+
+    <!-- People -->
+    <section v-if="people.length" class="wrap section">
+      <header v-reveal class="section-head">
+        <p class="eyebrow">Di balik LENTERA</p>
+        <h2>Dikembangkan sebagai penelitian skripsi</h2>
+        <p>LENTERA disusun oleh penulis dan diuji oleh dewan penguji berikut.</p>
+      </header>
+      <ul class="people">
+        <li v-for="(person, index) in people" :key="person.name" v-reveal="index" class="person" :class="{ 'person--author': person === author }">
+          <img v-if="person.photo" :src="person.photo" :alt="`Foto ${person.name}`" loading="lazy" width="480" height="600" />
+          <span v-else class="person-initials" aria-hidden="true">{{ initials(person) }}</span>
+          <p class="person-role">{{ person.role }}</p>
+          <h3>{{ person.name }}</h3>
+          <p v-if="person.affiliation" class="person-affiliation">{{ person.affiliation }}</p>
+        </li>
+      </ul>
     </section>
 
     <!-- Closing action -->
@@ -428,6 +415,15 @@ h3 { font-size: 1.0625rem; font-weight: 650; line-height: 1.35; margin: 0; }
 .limits li { padding-top: 1.25rem; border-top: 2px solid var(--color-text); color: var(--color-text-2); line-height: 1.65; }
 .limits strong { display: block; color: var(--color-text); margin-bottom: 0.375rem; }
 
+/* People */
+.people { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 2rem 1.25rem; }
+.person img, .person-initials { display: block; width: 100%; aspect-ratio: 4 / 5; border-radius: var(--radius-sm); background: var(--color-surface-2); margin-bottom: 1rem; }
+.person img { height: auto; object-fit: cover; }
+.person-initials { display: grid; place-items: center; font-size: clamp(2rem, 6vw, 3rem); font-weight: 700; letter-spacing: -0.02em; color: var(--color-muted); }
+.person-role { font-size: 0.8125rem; font-weight: 650; letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-primary); margin: 0 0 0.25rem; }
+.person--author .person-role { color: var(--color-text); }
+.person-affiliation { margin: 0.25rem 0 0; font-size: 0.875rem; color: var(--color-muted); line-height: 1.5; }
+
 /* Closing */
 .closing { padding-top: 5rem; padding-bottom: 6rem; }
 .closing h2 { font-size: clamp(1.75rem, 4.5vw, 3rem); margin-bottom: 1.75rem; }
@@ -440,6 +436,7 @@ h3 { font-size: 1.0625rem; font-weight: 650; line-height: 1.35; margin: 0; }
   .figures { grid-template-columns: repeat(4, 1fr); }
   .scores { grid-template-columns: repeat(2, 1fr); }
   .limits { grid-template-columns: repeat(3, 1fr); gap: 2rem; }
+  .people { grid-template-columns: repeat(4, 1fr); gap: 2rem; }
 }
 @media (min-width: 900px) {
   .hero-grid { grid-template-columns: 1.05fr 0.95fr; padding-top: 5.5rem; padding-bottom: 5.5rem; }
