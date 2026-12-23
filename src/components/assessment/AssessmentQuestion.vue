@@ -19,14 +19,12 @@ const emit = defineEmits<{
 
 <template>
   <div class="flex flex-col gap-5">
-    <div class="flex flex-col gap-2">
-      <p class="text-primary m-0 text-sm font-semibold">
-        Pertanyaan {{ index + 1 }} dari {{ total }}
-      </p>
-      <p v-if="question.category" class="text-muted-foreground m-0 text-sm">
-        {{ question.category }}
-      </p>
-      <h2 :id="`assessment-question-${question.id}`" class="text-foreground m-0 text-xl leading-snug font-semibold sm:text-2xl">
+    <div class="grid gap-2.5">
+      <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
+        <span class="font-semibold text-primary">Pertanyaan {{ index + 1 }} dari {{ total }}</span>
+        <span v-if="question.category" class="text-muted-foreground">{{ question.category }}</span>
+      </div>
+      <h2 :id="`assessment-question-${question.id}`" tabindex="-1" class="question-text">
         {{ question.questionText ?? '—' }}
       </h2>
     </div>
@@ -40,3 +38,12 @@ const emit = defineEmits<{
     />
   </div>
 </template>
+
+<style scoped>
+.question-text {
+  font-size: clamp(1.25rem, 2.5vw, 1.75rem);
+  font-weight: 650;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+</style>

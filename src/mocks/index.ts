@@ -31,8 +31,8 @@ export function setupMocks() {
 
   const template = {
     id: 'demo-template',
-    name: 'Instrumen versi responden (simulasi)',
-    description: 'Berisi 48 butir dalam lima bagian. Setiap butir dijawab dengan satu dari empat pilihan.',
+    name: 'Simulasi Asesmen Lengkap',
+    description: 'Asesmen ini mencakup 48 pertanyaan dalam 5 bagian. Pilih satu jawaban yang paling sesuai dengan kondisi anak saat ini. Jika belum sempat mengamati, tanyakan kepada guru atau terapis anak.',
     version: 'responden-v1',
     isActive: true,
     createdAt: now(),

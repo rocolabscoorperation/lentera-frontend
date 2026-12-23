@@ -3,7 +3,8 @@ import BaseButton from '@/components/ui/BaseButton.vue'
 
 interface Props {
   canPrev: boolean
-  isLast: boolean
+  canNext: boolean
+  nextLabel: string
   hasAnswer: boolean
 }
 
@@ -11,7 +12,6 @@ const props = defineProps<Props>()
 const emit = defineEmits<{
   prev: []
   next: []
-  submit: []
 }>()
 </script>
 
@@ -26,21 +26,12 @@ const emit = defineEmits<{
     </BaseButton>
 
     <BaseButton
-      v-if="!props.isLast"
-      variant="primary"
-      :disabled="!props.hasAnswer"
+      :variant="props.hasAnswer ? 'primary' : 'ghost'"
+      :disabled="!props.canNext"
       @click="emit('next')"
     >
-      Lanjut →
-    </BaseButton>
-
-    <BaseButton
-      v-else
-      variant="primary"
-      :disabled="!props.hasAnswer"
-      @click="emit('submit')"
-    >
-      Lihat Ringkasan
+      {{ props.nextLabel }}
+      <span aria-hidden="true">→</span>
     </BaseButton>
   </div>
 </template>
@@ -51,7 +42,11 @@ const emit = defineEmits<{
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--color-border);
+  flex-wrap: wrap;
+}
+
+.assessment-nav :deep(button) {
+  padding-inline: clamp(0.75rem, 2.5vw, 1.25rem);
+  font-size: 0.9375rem;
 }
 </style>
