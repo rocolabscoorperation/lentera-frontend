@@ -45,6 +45,27 @@ Beranda sekarang menjelaskan isi asesmen dengan data dari Instrumen Versi Respon
 - Sesudah — contoh pertanyaan, lima bagian dengan jumlah pertanyaannya, arti nilai 1–4, tabel level, dan contoh hitungan berada di satu modul yang dipakai Beranda dan Panduan.
 - Alasan — dua halaman mengutip angka yang sama; satu sumber mencegah keduanya berbeda.
 
+### `docs/style-guide.md`
+
+- Bagian yang diubah — file baru.
+- Sebelum — file belum ada; gaya halaman hanya bisa dipelajari dengan membaca kode Beranda.
+- Sesudah — panduan gaya yang diturunkan dari Beranda: prinsip, token dan pemakaiannya, skala tipografi, tata letak dan titik lebar layar, pola yang bisa disalin beserta CSS-nya, aturan gerak, aturan menulis teks, aksesibilitas, hal yang dihindari, dan daftar periksa halaman baru.
+- Alasan — permintaan pemilik produk agar halaman lain bisa mengikuti gaya Beranda.
+
+### `src/directives/reveal.ts` dan `src/style.css`
+
+- Bagian yang diubah — file direktif baru, dan aturan `.reveal` di akhir `style.css`.
+- Sebelum — efek muncul saat digulir ditulis di dalam `HomeView.vue`, bersama gayanya yang `scoped`, sehingga halaman lain harus menyalin keduanya.
+- Sesudah — direktif `v-reveal` diimpor dari satu file dan gayanya global, termasuk aturan untuk `prefers-reduced-motion`. Beranda memakainya dari sana; perilakunya tidak berubah.
+- Alasan — panduan gaya menyuruh halaman lain memakai efek ini, jadi efeknya harus bisa dipakai tanpa menyalin kode.
+
+### `AGENTS.md`
+
+- Bagian yang diubah — langkah 3.
+- Sebelum — hanya merujuk aturan integrasi API.
+- Sesudah — juga merujuk `docs/style-guide.md` untuk tampilan, teks, dan animasi.
+- Alasan — supaya panduan gaya ditemukan lewat aturan repositori.
+
 ### `src/content/people.ts` dan `public/tim/README.md`
 
 - Bagian yang diubah — file baru.
@@ -66,6 +87,8 @@ Beranda sekarang menjelaskan isi asesmen dengan data dari Instrumen Versi Respon
 - Efek gulir — Chrome tanpa kepala dikendalikan lewat protokol debug dan menggulir halaman dalam waktu nyata, pada lebar 1280 dan 390 px: elemen muncul bertahap saat digulir, penanda skala berpindah Level 3 → Level 2 → Level 1 saat kartu level melewati tengah layar, dan garis langkah bernilai 0,55 (3 dari 5 langkah) di langkah ketiga dan 1,00 di dasar halaman.
 - Kurangi gerakan — dengan `prefers-reduced-motion: reduce`, tidak ada elemen yang tersembunyi saat halaman dibuka.
 - Panduan — tangkapan layar pada 1280 px diperiksa: daftar isi, tabel bagian, tabel nilai, dan catatan tampil.
+- Pemindahan `v-reveal` — uji gulir waktu nyata diulang setelah pemindahan dan hasilnya sama: elemen muncul bertahap, penanda skala berpindah, garis langkah 0,55 lalu 1,00, dan tidak ada elemen tersembunyi pada `prefers-reduced-motion: reduce`.
+- Panduan gaya — setiap nilai (ukuran huruf, warna, titik lebar layar, durasi) dicocokkan dengan `HomeView.vue`, `GuideView.vue`, dan `style.css`.
 - Bagian penulis dan penguji — diisi data contoh sementara (satu dengan foto, tiga tanpa), ditangkap layar pada 1280 dan 390 px tanpa gulir mendatar, lalu data contohnya dihapus sebelum commit. Dengan data kosong bagian ini tidak tampil.
 - `npm run build` dan `npm run check:mock` — lulus.
 - Belum diuji — pembaca layar, navigasi papan ketik pada contoh pertanyaan, dan browser selain Chrome.

@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, type Directive } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useElementBounding, useWindowSize } from '@vueuse/core'
 import { aspects, levels, sampleQuestion, scores, workedExample } from '@/content/instrument'
 import { author, examiners, type Person } from '@/content/people'
+import { vReveal } from '@/directives/reveal'
 import { useAuthStore } from '@/stores/auth/auth'
 
 const auth = useAuthStore()
@@ -31,23 +32,6 @@ const steps = [
 const dots = [[150, 96], [92, 104], [134, 152], [78, 146], [170, 138], [112, 62], [186, 92], [62, 86], [152, 186], [96, 190]]
 
 // ── Scroll effects ───────────────────────────────────────────────────────────────────────────
-// Content fades up once when it enters the viewport. For a user who asked for reduced motion,
-// the stylesheet shows everything at once.
-let observer: IntersectionObserver | null = null
-const waiting = new Set<HTMLElement>()
-const vReveal: Directive<HTMLElement, number | undefined> = {
-  mounted(el, { value }) {
-    el.classList.add('reveal')
-    el.style.setProperty('--reveal-delay', `${(value ?? 0) * 70}ms`)
-    waiting.add(el)
-    observer?.observe(el)
-  },
-  unmounted(el) {
-    waiting.delete(el)
-    observer?.unobserve(el)
-  },
-}
-
 // The level the reader is on: the card closest to the middle of the screen moves the marker on the scale.
 const levelCards = ref<HTMLElement[]>([])
 const activeLevel = ref(1)
@@ -55,15 +39,6 @@ const activeLevel = ref(1)
 let levelObserver: IntersectionObserver | null = null
 
 onMounted(() => {
-  observer = new IntersectionObserver((entries) => {
-    for (const entry of entries) {
-      if (!entry.isIntersecting) continue
-      entry.target.classList.add('is-visible')
-      observer?.unobserve(entry.target)
-    }
-  }, { threshold: 0.15 })
-  waiting.forEach((el) => observer?.observe(el))
-
   levelObserver = new IntersectionObserver((entries) => {
     for (const entry of entries) {
       if (entry.isIntersecting) activeLevel.value = Number((entry.target as HTMLElement).dataset.level)
@@ -71,10 +46,7 @@ onMounted(() => {
   }, { rootMargin: '-45% 0px -45% 0px' })
   levelCards.value.forEach((card) => levelObserver?.observe(card))
 })
-onBeforeUnmount(() => {
-  observer?.disconnect()
-  levelObserver?.disconnect()
-})
+onBeforeUnmount(() => levelObserver?.disconnect())
 
 // The line beside the steps fills as the list passes the middle of the screen.
 const timeline = ref<HTMLElement | null>(null)
@@ -428,10 +400,6 @@ h3 { font-size: 1.0625rem; font-weight: 650; line-height: 1.35; margin: 0; }
 .closing { padding-top: 5rem; padding-bottom: 6rem; }
 .closing h2 { font-size: clamp(1.75rem, 4.5vw, 3rem); margin-bottom: 1.75rem; }
 
-/* Reveal on scroll */
-.reveal { opacity: 0; transform: translateY(18px); transition: opacity 0.6s ease var(--reveal-delay, 0ms), transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) var(--reveal-delay, 0ms); }
-.reveal.is-visible { opacity: 1; transform: none; }
-
 @media (min-width: 640px) {
   .figures { grid-template-columns: repeat(4, 1fr); }
   .scores { grid-template-columns: repeat(2, 1fr); }
@@ -451,7 +419,7 @@ h3 { font-size: 1.0625rem; font-weight: 650; line-height: 1.35; margin: 0; }
   .nearby { grid-template-columns: 1.2fr 0.8fr; gap: 4rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .reveal, .diagram-school { opacity: 1; transform: none; transition: none; }
+  .diagram-school { opacity: 1; transition: none; }
   .diagram-radius { stroke-dashoffset: 0; transition: none; }
   .aspect-bar span { transform: none; transition: none; }
   .scale-marker, .timeline-number { transition: none; }
