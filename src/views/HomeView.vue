@@ -260,11 +260,12 @@ const progress = computed(() => height.value ? Math.min(1, Math.max(0, (viewport
         <p>LENTERA disusun oleh penulis dan diuji oleh dewan penguji berikut.</p>
       </header>
       <ul class="people">
-        <li v-for="(person, index) in people" :key="person.name" v-reveal="index" class="person" :class="{ 'person--author': person === author }">
+        <li v-for="(person, index) in people" :key="person.role" v-reveal="index" class="person" :class="{ 'person--author': person === author }">
           <img v-if="person.photo" :src="person.photo" :alt="`Foto ${person.name}`" loading="lazy" width="480" height="600" />
           <span v-else class="person-initials" aria-hidden="true">{{ initials(person) }}</span>
           <p class="person-role">{{ person.role }}</p>
-          <h3>{{ person.name }}</h3>
+          <h3 v-if="person.name">{{ person.name }}</h3>
+          <p v-else class="person-pending">Nama dan foto menyusul</p>
           <p v-if="person.affiliation" class="person-affiliation">{{ person.affiliation }}</p>
         </li>
       </ul>
@@ -394,7 +395,7 @@ h3 { font-size: 1.0625rem; font-weight: 650; line-height: 1.35; margin: 0; }
 .person-initials { display: grid; place-items: center; font-size: clamp(2rem, 6vw, 3rem); font-weight: 700; letter-spacing: -0.02em; color: var(--color-muted); }
 .person-role { font-size: 0.8125rem; font-weight: 650; letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-primary); margin: 0 0 0.25rem; }
 .person--author .person-role { color: var(--color-text); }
-.person-affiliation { margin: 0.25rem 0 0; font-size: 0.875rem; color: var(--color-muted); line-height: 1.5; }
+.person-affiliation, .person-pending { margin: 0.25rem 0 0; font-size: 0.875rem; color: var(--color-muted); line-height: 1.5; }
 
 /* Closing */
 .closing { padding-top: 5rem; padding-bottom: 6rem; }
