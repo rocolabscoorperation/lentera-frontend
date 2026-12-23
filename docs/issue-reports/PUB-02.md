@@ -4,7 +4,7 @@
 
 Dua permintaan pemilik produk setelah Beranda ditulis ulang ([PUB-01](PUB-01.md)), keduanya di luar cakupan PUB-01: panduan gaya supaya halaman lain bisa mengikuti Beranda, dan bagian yang menampilkan penulis serta tiga penguji. Tugasnya dicatat sebagai PUB-02 di [Project LENTERA Frontend](https://github.com/orgs/rocolabscoorperation/projects/4).
 
-Panduan gaya selesai. Bagian penulis dan penguji sudah dibuat tetapi belum tampil, karena nama dan fotonya belum tersedia.
+Panduan gaya selesai. Bagian penulis dan penguji tampil dengan empat slot kosong (peran dan kotak foto tanpa isi), atas pilihan pemilik produk, sampai nama dan fotonya tersedia.
 
 ## Perubahan per file
 
@@ -33,21 +33,21 @@ Panduan gaya selesai. Bagian penulis dan penguji sudah dibuat tetapi belum tampi
 
 - Bagian yang diubah — file baru.
 - Sebelum — file belum ada.
-- Sesudah — `people.ts` mendefinisikan penulis (`author`) dan penguji (`examiners`) dengan nama, peran, afiliasi, dan foto. Keduanya dikosongkan. Foto disimpan di `public/tim/`.
-- Alasan — nama dan foto penulis serta penguji tidak ada di repositori, dan tidak dikarang. Pemilik produk memilih bagiannya disiapkan dulu.
+- Sesudah — `people.ts` mendefinisikan penulis (`author`) dan penguji (`examiners`) dengan nama, peran, afiliasi, dan foto. Isinya empat slot tanpa nama: Penulis, Penguji 1, Penguji 2, dan Penguji 3. Foto disimpan di `public/tim/`.
+- Alasan — nama dan foto penulis serta penguji tidak ada di repositori, dan tidak dikarang. Pemilik produk semula memilih bagiannya disembunyikan, lalu meminta ditampilkan kosong; nama tiruan tidak dipakai karena di halaman publik akan terbaca sebagai orang sungguhan.
 
 ### `src/views/HomeView.vue` — bagian "Di balik LENTERA"
 
 - Bagian yang diubah — bagian baru sebelum ajakan penutup, dan impor data dari `src/content/`.
 - Sebelum — Beranda tidak menyebut siapa yang membuat dan menguji LENTERA.
-- Sesudah — penulis dan penguji tampil berjajar dengan foto potret, peran, nama, dan afiliasi. Orang tanpa foto ditampilkan dengan inisialnya. Bagian ini tidak dirender selama `people.ts` kosong.
+- Sesudah — penulis dan penguji tampil berjajar dengan foto potret, peran, nama, dan afiliasi. Orang bernama tanpa foto ditampilkan dengan inisialnya. Slot tanpa nama menampilkan kotak foto kosong, perannya, dan tulisan "Nama dan foto menyusul".
 - Alasan — permintaan pemilik produk.
 
 ## Kriteria penerimaan dan verifikasi
 
 - Panduan gaya tersedia dan dirujuk dari `AGENTS.md` — terpenuhi. Setiap nilai di dalamnya (ukuran huruf, warna, titik lebar layar, durasi) dicocokkan dengan `HomeView.vue`, `GuideView.vue`, dan `style.css`.
 - Efek muncul saat digulir bisa dipakai halaman lain — terpenuhi lewat `v-reveal`. Uji gulir waktu nyata pada Beranda diulang setelah pemindahan dan hasilnya sama: elemen muncul bertahap, penanda skala berpindah, garis langkah 0,55 lalu 1,00, dan tidak ada elemen tersembunyi pada `prefers-reduced-motion: reduce`.
-- Beranda menampilkan penulis dan tiga penguji — belum terpenuhi. Bagiannya diuji dengan data contoh sementara (satu dengan foto, tiga tanpa) pada 1280 dan 390 px tanpa gulir mendatar, lalu data contohnya dihapus sebelum commit. Dengan data kosong bagian ini tidak tampil.
+- Beranda menampilkan penulis dan tiga penguji — sebagian. Bagiannya tampil dengan empat slot kosong; tangkapan layar pada 1280 dan 390 px diperiksa, tanpa gulir mendatar. Tampilan dengan nama dan foto diuji sebelumnya memakai data contoh sementara yang tidak ikut di-commit.
 - `npm run build` dan `npm run check:mock` — lulus.
 
 ## Pekerjaan tersisa
