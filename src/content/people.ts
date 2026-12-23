@@ -1,5 +1,6 @@
 // The people behind LENTERA, shown at the end of the home page.
-// The names and photos are not known yet, so each person is an empty slot: the role with a blank photo box.
+// The names and photos are not known yet, so each person is an empty slot. A slot without a name is not shown,
+// and the section stays hidden until at least one name is filled in.
 // Do not put a made-up name in a slot.
 //
 // To fill a slot: write the name, put the photo in public/tim/, and write its path as `photo: '/tim/<file>'`.

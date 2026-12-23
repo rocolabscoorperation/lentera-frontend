@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useId } from 'vue'
+import { Textarea } from '@/components/ui/textarea'
 
 interface Props {
   label: string
@@ -31,18 +32,17 @@ const id = useId()
       {{ props.label }}
       <span v-if="props.required" class="form-required" aria-hidden="true">*</span>
     </label>
-    <textarea
+    <Textarea
       :id="id"
-      :value="props.modelValue"
+      :model-value="props.modelValue"
       :placeholder="props.placeholder"
       :rows="props.rows"
       :required="props.required"
       :disabled="props.disabled"
-      class="form-textarea"
-      :class="{ 'form-textarea--error': props.error }"
+      class="rounded-[6px] border-input bg-card px-3.5 py-2.5 text-base md:text-base shadow-none"
       :aria-describedby="props.error ? `${id}-error` : undefined"
       :aria-invalid="!!props.error"
-      @input="emit('update:modelValue', ($event.target as HTMLTextAreaElement).value)"
+      @update:model-value="emit('update:modelValue', String($event))"
     />
     <p v-if="props.hint && !props.error" class="form-hint">{{ props.hint }}</p>
     <p v-if="props.error" :id="`${id}-error`" class="form-error" role="alert">
@@ -55,28 +55,6 @@ const id = useId()
 .form-field { display: flex; flex-direction: column; gap: 0.375rem; }
 .form-label { font-size: 0.9375rem; font-weight: 600; color: var(--color-text-2); }
 .form-required { color: var(--color-danger); margin-left: 2px; }
-
-.form-textarea {
-  width: 100%;
-  padding: 0.6875rem 0.875rem;
-  font-family: inherit;
-  font-size: 1rem;
-  color: var(--color-text);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  outline: none;
-  resize: vertical;
-  transition: border-color 0.15s, box-shadow 0.15s;
-}
-
-.form-textarea::placeholder { color: var(--color-muted); }
-.form-textarea:focus {
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
-}
-.form-textarea:disabled { background: var(--color-surface-2); color: var(--color-muted); cursor: not-allowed; }
-.form-textarea--error { border-color: var(--color-danger); }
 .form-hint { font-size: 0.875rem; color: var(--color-muted); margin: 0; }
 .form-error { font-size: 0.875rem; color: var(--color-danger); margin: 0; }
 </style>

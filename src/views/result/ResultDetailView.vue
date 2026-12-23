@@ -16,6 +16,7 @@ import type { AssessmentResultDetail } from '@/types/result/result'
 import type { SchoolRecommendationDetail } from '@/types/schools/school'
 import type { ApiError } from '@/types/api'
 import { formatDateTime } from '@/utils/date'
+import { vReveal } from '@/directives/reveal'
 
 const route = useRoute()
 const router = useRouter()
@@ -71,7 +72,7 @@ async function downloadPdf() {
     a.click()
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   } catch {
-    pdfError.value = 'Gagal mengunduh PDF. Silakan coba lagi.'
+    pdfError.value = 'Laporan PDF gagal diunduh. Silakan coba lagi.'
   } finally {
     isPdfDownloading.value = false
   }
@@ -81,16 +82,14 @@ onMounted(fetchResult)
 </script>
 
 <template>
-  <div class="page-container">
-    <!-- Back -->
-    <button class="back-btn" type="button" @click="router.push('/results')">
-      ← Kembali ke Riwayat
-    </button>
+  <div class="page">
+    <RouterLink class="back-link" to="/results">← Kembali ke riwayat</RouterLink>
 
-    <div class="page-header">
-      <h1 class="page-title">Detail Hasil Asesmen</h1>
-      <p v-if="result" class="page-subtitle">{{ formatDateTime(result.createdAt) }}</p>
-    </div>
+    <header class="page-head rise">
+      <p class="eyebrow">Hasil asesmen</p>
+      <h1>Detail hasil asesmen</h1>
+      <p v-if="result" class="lede number">Dikirim {{ formatDateTime(result.createdAt) }}</p>
+    </header>
 
     <LoadingState v-if="isLoading" />
 
@@ -98,21 +97,28 @@ onMounted(fetchResult)
 
     <template v-else-if="result">
       <!-- Summary -->
-      <section class="result-section">
-        <h2 class="section-title">Hasil Asesmen</h2>
+      <section class="page-section rise" style="--i: 1" aria-labelledby="result-summary-title">
+        <h2 id="result-summary-title" class="visually-hidden">Hasil Asesmen</h2>
         <ResultSummary :result="result" />
       </section>
 
       <!-- Explanation -->
-      <section class="result-section">
-        <h2 class="section-title">Penjelasan</h2>
+      <section v-reveal class="page-section">
+        <header class="section-head">
+          <p class="eyebrow">Penjelasan</p>
+          <h2>Cara membaca hasil ini</h2>
+        </header>
         <ResultExplanation :result="result" />
       </section>
 
       <!-- School recommendations -->
-      <section class="result-section">
-        <h2 class="section-title">Rekomendasi Sekolah</h2>
-        <LoadingState v-if="recommendationsLoading" message="Memuat rekomendasi sekolah..." />
+      <section v-reveal class="page-section">
+        <header class="section-head">
+          <p class="eyebrow">Sekolah di sekitar tempat tinggal</p>
+          <h2>Rekomendasi sekolah</h2>
+          <p>Sepuluh sekolah terdekat yang jenisnya sesuai dengan hasil, beserta jaraknya dari tempat tinggal. Jarak tersedia apabila lokasi tempat tinggal telah diisi di profil.</p>
+        </header>
+        <LoadingState v-if="recommendationsLoading" message="Memuat rekomendasi sekolah…" />
         <ErrorState v-else-if="recommendationError" :message="recommendationError" @retry="fetchRecommendations" />
         <SchoolRecommendationMap v-else-if="recommendations.length > 0" v-slot="{ shown }" :recommendations="recommendations">
           <div class="schools-list">
@@ -128,67 +134,29 @@ onMounted(fetchResult)
           title="Rekomendasi sekolah belum tersedia"
           message="Belum ada rekomendasi sekolah untuk hasil asesmen ini."
         />
-        <BaseButton
-          variant="secondary"
-          size="sm"
-          @click="router.push(`/schools/${result.id}`)"
-          class="mt-btn"
-        >
-          Lihat Semua Rekomendasi
-        </BaseButton>
       </section>
 
-      <!-- PDF download -->
-      <section class="result-section">
-        <BaseAlert v-if="pdfError" variant="danger" dismissible @dismiss="pdfError = null">
+      <!-- Actions -->
+      <section class="page-section">
+        <BaseAlert v-if="pdfError" variant="danger" dismissible class="pdf-error" @dismiss="pdfError = null">
           {{ pdfError }}
         </BaseAlert>
-        <BaseButton
-          variant="ghost"
-          :loading="isPdfDownloading"
-          @click="downloadPdf"
-        >
-          Unduh Hasil sebagai PDF
-        </BaseButton>
+        <div class="actions">
+          <BaseButton variant="primary" :loading="isPdfDownloading" @click="downloadPdf">
+            Unduh laporan PDF
+          </BaseButton>
+          <BaseButton variant="secondary" @click="router.push(`/schools/${result.id}`)">
+            Lihat seluruh rekomendasi
+          </BaseButton>
+        </div>
+        <p class="fine pdf-note">Laporan PDF memuat rekap skor per bagian, seluruh jawaban Anda, dan daftar sekolah.</p>
       </section>
     </template>
   </div>
 </template>
 
 <style scoped>
-.page-container { max-width: 720px; margin: 0 auto; padding: 1.5rem 1rem 3rem; display: flex; flex-direction: column; gap: 0; }
-
-.back-btn {
-  background: none;
-  border: none;
-  font-size: 0.9375rem;
-  color: var(--color-primary);
-  cursor: pointer;
-  font-family: inherit;
-  font-weight: 600;
-  padding: 0;
-  margin-bottom: 1rem;
-  align-self: flex-start;
-}
-
-.page-header { margin-bottom: 1.5rem; }
-.page-title { margin: 0 0 0.25rem; }
-.page-subtitle { color: var(--color-muted); font-size: 0.9375rem; margin: 0; }
-
-.result-section {
-  margin-bottom: 2rem;
-  padding-bottom: 2rem;
-  border-bottom: 1px solid var(--color-border);
-}
-.result-section:last-child { border-bottom: none; margin-bottom: 0; }
-
-.section-title {
-  font-size: 1.0625rem;
-  font-weight: 700;
-  color: var(--color-text);
-  margin: 0 0 1rem;
-}
-
-.schools-list { display: flex; flex-direction: column; gap: 0.75rem; }
-.mt-btn { margin-top: 0.875rem; }
+.schools-list { border-bottom: 1px solid var(--color-border); }
+.pdf-error { margin-bottom: 1rem; }
+.pdf-note { margin-top: 0.75rem; }
 </style>

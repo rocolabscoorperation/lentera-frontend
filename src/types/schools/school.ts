@@ -12,9 +12,12 @@ export interface School {
   latitude?: number | null
   /** Normalised from `long` DB column */
   longitude?: number | null
-  googleMapsUrl?: string
-  websiteUrl?: string
+  /** Kelurahan and kecamatan, e.g. "Kel. Dauh Puri Klod, Kec. Denpasar Barat". */
   description?: string | null
+  /** Google Maps place or address search. Present even for a school without coordinates. Omitted when unknown. */
+  googleMapsUrl?: string | null
+  /** The school's own website. Omitted when unknown. */
+  websiteUrl?: string | null
   createdAt?: string
   updatedAt?: string | null
 }

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useId } from 'vue'
+import { Input } from '@/components/ui/input'
 
 interface Props {
   label: string
@@ -33,20 +34,19 @@ const id = useId()
       {{ props.label }}
       <span v-if="props.required" class="form-required" aria-hidden="true">*</span>
     </label>
-    <input
+    <Input
       :id="id"
       :type="props.type"
-      :value="props.modelValue"
+      :model-value="props.modelValue"
       :placeholder="props.placeholder"
       :required="props.required"
       :disabled="props.disabled"
       :autocomplete="props.autocomplete"
       :max="props.max"
-      class="form-input"
-      :class="{ 'form-input--error': props.error }"
+      class="h-12 rounded-[6px] border-input bg-card px-3.5 text-base md:text-base shadow-none"
       :aria-describedby="props.error ? `${id}-error` : props.hint ? `${id}-hint` : undefined"
       :aria-invalid="!!props.error"
-      @input="emit('update:modelValue', ($event.target as HTMLInputElement).value)"
+      @update:model-value="emit('update:modelValue', String($event))"
     />
     <p v-if="props.hint && !props.error" :id="`${id}-hint`" class="form-hint">
       {{ props.hint }}
@@ -58,69 +58,9 @@ const id = useId()
 </template>
 
 <style scoped>
-.form-field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
-}
-
-.form-label {
-  font-size: 0.9375rem;
-  font-weight: 600;
-  color: var(--color-text-2);
-}
-
-.form-required {
-  color: var(--color-danger);
-  margin-left: 2px;
-}
-
-.form-input {
-  width: 100%;
-  padding: 0.6875rem 0.875rem;
-  font-family: inherit;
-  font-size: 1rem;
-  color: var(--color-text);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  outline: none;
-  transition: border-color 0.15s, box-shadow 0.15s;
-  min-height: 44px;
-}
-
-.form-input::placeholder {
-  color: var(--color-muted);
-}
-
-.form-input:focus {
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
-}
-
-.form-input:disabled {
-  background: var(--color-surface-2);
-  color: var(--color-muted);
-  cursor: not-allowed;
-}
-
-.form-input--error {
-  border-color: var(--color-danger);
-}
-
-.form-input--error:focus {
-  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
-}
-
-.form-hint {
-  font-size: 0.875rem;
-  color: var(--color-muted);
-  margin: 0;
-}
-
-.form-error {
-  font-size: 0.875rem;
-  color: var(--color-danger);
-  margin: 0;
-}
+.form-field { display: flex; flex-direction: column; gap: 0.375rem; }
+.form-label { font-size: 0.9375rem; font-weight: 600; color: var(--color-text-2); }
+.form-required { color: var(--color-danger); margin-left: 2px; }
+.form-hint { font-size: 0.875rem; color: var(--color-muted); margin: 0; }
+.form-error { font-size: 0.875rem; color: var(--color-danger); margin: 0; }
 </style>

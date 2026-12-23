@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BaseButton from '@/components/ui/BaseButton.vue'
+
 interface Props {
   message?: string
   retryText?: string
@@ -6,7 +8,7 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
   message: 'Terjadi kesalahan. Silakan coba lagi.',
-  retryText: 'Coba Lagi',
+  retryText: 'Coba lagi',
 })
 
 const emit = defineEmits<{ retry: [] }>()
@@ -14,49 +16,21 @@ const emit = defineEmits<{ retry: [] }>()
 
 <template>
   <div class="error-state" role="alert">
-    <div class="error-icon" aria-hidden="true">⚠️</div>
     <p class="error-message">{{ props.message }}</p>
-    <button class="error-retry" type="button" @click="emit('retry')">
+    <BaseButton variant="ghost" size="sm" @click="emit('retry')">
       {{ props.retryText }}
-    </button>
+    </BaseButton>
   </div>
 </template>
 
 <style scoped>
 .error-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.875rem;
-  padding: 3rem 1rem;
-  text-align: center;
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  padding: 0.25rem 0 0.25rem 1rem;
+  border-left: 3px solid var(--color-danger);
 }
 
-.error-icon { font-size: 2.5rem; line-height: 1; }
-
-.error-message {
-  font-size: 0.9375rem;
-  color: var(--color-danger);
-  margin: 0;
-  max-width: 360px;
-}
-
-.error-retry {
-  background: none;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  padding: 0.5rem 1.25rem;
-  font-size: 0.9375rem;
-  font-weight: 600;
-  cursor: pointer;
-  font-family: inherit;
-  color: var(--color-text-2);
-  transition: all 0.15s;
-}
-
-.error-retry:hover {
-  border-color: var(--color-primary);
-  color: var(--color-primary);
-}
+.error-message { margin: 0; max-width: 32rem; color: var(--color-text); line-height: 1.6; }
 </style>

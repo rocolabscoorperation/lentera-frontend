@@ -22,7 +22,7 @@ const emit = defineEmits<{
       :disabled="!props.canPrev"
       @click="emit('prev')"
     >
-      ← Kembali
+      ← Sebelumnya
     </BaseButton>
 
     <BaseButton

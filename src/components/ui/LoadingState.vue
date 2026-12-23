@@ -4,7 +4,7 @@ interface Props {
 }
 
 withDefaults(defineProps<Props>(), {
-  message: 'Sedang memuat data...',
+  message: 'Memuat data…',
 })
 </script>
 

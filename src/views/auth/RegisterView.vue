@@ -36,11 +36,11 @@ function validate(): boolean {
   // The backend (bcrypt) limits a password to 72 bytes, which is 72 characters unless it has
   // accented letters or emoji. The length is checked in bytes, and the message speaks of characters.
   if ([...form.value.password].length < 8) {
-    errors.value.password = 'Kata sandi minimal 8 karakter'
+    errors.value.password = 'Kata sandi paling sedikit 8 karakter'
     valid = false
   }
   else if (new TextEncoder().encode(form.value.password).length > 72) {
-    errors.value.password = 'Kata sandi terlalu panjang, maksimal 72 karakter'
+    errors.value.password = 'Kata sandi paling banyak 72 karakter'
     valid = false
   }
   if (form.value.password !== form.value.confirmPassword) {
@@ -69,8 +69,9 @@ async function handleSubmit() {
 
 <template>
   <div>
-    <h1 class="text-xl font-bold text-foreground">Buat Akun LENTERA</h1>
-    <p class="mt-1.5 mb-6 text-sm text-muted-foreground">Daftar untuk memulai asesmen pendidikan anak Anda.</p>
+    <p class="eyebrow">Daftar</p>
+    <h1 class="text-foreground">Buat akun LENTERA</h1>
+    <p class="mt-2 mb-6 text-muted-foreground">Buat akun untuk memulai asesmen anak Anda.</p>
 
     <form class="flex flex-col gap-5" novalidate @submit.prevent="handleSubmit">
       <Alert v-if="submitError" variant="destructive" class="rounded-md">
@@ -79,7 +80,7 @@ async function handleSubmit() {
       </Alert>
 
       <Field :data-invalid="!!errors.phoneNumber">
-        <FieldLabel for="register-phone">Nomor Telepon</FieldLabel>
+        <FieldLabel for="register-phone">Nomor telepon</FieldLabel>
         <Input
           id="register-phone"
           v-model="form.phoneNumber"
@@ -95,7 +96,7 @@ async function handleSubmit() {
       </Field>
 
       <Field :data-invalid="!!errors.password">
-        <FieldLabel for="register-password">Kata Sandi</FieldLabel>
+        <FieldLabel for="register-password">Kata sandi</FieldLabel>
         <PasswordInput
           id="register-password"
           v-model="form.password"
@@ -109,7 +110,7 @@ async function handleSubmit() {
       </Field>
 
       <Field :data-invalid="!!errors.confirmPassword">
-        <FieldLabel for="register-confirm">Konfirmasi Kata Sandi</FieldLabel>
+        <FieldLabel for="register-confirm">Konfirmasi kata sandi</FieldLabel>
         <PasswordInput
           id="register-confirm"
           v-model="form.confirmPassword"
@@ -130,7 +131,7 @@ async function handleSubmit() {
 
     <p class="mt-5 mb-0 text-center text-sm text-muted-foreground">
       Sudah punya akun?
-      <RouterLink to="/login">Masuk sekarang</RouterLink>
+      <RouterLink to="/login">Masuk</RouterLink>
     </p>
   </div>
 </template>

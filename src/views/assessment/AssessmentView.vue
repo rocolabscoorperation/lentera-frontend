@@ -2,7 +2,6 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import ChildCard from '@/components/profile/ChildCard.vue'
-import BaseCard from '@/components/ui/BaseCard.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import LoadingState from '@/components/ui/LoadingState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
@@ -54,17 +53,21 @@ function startAssessment(templateId: string | number) {
 </script>
 
 <template>
-  <div class="page-container">
-    <div class="page-header">
-      <h1 class="page-title">Mulai Asesmen</h1>
-      <p class="page-subtitle">Pilih anak dan template asesmen untuk memulai.</p>
-    </div>
+  <div class="page">
+    <header class="page-head rise">
+      <p class="eyebrow">Asesmen</p>
+      <h1>Mulai asesmen</h1>
+      <p class="lede">Pilih anak yang akan dinilai, kemudian pilih asesmennya. Jawaban baru tersimpan setelah asesmen dikirim.</p>
+    </header>
 
     <!-- Step 1: Select child -->
-    <section class="step-section">
-      <h2 class="step-heading">Pilih Anak</h2>
+    <section class="page-section rise" style="--i: 1">
+      <header class="section-head">
+        <p class="eyebrow">Langkah 1</p>
+        <h2>Pilih anak</h2>
+      </header>
 
-      <LoadingState v-if="childrenStore.isLoading" message="Memuat data anak..." />
+      <LoadingState v-if="childrenStore.isLoading" message="Memuat data anak…" />
       <ErrorState
         v-else-if="childrenStore.error"
         :message="childrenStore.error.message"
@@ -74,7 +77,7 @@ function startAssessment(templateId: string | number) {
         v-else-if="childrenStore.children.length === 0"
         title="Belum ada data anak"
         message="Tambahkan profil anak terlebih dahulu."
-        cta-text="Tambah Anak"
+        cta-text="Tambah anak"
         @action="router.push('/children')"
       />
       <div v-else class="children-list">
@@ -90,69 +93,43 @@ function startAssessment(templateId: string | number) {
     </section>
 
     <!-- Step 2: Select template -->
-    <section v-if="selectedChild && !childrenStore.isLoading && !childrenStore.error" class="step-section">
-      <h2 class="step-heading">Pilih Asesmen</h2>
+    <section v-if="selectedChild && !childrenStore.isLoading && !childrenStore.error" class="page-section rise">
+      <header class="section-head">
+        <p class="eyebrow">Langkah 2</p>
+        <h2>Pilih asesmen</h2>
+      </header>
 
-      <LoadingState v-if="templatesLoading" message="Memuat template asesmen..." />
+      <LoadingState v-if="templatesLoading" message="Memuat daftar asesmen…" />
       <ErrorState
         v-else-if="templatesError"
         :message="templatesError"
         @retry="loadTemplates"
       />
       <div v-else-if="templates.length === 0">
-        <EmptyState title="Belum ada asesmen tersedia" message="Belum ada template asesmen yang aktif." />
+        <EmptyState title="Belum ada asesmen tersedia" message="Belum ada asesmen yang aktif." />
       </div>
-      <div v-else class="templates-list">
-        <BaseCard
-          v-for="t in templates"
-          :key="t.id"
-          padding="md"
-          class="template-card"
-        >
-          <div class="template-header">
-            <div>
-              <h3 class="template-name">{{ t.name ?? 'Asesmen' }}</h3>
-              <p v-if="t.description" class="template-desc">{{ t.description }}</p>
-              <p v-if="t.version" class="template-version">Versi {{ t.version }}</p>
-            </div>
-            <BaseButton variant="primary" size="sm" @click="startAssessment(t.id)">
-              Mulai →
-            </BaseButton>
+      <ul v-else class="rows templates-list">
+        <li v-for="t in templates" :key="t.id" class="row template-card">
+          <div>
+            <h3 class="template-name">{{ t.name ?? 'Asesmen' }}</h3>
+            <p v-if="t.description" class="template-desc">{{ t.description }}</p>
+            <p v-if="t.version" class="fine">Versi {{ t.version }}</p>
           </div>
-        </BaseCard>
-      </div>
+          <BaseButton variant="primary" @click="startAssessment(t.id)">
+            Pilih asesmen
+          </BaseButton>
+        </li>
+      </ul>
     </section>
   </div>
 </template>
 
 <style scoped>
-.page-container { max-width: 720px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
-.page-header { margin-bottom: 1.5rem; }
-.page-title { margin: 0 0 0.25rem; }
-.page-subtitle { color: var(--color-muted); font-size: 0.9375rem; margin: 0; }
-
-.step-section { margin-bottom: 2rem; }
-.step-heading {
-  font-size: 1.0625rem;
-  font-weight: 700;
-  color: var(--color-text);
-  margin: 0 0 1rem;
-  padding-bottom: 0.5rem;
-  border-bottom: 1px solid var(--color-border);
+.children-list { display: flex; flex-direction: column; gap: 0.75rem; }
+.template-name { margin: 0 0 0.25rem; }
+.template-desc { color: var(--color-text-2); line-height: 1.6; margin: 0 0 0.25rem; }
+@media (max-width: 479px) {
+  .template-card { grid-template-columns: minmax(0, 1fr); }
+  .template-card :deep(.base-btn) { justify-self: start; }
 }
-
-.children-list { display: flex; flex-direction: column; gap: 0.625rem; }
-.templates-list { display: flex; flex-direction: column; gap: 0.75rem; }
-
-.template-card { }
-.template-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.template-name { font-size: 1.0625rem; font-weight: 700; color: var(--color-text); margin: 0 0 0.25rem; }
-.template-desc { font-size: 0.9375rem; color: var(--color-muted); margin: 0 0 0.25rem; }
-.template-version { font-size: 0.8125rem; color: var(--color-muted); margin: 0; }
 </style>
