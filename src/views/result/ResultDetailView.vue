@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import ResultSummary from '@/components/result/ResultSummary.vue'
 import ResultExplanation from '@/components/result/ResultExplanation.vue'
 import SchoolRecommendationCard from '@/components/result/SchoolRecommendationCard.vue'
+import SchoolRecommendationMap from '@/components/result/SchoolRecommendationMap.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseAlert from '@/components/ui/BaseAlert.vue'
 import LoadingState from '@/components/ui/LoadingState.vue'
@@ -113,13 +114,15 @@ onMounted(fetchResult)
         <h2 class="section-title">Rekomendasi Sekolah</h2>
         <LoadingState v-if="recommendationsLoading" message="Memuat rekomendasi sekolah..." />
         <ErrorState v-else-if="recommendationError" :message="recommendationError" @retry="fetchRecommendations" />
-        <div v-else-if="recommendations.length > 0" class="schools-list">
-          <SchoolRecommendationCard
-            v-for="rec in recommendations"
-            :key="rec.id"
-            :recommendation="rec"
-          />
-        </div>
+        <SchoolRecommendationMap v-else-if="recommendations.length > 0" v-slot="{ shown }" :recommendations="recommendations">
+          <div class="schools-list">
+            <SchoolRecommendationCard
+              v-for="rec in shown"
+              :key="rec.id"
+              :recommendation="rec"
+            />
+          </div>
+        </SchoolRecommendationMap>
         <EmptyState
           v-else
           title="Rekomendasi sekolah belum tersedia"
