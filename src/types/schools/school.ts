@@ -12,6 +12,8 @@ export interface School {
   latitude?: number | null
   /** Normalised from `long` DB column */
   longitude?: number | null
+  googleMapsUrl?: string
+  websiteUrl?: string
   description?: string | null
   createdAt?: string
   updatedAt?: string | null
