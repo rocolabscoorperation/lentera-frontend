@@ -2,11 +2,8 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
+import type { HomeBuffer, MapPoint } from '@/utils/geo'
 
-export interface MapPoint {
-  latitude: number
-  longitude: number
-}
 export interface MapPlace extends MapPoint {
   id: string | number
   name: string
@@ -18,10 +15,12 @@ export interface MapPlace extends MapPoint {
 const props = withDefaults(defineProps<{
   home?: MapPoint | null
   places?: MapPlace[]
+  /** The area around the home to outline, from `homeBuffer()`. */
+  buffer?: HomeBuffer | null
   /** Lets the user set the home by clicking the map or dragging its pin. */
   editable?: boolean
   label: string
-}>(), { home: null, places: () => [], editable: false })
+}>(), { home: null, places: () => [], buffer: null, editable: false })
 
 const emit = defineEmits<{ 'update:home': [point: MapPoint] }>()
 
@@ -52,6 +51,10 @@ function draw(refit: boolean) {
   if (!map || !pins) return
   pins.clearLayers()
   const points: L.LatLngTuple[] = []
+  // The outline does not take clicks, so the map under it can still be clicked to move the home.
+  const area = props.buffer
+    ? L.geoJSON(props.buffer, { interactive: false, style: { color: '#2563EB', weight: 1.5, fillOpacity: 0.08 } }).addTo(pins)
+    : null
   for (const place of props.places) {
     const at: L.LatLngTuple = [place.latitude, place.longitude]
     points.push(at)
@@ -68,7 +71,8 @@ function draw(refit: boolean) {
     marker.on('dragend', () => place(marker.getLatLng()))
   }
   if (!refit) return
-  if (points.length > 1) map.fitBounds(points, { padding: [32, 32], maxZoom: 16 })
+  if (area) map.fitBounds(area.getBounds().extend(L.latLngBounds(points)), { padding: [16, 16] })
+  else if (points.length > 1) map.fitBounds(points, { padding: [32, 32], maxZoom: 16 })
   else map.setView(points[0] ?? DEFAULT_CENTRE, points.length ? 15 : 12)
 }
 
@@ -86,7 +90,7 @@ onMounted(() => {
   draw(true)
 })
 
-watch(() => [props.home, props.places], () => {
+watch(() => [props.home, props.places, props.buffer], () => {
   draw(!placedByUser)
   placedByUser = false
 }, { deep: true })

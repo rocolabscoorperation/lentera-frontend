@@ -114,16 +114,15 @@ onMounted(fetchResult)
         <h2 class="section-title">Rekomendasi Sekolah</h2>
         <LoadingState v-if="recommendationsLoading" message="Memuat rekomendasi sekolah..." />
         <ErrorState v-else-if="recommendationError" :message="recommendationError" @retry="fetchRecommendations" />
-        <template v-else-if="recommendations.length > 0">
-          <SchoolRecommendationMap :recommendations="recommendations" />
+        <SchoolRecommendationMap v-else-if="recommendations.length > 0" v-slot="{ shown }" :recommendations="recommendations">
           <div class="schools-list">
             <SchoolRecommendationCard
-              v-for="rec in recommendations"
+              v-for="rec in shown"
               :key="rec.id"
               :recommendation="rec"
             />
           </div>
-        </template>
+        </SchoolRecommendationMap>
         <EmptyState
           v-else
           title="Rekomendasi sekolah belum tersedia"

@@ -4,7 +4,8 @@ import BaseInput from '@/components/ui/BaseInput.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseAlert from '@/components/ui/BaseAlert.vue'
-import LocationMap, { type MapPoint } from '@/components/map/LocationMap.vue'
+import LocationMap from '@/components/map/LocationMap.vue'
+import { DEFAULT_RADIUS_KM, homeBuffer, type MapPoint } from '@/utils/geo'
 import type { ParentProfile, UpdateParentProfileRequest } from '@/types/profile/parent'
 import type { Gender } from '@/types/common'
 import { todayInputDate, calculateAge } from '@/utils/date'
@@ -167,9 +168,11 @@ function requestLocation() {
         <p class="form-hint-text">
           Ketuk peta untuk menandai tempat tinggal, geser penandanya, atau gunakan lokasi perangkat.
           Lokasi dipakai untuk mencari sekolah terdekat dan dikirim saat profil disimpan.
+          Lingkaran menunjukkan jarak {{ DEFAULT_RADIUS_KM }} km dari tempat tinggal.
         </p>
         <LocationMap
           :home="home"
+          :buffer="home ? homeBuffer(home, DEFAULT_RADIUS_KM) : null"
           editable
           label="Peta lokasi tempat tinggal"
           @update:home="setHome($event, 'Lokasi ditandai di peta. Simpan profil untuk mengirimkannya.')"

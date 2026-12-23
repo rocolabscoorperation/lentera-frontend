@@ -62,16 +62,15 @@ onMounted(fetchRecommendations)
       message="Rekomendasi sekolah belum tersedia untuk hasil asesmen ini."
     />
 
-    <template v-else>
-      <SchoolRecommendationMap :recommendations="recommendations" />
+    <SchoolRecommendationMap v-else v-slot="{ shown }" :recommendations="recommendations">
       <div class="schools-list">
         <SchoolRecommendationCard
-          v-for="rec in recommendations"
+          v-for="rec in shown"
           :key="rec.id"
           :recommendation="rec"
         />
       </div>
-    </template>
+    </SchoolRecommendationMap>
 
     <div class="bottom-actions">
       <BaseButton variant="ghost" @click="router.push('/results')">
