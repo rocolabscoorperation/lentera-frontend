@@ -104,6 +104,15 @@ try {
   assert.deepEqual(duration.options.map((option) => option.description.match(/(lebih dari 30|15 sampai 30|5 sampai 15|kurang dari 5) menit/)?.[1]),
     ['lebih dari 30', '15 sampai 30', '5 sampai 15', 'kurang dari 5'])
 
+  // INS-04: C.3 menempati urutan 19–26 dengan teks lengkap dari katalog.
+  const adl = flow.questions.filter((question) => question.category === 'Kemandirian (Activities of Daily Living/ADL)')
+  assert.deepEqual(adl.map((question) => question.questionOrder), [19, 20, 21, 22, 23, 24, 25, 26])
+  assert.deepEqual(adl, flow.questions.slice(18, 26))
+  assert.equal(adl.flatMap((question) => question.options).length, 32)
+  assert.match(adl[0].questionText, /^Bagaimana kemampuan anak dalam makan sendiri sampai selesai tanpa disuap \(boleh berantakan\)\?$/)
+  assert.match(adl[7].questionText, /saat berada dalam bahaya\?$/)
+  assert.match(adl[7].options[3].description, /berlindung di belakangnya, atau memegang tangannya$/)
+
   // INS-06: C.5 menutup template pada urutan 36–48 dengan teks lengkap dari katalog.
   const sensory = flow.questions.filter((question) => question.category === 'Persepsi Sensorik dan Kemampuan Motorik')
   assert.deepEqual(sensory.map((question) => question.questionOrder), Array.from({ length: 13 }, (_, index) => index + 36))
@@ -189,6 +198,10 @@ try {
   // INS-03: pilihan durasi yang diganti memakai nilai terakhir dan ID pertanyaan dari template.
   flow.setAnswer(duration.id, 4)
   assert.equal(flow.getAnswer(duration.id), 4)
+  // INS-04: butir ADL pertama dan terakhir dijawab berbeda dan tidak saling menimpa.
+  const adlAnswers = [{ questionId: adl[0].id, answer: 1 }, { questionId: adl[7].id, answer: 4 }]
+  for (const { questionId, answer } of adlAnswers) flow.setAnswer(questionId, answer)
+  assert.deepEqual(adl.map((question) => flow.getAnswer(question.id)), [1, 3, 3, 3, 3, 3, 3, 4])
   let saves = 0
   let submits = 0
   api.defaults.adapter = async (config) => {
@@ -197,6 +210,8 @@ try {
         flow.questions.map(({ id }) => id))
       assert.deepEqual(JSON.parse(config.data).answers.filter(({ questionId }) => questionId === duration.id),
         [{ questionId: duration.id, answer: 4 }])
+      assert.deepEqual(JSON.parse(config.data).answers.filter(({ questionId }) => [adl[0].id, adl[7].id].includes(questionId)),
+        adlAnswers)
       if (++saves === 1) throw { config, response: { status: 500 } }
     }
     if (config.url.endsWith('/submit') && ++submits === 1) {
@@ -219,6 +234,8 @@ try {
   assert.equal(saved.answers.length, questionCount)
   assert.deepEqual(saved.progress, { answered: questionCount, total: questionCount })
   assert.equal(saved.answers.find(({ questionId }) => questionId === duration.id).answer, 4)
+  assert.deepEqual(adl.map((question) => saved.answers.find(({ questionId }) => questionId === question.id).answer),
+    [1, 3, 3, 3, 3, 3, 3, 4])
   flow.loadAttempt(saved)
   const id = await flow.submitAssessment()
   assert.equal(saves, 2)
