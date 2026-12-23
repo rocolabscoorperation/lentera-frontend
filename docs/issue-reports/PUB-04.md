@@ -10,8 +10,8 @@ Pemilik produk mengirim tiga foto beserta nama lewat nama berkasnya: penulis dan
 
 - Bagian yang diubah — tiga berkas baru.
 - Sebelum — berkas belum ada; folder hanya berisi `.gitkeep`.
-- Sesudah — tiga foto JPEG (437×650, 512×512, dan 800×800 piksel; 30–71 KB). Foto ketiga dikecilkan dari 1024×1024. Ketiganya disimpan ulang tanpa data lokasi atau perangkat.
-- Alasan — foto dari pemilik produk untuk ditampilkan di Beranda.
+- Sesudah — tiga foto JPEG (437×650, 512×512, dan 800×800 piksel; 24–47 KB). Foto ketiga dikecilkan dari 1024×1024. Latar studio yang aslinya merah diubah menjadi biru (rona warna utama situs, `#2563EB`); hanya area merah yang menyambung ke tepi gambar yang diubah, sehingga bibir, kulit, dan dasi tidak ikut berubah. Ketiganya disimpan tanpa data lokasi atau perangkat.
+- Alasan — foto dari pemilik produk untuk ditampilkan di Beranda; pemilik produk meminta latarnya biru, bukan merah.
 
 ### `src/content/people.ts`
 
@@ -30,6 +30,7 @@ Pemilik produk mengirim tiga foto beserta nama lewat nama berkasnya: penulis dan
 ## Kriteria penerimaan dan verifikasi
 
 - Tiga orang tampil dengan foto dan nama yang benar — terpenuhi. Pasangan foto dan nama dicocokkan lewat ukuran berkas asal (437×650, 512×512, 1024×1024), lalu diperiksa pada tangkapan layar bagian ini di 1280 px dan 390 px.
+- Latar foto biru — terpenuhi. Hasilnya diperiksa pada ketiga foto, termasuk tepi rambut, telinga, dan bahu yang diperbesar tiga kali; sisa piksel merah pekat 0,00–0,12% per foto. Pada foto Pembimbing 1 ada garis terang tipis di tepi telinga yang sudah ada di foto aslinya.
 - Tata letak — di 1280 px tiga kolom satu baris; di 390 px dua kolom. Tidak ada gulir mendatar, dan ketiga kartu muncul saat digulir (3 dari 3).
 - Slot penguji — tidak tampil lagi; tulisan "Nama dan foto menyusul" tidak ada di halaman.
 - `npm run build` — lulus; ketiga foto ikut ke `dist/tim/`.
