@@ -6,7 +6,7 @@ Permintaan pemilik produk setelah data sekolah Denpasar tersedia: tampilkan peta
 
 Peta memakai Leaflet dengan ubin OpenStreetMap, tanpa kunci API. Di profil, orang tua menandai tempat tinggal dengan mengetuk peta, menggeser penanda, atau memakai lokasi perangkat. Di rekomendasi, peta menampilkan tempat tinggal dan sekolah dengan nomor peringkat dari backend.
 
-Permintaan lanjutan: pakai Turf untuk membatasi sekolah pada radius dari rumah dan gambar buffer-nya. Peta sekarang menggambar lingkaran radius di sekitar tempat tinggal, dan halaman rekomendasi hanya menampilkan sekolah di dalam radius yang dipilih (1, 2, 3, 5, atau 10 km; bawaan 3 km).
+Permintaan lanjutan: pakai Turf untuk membatasi sekolah pada radius dari rumah dan gambar buffer-nya. Peta sekarang menggambar lingkaran radius di sekitar tempat tinggal, dan halaman rekomendasi hanya menampilkan sekolah di dalam radius yang dipilih (1, 2, 3, 5, atau 10 km). Radius awalnya adalah pilihan terkecil yang memuat semua sekolah yang direkomendasikan, sehingga tidak ada yang tersembunyi sebelum orang tua mengubahnya; peta profil memakai 3 km.
 
 ## Perubahan per file
 
@@ -57,12 +57,13 @@ Permintaan lanjutan: pakai Turf untuk membatasi sekolah pada radius dari rumah d
 - Peta di profil dan di rekomendasi — terpenuhi untuk tampilan. Halaman uji sementara dengan tiga peta (profil dengan lokasi, rekomendasi dengan 8 sekolah bernomor, dan peta kosong) dirender di Chrome tanpa kepala dan tangkapan layarnya diperiksa: ubin, penanda merah, penanda bernomor, dan tampilan awal Denpasar muncul. Halaman uji tidak ikut di-commit.
 - Buffer dan radius — terpenuhi. `homeBuffer` dan `isInside` diuji di Node: titik 2,2 km dari rumah berada di dalam radius 3 km, titik 3,3 km di luar, ke arah selatan maupun timur. Tangkapan layar dengan radius 2, 3, dan 5 km menunjukkan lingkaran dan 3, 7, dan 7 dari 9 sekolah contoh.
 - `npm run build` dan `npm run check:mock` — lulus.
-- Belum diuji — ketukan dan geseran penanda di browser, tampilan pada lebar ponsel, dan peta di dalam halaman profil dan hasil yang sebenarnya dengan akun masuk.
+- Halaman sebenarnya dengan akun masuk — terpenuhi untuk tampilan. Tangkapan layar halaman Rekomendasi Sekolah dan Profil diambil dengan Chrome tanpa kepala terhadap API Go lokal yang berisi daftar sekolah Denpasar: peta, lingkaran radius, 10 sekolah bernomor, dan daftar kartu berperingkat tampil.
+- Belum diuji — ketukan dan geseran penanda, mengganti radius lewat dropdown, dan tampilan pada lebar ponsel.
 
 ## Pekerjaan tersisa
 
 - Radius hanya menyaring tampilan. Backend tetap memilih paling banyak 10 sekolah terdekat saat asesmen dikirim, jadi memperbesar radius tidak menambah sekolah di luar 10 itu.
-- Pilihan radius tidak disimpan; setiap kali halaman dibuka kembali ke 3 km.
+- Pilihan radius tidak disimpan; setiap kali halaman dibuka kembali ke radius awal.
 
 - Ubin peta diambil langsung dari server OpenStreetMap oleh browser pengguna, sehingga area yang dilihat diketahui pihak ketiga itu. Layanan ubin publik itu cocok untuk pemakaian ringan; untuk pemakaian ramai perlu penyedia ubin sendiri.
 - Peta menampilkan tempat tinggal dari profil saat ini, sedangkan peringkat dihitung backend dari lokasi saat asesmen dikirim. Bila alamat diubah setelahnya, penanda rumah pindah tetapi peringkat tidak.

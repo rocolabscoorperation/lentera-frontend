@@ -15,8 +15,19 @@ const home = computed(() => {
   const { latitude, longitude } = parent.profile ?? {}
   return latitude != null && longitude != null ? { latitude, longitude } : null
 })
-const radius = ref(String(DEFAULT_RADIUS_KM))
 const radiusOptions = RADIUS_OPTIONS_KM.map((km) => ({ value: String(km), label: `${km} km` }))
+const located = computed(() => props.recommendations.flatMap(({ school }) =>
+  school.latitude != null && school.longitude != null ? [{ latitude: school.latitude, longitude: school.longitude }] : []))
+// Until the user picks a radius, it is the smallest one that holds every recommended school,
+// so nothing is hidden at first and the map is no wider than it has to be.
+const chosen = ref<string | null>(null)
+const radius = computed({
+  get: () => chosen.value ?? String(RADIUS_OPTIONS_KM.find((km) => {
+    const area = home.value && homeBuffer(home.value, km)
+    return area && located.value.every((school) => isInside(school, area))
+  }) ?? (home.value && located.value.length ? RADIUS_OPTIONS_KM[RADIUS_OPTIONS_KM.length - 1] : DEFAULT_RADIUS_KM)),
+  set: (km) => { chosen.value = km },
+})
 const buffer = computed(() => home.value ? homeBuffer(home.value, Number(radius.value)) : null)
 
 // A school is hidden only when it is known to lie outside the radius: with no home there is no radius,
