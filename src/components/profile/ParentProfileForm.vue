@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseAlert from '@/components/ui/BaseAlert.vue'
+import LocationMap, { type MapPoint } from '@/components/map/LocationMap.vue'
 import type { ParentProfile, UpdateParentProfileRequest } from '@/types/profile/parent'
 import type { Gender } from '@/types/common'
 import { todayInputDate, calculateAge } from '@/utils/date'
@@ -41,6 +42,15 @@ const form = ref({
 })
 const locationStatus = ref<string | null>(null)
 const locating = ref(false)
+
+const home = computed(() => form.value.latitude != null && form.value.longitude != null
+  ? { latitude: form.value.latitude, longitude: form.value.longitude } : null)
+
+function setHome(point: MapPoint | null, status: string) {
+  form.value.latitude = point?.latitude ?? null
+  form.value.longitude = point?.longitude ?? null
+  locationStatus.value = status
+}
 
 const errors = ref({ name: '', birthDate: '' })
 
@@ -99,9 +109,7 @@ function requestLocation() {
   locationStatus.value = null
   navigator.geolocation.getCurrentPosition(
     (position) => {
-      form.value.latitude = position.coords.latitude
-      form.value.longitude = position.coords.longitude
-      locationStatus.value = 'Lokasi berhasil ditambahkan. Simpan profil untuk mengirimkannya.'
+      setHome(position.coords, 'Lokasi berhasil ditambahkan. Simpan profil untuk mengirimkannya.')
       locating.value = false
     },
     () => {
@@ -155,11 +163,25 @@ function requestLocation() {
       />
 
       <div class="location-field">
-        <p class="form-label">Lokasi (opsional)</p>
-        <p class="form-hint-text">Jika Anda memilih menggunakan lokasi perangkat, koordinat akan dikirim saat profil disimpan.</p>
-        <BaseButton type="button" variant="secondary" :loading="locating" @click="requestLocation">
-          Gunakan lokasi saya
-        </BaseButton>
+        <p class="form-label">Lokasi tempat tinggal (opsional)</p>
+        <p class="form-hint-text">
+          Ketuk peta untuk menandai tempat tinggal, geser penandanya, atau gunakan lokasi perangkat.
+          Lokasi dipakai untuk mencari sekolah terdekat dan dikirim saat profil disimpan.
+        </p>
+        <LocationMap
+          :home="home"
+          editable
+          label="Peta lokasi tempat tinggal"
+          @update:home="setHome($event, 'Lokasi ditandai di peta. Simpan profil untuk mengirimkannya.')"
+        />
+        <div class="location-actions">
+          <BaseButton type="button" variant="secondary" :loading="locating" @click="requestLocation">
+            Gunakan lokasi saya
+          </BaseButton>
+          <BaseButton v-if="home" type="button" variant="ghost" @click="setHome(null, 'Lokasi dihapus. Simpan profil untuk menerapkannya.')">
+            Hapus lokasi
+          </BaseButton>
+        </div>
         <p v-if="locationStatus" class="form-hint-text" role="status">{{ locationStatus }}</p>
       </div>
 
@@ -173,6 +195,8 @@ function requestLocation() {
 </template>
 
 <style scoped>
+.location-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
 .parent-form {
   display: flex;
   flex-direction: column;

@@ -2,6 +2,7 @@
 import { onMounted, ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import SchoolRecommendationCard from '@/components/result/SchoolRecommendationCard.vue'
+import SchoolRecommendationMap from '@/components/result/SchoolRecommendationMap.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import LoadingState from '@/components/ui/LoadingState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
@@ -61,13 +62,16 @@ onMounted(fetchRecommendations)
       message="Rekomendasi sekolah belum tersedia untuk hasil asesmen ini."
     />
 
-    <div v-else class="schools-list">
-      <SchoolRecommendationCard
-        v-for="rec in recommendations"
-        :key="rec.id"
-        :recommendation="rec"
-      />
-    </div>
+    <template v-else>
+      <SchoolRecommendationMap :recommendations="recommendations" />
+      <div class="schools-list">
+        <SchoolRecommendationCard
+          v-for="rec in recommendations"
+          :key="rec.id"
+          :recommendation="rec"
+        />
+      </div>
+    </template>
 
     <div class="bottom-actions">
       <BaseButton variant="ghost" @click="router.push('/results')">
