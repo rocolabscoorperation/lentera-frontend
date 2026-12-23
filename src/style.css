@@ -15,6 +15,9 @@
   --color-primary-light: #EFF6FF;
   --color-primary-foreground: #FFFFFF; /* text and icons on the primary colour */
 
+  /* Lantern light — a warm second colour for decorative shapes only, never for text or controls */
+  --color-glow: #F59E0B;
+
   /* Surface & background */
   --color-background: #F8FAFC;
   --color-surface:    #FFFFFF;
