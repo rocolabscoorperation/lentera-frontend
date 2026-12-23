@@ -34,6 +34,20 @@ defineProps<Props>()
         <span v-if="recommendation.school.address">{{ recommendation.school.address }}</span>
         <span v-if="recommendation.school.city">{{ recommendation.school.address ? ', ' : '' }}{{ recommendation.school.city }}</span>
       </p>
+      <div v-if="recommendation.school.googleMapsUrl || recommendation.school.websiteUrl" class="school-links">
+        <a
+          v-if="recommendation.school.googleMapsUrl"
+          :href="recommendation.school.googleMapsUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+        >Buka di Google Maps</a>
+        <a
+          v-if="recommendation.school.websiteUrl"
+          :href="recommendation.school.websiteUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+        >Situs web sekolah</a>
+      </div>
 
       <!-- Description -->
       <p v-if="recommendation.school.description" class="school-description">
@@ -97,6 +111,18 @@ defineProps<Props>()
   font-size: 0.875rem;
   color: var(--color-muted);
   margin: 0;
+}
+
+.school-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+
+.school-links a {
+  color: var(--color-primary);
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 
 .school-description {
