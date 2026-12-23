@@ -92,10 +92,17 @@ try {
     assert.doesNotMatch(question.questionText, /profil cara komunikasi/i)
   }
   assert.equal(flow.questions.flatMap((question) => question.options).length, 192)
-  const duration = flow.questions[17]
+  // INS-03: C.2 menempati urutan 12–18. Butir durasi dikenali dari data pertanyaan, bukan dari posisinya.
+  const emotion = flow.questions.filter((question) => question.category === 'Regulasi Emosi')
+  assert.deepEqual(emotion.map((question) => question.questionOrder), [12, 13, 14, 15, 16, 17, 18])
+  assert.equal(emotion.flatMap((question) => question.options).length, 28)
+  const durations = emotion.filter((question) => /berapa lama/i.test(question.questionText))
+  assert.equal(durations.length, 1)
+  const [duration] = durations
+  assert.equal(duration, emotion[6])
   assert.match(duration.questionText, /^Setelah tantrum, berapa lama/)
-  assert.match(duration.options[0].description, /lebih dari 30 menit/)
-  assert.match(duration.options[3].description, /kurang dari 5 menit/)
+  assert.deepEqual(duration.options.map((option) => option.description.match(/(lebih dari 30|15 sampai 30|5 sampai 15|kurang dari 5) menit/)?.[1]),
+    ['lebih dari 30', '15 sampai 30', '5 sampai 15', 'kurang dari 5'])
 
   const baseOptions = flow.questions[0].options
   const legacy = assessments.mapQuestion({ id: 'lama' })
@@ -171,12 +178,17 @@ try {
     api.defaults.adapter = adapter
   }
   for (const question of [...flow.questions].reverse()) flow.setAnswer(question.id, 3)
+  // INS-03: pilihan durasi yang diganti memakai nilai terakhir dan ID pertanyaan dari template.
+  flow.setAnswer(duration.id, 4)
+  assert.equal(flow.getAnswer(duration.id), 4)
   let saves = 0
   let submits = 0
   api.defaults.adapter = async (config) => {
     if (config.url.endsWith('/answers')) {
       assert.deepEqual(JSON.parse(config.data).answers.map(({ questionId }) => questionId),
         flow.questions.map(({ id }) => id))
+      assert.deepEqual(JSON.parse(config.data).answers.filter(({ questionId }) => questionId === duration.id),
+        [{ questionId: duration.id, answer: 4 }])
       if (++saves === 1) throw { config, response: { status: 500 } }
     }
     if (config.url.endsWith('/submit') && ++submits === 1) {
@@ -198,6 +210,7 @@ try {
   const saved = await assessments.getAttempt(attempt.id)
   assert.equal(saved.answers.length, questionCount)
   assert.deepEqual(saved.progress, { answered: questionCount, total: questionCount })
+  assert.equal(saved.answers.find(({ questionId }) => questionId === duration.id).answer, 4)
   flow.loadAttempt(saved)
   const id = await flow.submitAssessment()
   assert.equal(saves, 2)
