@@ -98,8 +98,10 @@ const routes: RouteRecordRaw[] = [
 const router = createRouter({
   history: createWebHistory(),
   routes,
-  scrollBehavior(_to, _from, savedPosition) {
+  scrollBehavior(to, _from, savedPosition) {
     if (savedPosition) return savedPosition
+    // A link to a section, such as /panduan#hasil, lands below the fixed navigation bar.
+    if (to.hash) return { el: to.hash, top: 80 }
     return { top: 0 }
   },
 })

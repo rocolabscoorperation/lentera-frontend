@@ -1,6 +1,6 @@
 # Panduan gaya halaman LENTERA
 
-Panduan ini merangkum gaya Beranda (`src/views/HomeView.vue`) supaya halaman lain terlihat dan terbaca sama. Panduan (`src/views/GuideView.vue`) sudah mengikutinya dan bisa dipakai sebagai contoh kedua.
+Panduan ini merangkum gaya Beranda (`src/views/HomeView.vue`) supaya halaman lain terlihat dan terbaca sama. Panduan (`src/views/GuideView.vue`) dan Kontak (`src/views/ContactView.vue`) sudah mengikutinya dan bisa dipakai sebagai contoh.
 
 Yang sudah menjadi milik bersama: token warna di `src/style.css`, direktif `v-reveal`, dan data instrumen di `src/content/instrument.ts`. Kelas-kelas lain di bawah ini masih berada di dalam `<style scoped>` Beranda dan Panduan. Salin polanya ke halaman baru; bila sebuah pola sudah dipakai di tiga halaman, pindahkan ke `src/style.css`.
 
@@ -146,6 +146,33 @@ Satu hal yang tidak boleh terlewat pembaca. Paling banyak satu per bagian. Conto
 .note { border-left: 3px solid var(--color-primary); padding: 0.25rem 0 0.25rem 1rem; color: var(--color-text); }
 ```
 
+### Kepala halaman berwarna
+
+Halaman isi yang pendek boleh dibuka dengan pita berlatar `--color-primary-light` yang memuat label kecil, judul, dan paragraf pembuka, supaya halaman tidak dimulai dari lembar kosong. Contohnya ada di Kontak. Satu pita per halaman, dan hanya di bagian paling atas.
+
+### Kartu dengan ikon
+
+Untuk jalur atau tujuan yang bisa ditindaklanjuti: kanal kontak dan tautan akses cepat di Kontak. Ikon berada di dalam kotak kecil berlatar `--color-primary-light`.
+
+```css
+.chip { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: var(--radius-md); background: var(--color-primary-light); color: var(--color-primary); font-size: 1.25rem; }
+.channel { padding: 1.5rem; background: var(--color-surface); border: 1px solid var(--color-border); border-top: 3px solid var(--color-primary); border-radius: var(--radius-md); }
+```
+
+Ikon diambil dari `@iconify-icons/lucide` lewat komponen `Icon` dan diberi `aria-hidden="true"`. Ikon hanya dipakai bila menandai jenis tindakan atau kanal (surat, pesan, peta, dokumen); judul bagian dan paragraf tetap tanpa ikon.
+
+### Isi yang belum tersedia
+
+Bila sebuah data belum ada (kontak resmi, nama penulis), tampilkan tempatnya dengan garis putus-putus, warna redup, dan tulisan "Belum tersedia" atau "menyusul". Jangan menyembunyikannya dan jangan mengisinya dengan data karangan.
+
+```css
+.channel--pending { border-style: dashed; border-color: var(--color-border-2); background: transparent; }
+```
+
+### Tanya jawab
+
+Daftar pertanyaan memakai `details` dan `summary` bawaan browser, sehingga bisa dibuka dengan papan ketik tanpa JavaScript. Tanda tambah di kanan berputar 45° saat terbuka. Jawaban ditulis dari perilaku aplikasi yang sebenarnya.
+
 ### Urutan langkah
 
 Daftar bernomor dengan garis tegak di kiri (`.timeline` di Beranda). Pakai hanya bila urutannya memang penting; untuk langkah pendek di halaman isi, daftar bernomor biasa sudah cukup.
@@ -207,7 +234,7 @@ Aturan:
 ## Yang dihindari
 
 - Gradien, bercak warna buram, dan latar bergambar.
-- Emoji atau ikon sebagai hiasan di samping setiap judul.
+- Emoji, atau ikon sebagai hiasan di samping setiap judul. Ikon hanya untuk kartu tindakan dan kanal (lihat "Kartu dengan ikon").
 - Deretan kartu seragam berisi ikon, judul dua kata, dan satu kalimat umum.
 - Bayangan tebal dan sudut membulat besar pada setiap kotak.
 - Lebih dari satu warna aksen, atau teks berwarna aksen untuk paragraf.
