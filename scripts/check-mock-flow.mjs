@@ -104,6 +104,14 @@ try {
   assert.deepEqual(duration.options.map((option) => option.description.match(/(lebih dari 30|15 sampai 30|5 sampai 15|kurang dari 5) menit/)?.[1]),
     ['lebih dari 30', '15 sampai 30', '5 sampai 15', 'kurang dari 5'])
 
+  // INS-06: C.5 menutup template pada urutan 36–48 dengan teks lengkap dari katalog.
+  const sensory = flow.questions.filter((question) => question.category === 'Persepsi Sensorik dan Kemampuan Motorik')
+  assert.deepEqual(sensory.map((question) => question.questionOrder), Array.from({ length: 13 }, (_, index) => index + 36))
+  assert.deepEqual(sensory, flow.questions.slice(-13))
+  assert.equal(sensory.flatMap((question) => question.options).length, 52)
+  assert.match(sensory[0].questionText, /suara sehari-hari, misalnya suara blender\?$/)
+  assert.match(sensory[0].options[3].description, /Kaget sebentar masih wajar$/)
+
   const baseOptions = flow.questions[0].options
   const legacy = assessments.mapQuestion({ id: 'lama' })
   assert.equal(legacy.optionsSource, 'legacy')
