@@ -5,9 +5,10 @@ import type { User } from '@/types/auth/auth'
 import type { Child } from '@/types/profile/child'
 import type { EntityId } from '@/types/common'
 import type { ParentProfile } from '@/types/profile/parent'
-import type { AssessmentAnswerInput, AssessmentAttempt, AssessmentQuestion } from '@/types/assessment/assessment'
+import type { AssessmentAnswerInput, AssessmentAttempt, AssessmentQuestionDto } from '@/types/assessment/assessment'
 import type { AssessmentResultDetail } from '@/types/result/result'
 import { PHONE_PATTERN } from '@/utils/phone'
+import { respondentInstrument } from './respondentInstrument'
 
 interface DemoAccount {
   user: User
@@ -30,25 +31,27 @@ export function setupMocks() {
 
   const template = {
     id: 'demo-template',
-    name: 'Simulasi asesmen pendidikan',
-    description: 'Pertanyaan di bawah hanya contoh untuk mencoba alur. Bukan instrumen penelitian final.',
-    version: 'Demo',
+    name: 'Instrumen versi responden (simulasi)',
+    description: 'Berisi 48 butir dalam lima bagian. Setiap butir dijawab dengan satu dari empat pilihan.',
+    version: 'responden-v1',
     isActive: true,
     createdAt: now(),
   }
-  const statements = [
-    'Anak menyampaikan kebutuhan sehari-hari kepada orang dewasa di sekitarnya.',
-    'Anak mengikuti instruksi sederhana dalam kegiatan bersama.',
-    'Anak mencoba berinteraksi dengan teman sebaya saat bermain.',
-    'Anak menyelesaikan kegiatan sederhana dengan dukungan yang tersedia.',
-    'Anak menunjukkan minat mengikuti kegiatan belajar bersama.',
-  ]
-  const questions: AssessmentQuestion[] = statements.map((questionText, index) => ({
-    id: `demo-question-${index + 1}`,
-    assessmentId: template.id,
-    questionOrder: index + 1,
-    questionText: `${questionText} (contoh uji coba)`,
-  }))
+  // Same shape as the backend catalogue: ordered questions with `options: [{ value, description }]`.
+  const questions: AssessmentQuestionDto[] = respondentInstrument
+    .flatMap(({ category, items }) => items.map((item) => ({ category, ...item })))
+    .map(({ category, question, options }, index) => ({
+      id: `demo-question-${index + 1}`,
+      assessmentId: template.id,
+      category,
+      questionOrder: index + 1,
+      questionText: question,
+      options: options.map((description, score) => ({ value: score + 1, description })),
+    }))
+  const acceptsAnswer = ({ questionId, answer }: AssessmentAnswerInput) => {
+    const options = questions.find((q) => String(q.id) === String(questionId))?.options as { value: number }[] | undefined
+    return options?.some((option) => option.value === answer) ?? false
+  }
 
   function sampleResult(id: string, attemptId: EntityId, createdAt: string): AssessmentResultDetail {
     return {
@@ -169,13 +172,18 @@ export function setupMocks() {
     const { childId } = payload(config)
     if (!account.children.some((child) => String(child.id) === String(childId))) return [404, {}]
     const id = `demo-attempt-${++sequence}`
-    const attempt = { id, childId, assessmentId: template.id, status: 'in_progress', startedAt: now() }
+    const attempt = { id, childId, assessmentId: template.id, version: template.version, status: 'in_progress', startedAt: now() }
     account.attempts.set(id, { attempt, answers: new Map() })
     return [201, attempt]
   }))
   mock.onGet(/\/assessments\/attempt\/[^/]+$/).reply(secure((config, account) => {
     const detail = account.attempts.get(attemptId(config))
-    return detail ? [200, { attempt: detail.attempt, questions, answers: Array.from(detail.answers.values()) }] : [404, {}]
+    return detail ? [200, {
+      attempt: detail.attempt,
+      questions,
+      answers: Array.from(detail.answers.values()),
+      progress: { answered: detail.answers.size, total: questions.length },
+    }] : [404, {}]
   }))
   mock.onPost(/\/assessments\/attempt\/[^/]+\/answers$/).reply(secure((config, account) => {
     const attempt = account.attempts.get(attemptId(config))
@@ -184,8 +192,7 @@ export function setupMocks() {
     const answers = payload(config).answers as AssessmentAnswerInput[]
     if (!Array.isArray(answers) || !answers.length ||
         new Set(answers.map((answer) => String(answer.questionId))).size !== answers.length ||
-        answers.some((answer) => !questions.some((q) => String(q.id) === String(answer.questionId)) ||
-          !Number.isInteger(answer.answer) || answer.answer < 1 || answer.answer > 5)) return [422, {}]
+        !answers.every(acceptsAnswer)) return [422, {}]
     for (const answer of answers) attempt.answers.set(String(answer.questionId), answer)
     return [204]
   }))

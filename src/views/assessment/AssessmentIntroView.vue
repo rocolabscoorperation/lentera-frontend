@@ -200,6 +200,7 @@ async function handleSubmit() {
       <AnswerScale
         :key="assessment.currentQuestion.id"
         :question-id="assessment.currentQuestion.id"
+        :options="assessment.currentQuestion.options"
         :model-value="currentAnswer"
         @update:model-value="handleAnswer"
       />

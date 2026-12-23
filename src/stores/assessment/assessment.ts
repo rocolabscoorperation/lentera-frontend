@@ -3,7 +3,7 @@ import { ref, computed } from 'vue'
 import type { AssessmentQuestion, AssessmentAttempt, AssessmentAttemptDetail, AssessmentAnswerInput } from '@/types/assessment/assessment'
 import type { Child } from '@/types/profile/child'
 import { isEntityId, type EntityId } from '@/types/common'
-import { submitAnswers, submitAttempt } from '@/services/assessment/assessments'
+import { isValidAnswer, submitAnswers, submitAttempt } from '@/services/assessment/assessments'
 import { getResults } from '@/services/result/results'
 import type { ApiError } from '@/types/api'
 
@@ -34,6 +34,10 @@ export const useAssessmentStore = defineStore('assessment', () => {
     )) {
       throw new Error('Pertanyaan asesmen belum lengkap. Muat ulang atau hubungi pengelola.')
     }
+    if (detail.questions.some((question) => question.assessmentId != null &&
+        String(question.assessmentId) !== String(detail.attempt.assessmentId))) {
+      throw new Error('Pertanyaan tidak sesuai dengan template asesmen ini.')
+    }
     if (new Set(detail.questions.map((question) => String(question.id))).size !== detail.questions.length) {
       throw new Error('Ada pertanyaan dengan ID yang sama. Hubungi pengelola asesmen.')
     }
@@ -49,7 +53,7 @@ export const useAssessmentStore = defineStore('assessment', () => {
 
   function setAnswer(questionId: EntityId, answer: number): void {
     const question = questions.value.find((item) => String(item.id) === String(questionId))
-    if (isSubmitting.value || !question || !Number.isInteger(answer) || answer < 1 || answer > 5 ||
+    if (isSubmitting.value || !question || !isValidAnswer(question, answer) ||
         getAnswer(questionId) === answer) return
     answers.value.set(String(question.id), { questionId: question.id, answer })
     answersSaved = false
@@ -71,7 +75,8 @@ export const useAssessmentStore = defineStore('assessment', () => {
     isSubmitting.value = true
     try {
       if (!answersSaved) {
-        await submitAnswers(activeAttempt.id, { answers: Array.from(answers.value.values()) })
+        const orderedAnswers = questions.value.map((question) => answers.value.get(String(question.id))!)
+        await submitAnswers(activeAttempt.id, { answers: orderedAnswers })
         if (attempt.value !== activeAttempt) throw new Error('Asesmen sudah ditutup.')
         answersSaved = true
       }

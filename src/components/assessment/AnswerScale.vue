@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { useId } from 'vue'
+import type { AnswerOption } from '@/types/assessment/assessment'
 import type { EntityId } from '@/types/common'
 
 interface Props {
   questionId: EntityId
+  options: AnswerOption[]
   modelValue?: number | null
 }
 
@@ -13,16 +15,14 @@ const emit = defineEmits<{
 }>()
 
 const groupId = useId()
-
-const scaleValues = [1, 2, 3, 4, 5]
 </script>
 
 <template>
   <fieldset class="answer-scale" :aria-labelledby="`assessment-question-${props.questionId}`">
-    <legend class="visually-hidden">Pilih jawaban angka 1 sampai 5</legend>
+    <legend class="visually-hidden">Pilih satu jawaban</legend>
     <div class="scale-options">
       <label
-        v-for="val in scaleValues"
+        v-for="{ value: val } in props.options"
         :key="val"
         class="scale-option"
         :class="{ 'scale-option--selected': props.modelValue === val }"
