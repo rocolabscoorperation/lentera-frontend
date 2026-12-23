@@ -160,6 +160,13 @@ Masukan setelah integrasi dengan API Go: petunjuk kata sandi masih menyebut "byt
 - Sesudah — pesan yang sama tampil sebagai toast. State `successMessage` dihapus. Pesan gagal tetap di dalam halaman.
 - Alasan — satu cara menampilkan pesan berhasil di seluruh aplikasi.
 
+### `src/views/profile/ChildrenView.vue`
+
+- Bagian yang diubah — `handleSubmit()`.
+- Sebelum — setelah data anak ditambah atau diubah, modal tertutup tanpa pesan.
+- Sesudah — toast "Data anak berhasil ditambahkan." atau "Data anak berhasil diperbarui." tampil saat modal tertutup. Pesan gagal tetap di dalam modal.
+- Alasan — setiap simpan yang berhasil memberi umpan balik yang sama.
+
 ### `src/App.vue`
 
 - Bagian yang diubah — templat dan import.
@@ -186,4 +193,3 @@ Masukan setelah integrasi dengan API Go: petunjuk kata sandi masih menyebut "byt
 - `npm run build` dan `npm run check:mock` — lulus.
 - Render `PasswordInput` di Node — `id`, `placeholder`, `autocomplete`, `required`, dan `aria-invalid` berada di `input` bertipe password; tombol berjenis `button` dengan label "Tampilkan kata sandi".
 - Belum diuji di browser — tampilan toast, posisi tombol mata, dan perpindahan tampil/sembunyi belum dilihat langsung.
-- Simpan dan ubah data anak belum punya pesan berhasil; tidak ditambahkan di sini.
