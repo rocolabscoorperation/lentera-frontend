@@ -146,32 +146,43 @@ Satu hal yang tidak boleh terlewat pembaca. Paling banyak satu per bagian. Conto
 .note { border-left: 3px solid var(--color-primary); padding: 0.25rem 0 0.25rem 1rem; color: var(--color-text); }
 ```
 
-### Kepala halaman berwarna
+### Lembar gelap
 
-Halaman isi yang pendek boleh dibuka dengan pita berlatar `--color-primary-light` yang memuat label kecil, judul, dan paragraf pembuka, supaya halaman tidak dimulai dari lembar kosong. Contohnya ada di Kontak. Satu pita per halaman, dan hanya di bagian paling atas.
-
-### Kartu dengan ikon
-
-Untuk jalur atau tujuan yang bisa ditindaklanjuti: kanal kontak dan tautan akses cepat di Kontak. Ikon berada di dalam kotak kecil berlatar `--color-primary-light`.
+Untuk pembuka dan penutup halaman yang perlu terasa tegas (Kontak). Latar `--color-text`, dengan warna teks sendiri karena token halaman dibuat untuk permukaan terang:
 
 ```css
-.chip { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: var(--radius-md); background: var(--color-primary-light); color: var(--color-primary); font-size: 1.25rem; }
-.channel { padding: 1.5rem; background: var(--color-surface); border: 1px solid var(--color-border); border-top: 3px solid var(--color-primary); border-radius: var(--radius-md); }
+.dark { --on-dark: #F8FAFC; --on-dark-muted: #94A3B8; --on-dark-line: rgba(248, 250, 252, 0.16); --on-dark-accent: #7CB1FF; background: var(--color-text); color: var(--on-dark); }
 ```
 
-Ikon diambil dari `@iconify-icons/lucide` lewat komponen `Icon` dan diberi `aria-hidden="true"`. Ikon hanya dipakai bila menandai jenis tindakan atau kanal (surat, pesan, peta, dokumen); judul bagian dan paragraf tetap tanpa ikon.
+Paling banyak dua lembar gelap per halaman, di awal dan di akhir. Halaman aplikasi (profil, asesmen, hasil) tidak memakainya.
+
+### Judul tampilan
+
+Di lembar gelap, judul boleh sangat besar: `clamp(2.75rem, 11vw, 8.5rem)`, `letter-spacing: -0.055em`, `line-height: 0.95`, dengan satu baris berwarna aksen. Tiap baris naik dari kotak terpotong saat halaman dibuka (kelas `.line` di Kontak). Satu judul tampilan per halaman.
+
+### Baris indeks
+
+Pengganti deretan kartu untuk daftar jalur atau tautan: satu baris selebar halaman tiap butir, bernomor `01`, `02`, dipisah garis. Judul butir besar, keterangan di kolom sebelahnya, panah di ujung kanan. Saat disorot, judul bergeser ke kanan dan panah bergerak serong.
+
+```css
+.index-link { display: grid; grid-template-columns: 4rem 1.1fr 1fr 2rem; align-items: baseline; padding: 1.75rem 0; border-bottom: 1px solid var(--color-border-2); }
+.index-title { font-size: clamp(1.25rem, 3vw, 1.875rem); font-weight: 700; letter-spacing: -0.025em; transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.index-link:hover .index-title { transform: translateX(0.75rem); color: var(--color-primary); }
+```
+
+Ikon hanya untuk tanda arah atau buka-tutup (panah, tanda tambah), diambil dari `@iconify-icons/lucide` dan diberi `aria-hidden="true"`.
 
 ### Isi yang belum tersedia
 
-Bila sebuah data belum ada (kontak resmi, nama penulis), tampilkan tempatnya dengan garis putus-putus, warna redup, dan tulisan "Belum tersedia" atau "menyusul". Jangan menyembunyikannya dan jangan mengisinya dengan data karangan.
+Bila sebuah data belum ada (kontak resmi, nama penulis), tempatnya tetap ditampilkan dengan tulisan redup "Belum tersedia" atau "menyusul", lebih kecil daripada isi yang sebenarnya. Jangan menyembunyikannya dan jangan mengisinya dengan data karangan.
 
-```css
-.channel--pending { border-style: dashed; border-color: var(--color-border-2); background: transparent; }
-```
+### Kata besar bergeser
+
+Satu baris kata berukuran sangat besar dan hanya bergaris tepi, yang bergeser mendatar mengikuti posisi gulir (`.words` di Kontak). Murni hiasan: diberi `aria-hidden="true"`, paling banyak satu per halaman, dan diam pada `prefers-reduced-motion: reduce`.
 
 ### Tanya jawab
 
-Daftar pertanyaan memakai `details` dan `summary` bawaan browser, sehingga bisa dibuka dengan papan ketik tanpa JavaScript. Tanda tambah di kanan berputar 45° saat terbuka. Jawaban ditulis dari perilaku aplikasi yang sebenarnya.
+Daftar pertanyaan memakai `details` dan `summary` bawaan browser, sehingga bisa dibuka dengan papan ketik tanpa JavaScript. Tiap pertanyaan bernomor, dan tanda tambah di kanan berputar 45° saat terbuka. Jawaban ditulis dari perilaku aplikasi yang sebenarnya.
 
 ### Urutan langkah
 
@@ -189,6 +200,7 @@ Foto potret dengan perbandingan 4:5, `object-fit: cover`, sudut `--radius-sm`. T
 | Berurutan | Butir dalam satu baris atau daftar | `v-reveal="index"`, selisih 70 ms tiap butir |
 | Batang terisi | Nilai yang dibandingkan antarbaris | `transform: scaleX()` yang dipicu kelas `is-visible` |
 | Menempel saat digulir | Penunjang yang menemani teks panjang di sebelahnya (skala, daftar isi) | `position: sticky; top: 6rem`, hanya dari 900 px |
+| Sorotan baris | Baris yang bisa diklik: judul bergeser, panah bergerak serong, atau latar terisi dari kiri | `transform` dengan transisi 0,35–0,45 detik |
 | Penanda mengikuti bacaan | Menunjukkan bagian atau butir yang sedang dibaca | `IntersectionObserver` dengan `rootMargin` yang menyisakan pita di tengah layar |
 
 Cara memakai `v-reveal`:
@@ -210,7 +222,7 @@ Aturan:
 - Kemunculan dan perpindahan memakai `opacity` dan `transform`. Perubahan warna latar atau garis hanya untuk status aktif.
 - Setiap animasi baru harus dimatikan di dalam `@media (prefers-reduced-motion: reduce)`. Untuk `v-reveal` ini sudah diatur di `src/style.css`.
 - Jangan pakai `v-reveal` pada isi yang sudah terlihat saat halaman dibuka (bagian pembuka), pada form, atau pada halaman aplikasi tempat orang bekerja: profil, pengisian asesmen, hasil.
-- Tidak ada animasi berulang, paralaks, atau angka yang menghitung naik.
+- Tidak ada animasi yang berulang sendiri dan tidak ada angka yang menghitung naik. Gerak yang terikat posisi gulir boleh untuk satu unsur hias per halaman.
 
 ## Menulis teks
 
@@ -234,7 +246,7 @@ Aturan:
 ## Yang dihindari
 
 - Gradien, bercak warna buram, dan latar bergambar.
-- Emoji, atau ikon sebagai hiasan di samping setiap judul. Ikon hanya untuk kartu tindakan dan kanal (lihat "Kartu dengan ikon").
+- Emoji, atau ikon sebagai hiasan di samping judul dan kartu. Ikon hanya untuk tanda arah dan buka-tutup.
 - Deretan kartu seragam berisi ikon, judul dua kata, dan satu kalimat umum.
 - Bayangan tebal dan sudut membulat besar pada setiap kotak.
 - Lebih dari satu warna aksen, atau teks berwarna aksen untuk paragraf.
