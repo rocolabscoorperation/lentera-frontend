@@ -24,6 +24,7 @@ Pekerjaan dibuat di branch `feat/ins-04-adl` dari `origin/main` (`c2eee74`), set
 - `npm run build` — lulus, setelah `npm ci`. Sebelum itu build gagal dengan TS2307 untuk `vue-sonner` dan `geojson` karena `node_modules` lokal belum memuat dependensi yang ditambahkan PR #13 dan #14; ini bukan akibat perubahan task.
 - `npm run check:mock` — lulus dengan pesan “Alur mock: validasi akun, pemulihan sesi, profil, attempt, cooldown, hasil dan PDF lulus.”
 - Uji browser mode mock (Chrome headless lewat Playwright, 360×740 dan 1280×800) — lulus tanpa error konsol. Alur: masuk, pilih anak dan template, mulai asesmen, pengantar “Bagian 3 dari 5 · 8 pertanyaan”, isi 48 butir, ringkasan, edit butir 19, lalu kirim sampai halaman hasil. Kelompok radio diberi nama dari judul pertanyaan, dan tidak ada pilihan yang terbawa dari butir sebelumnya.
+- Tangkapan layar uji browser — tersimpan di `docs/issue-reports/assets/INS-04/`: pengantar bagian, butir 19 (opsi 1), butir 26 (opsi 4), serta ringkasan butir 19–26 sebelum dan sesudah “Edit jawaban 19” pada 360 px dan 1280 px.
 - Pembaca layar sungguhan (VoiceOver, TalkBack) — belum dijalankan. Lingkungan uji hanya menyediakan Chrome headless.
 - Uji terhadap API Go dengan mock dimatikan — belum dijalankan karena backend tidak dijalankan di lingkungan uji ini dan L07 masih terbuka. Teks C.3 dari backend belum dibandingkan dengan tabel sumber.
 
