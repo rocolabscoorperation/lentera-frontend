@@ -70,6 +70,8 @@ export function setupMocks() {
             id: 'demo-school-1', name: 'SD Inklusi Cakrawala (simulasi)',
             schoolType: 'Sekolah Inklusi', address: 'Jl. Contoh No. 12', city: 'Denpasar',
             description: 'Sekolah fiktif untuk menguji tampilan rekomendasi.', createdAt,
+            googleMapsUrl: 'https://www.google.com/maps/search/?api=1&query=Denpasar%2C+Bali',
+            websiteUrl: 'https://example.com/',
           },
         },
         {

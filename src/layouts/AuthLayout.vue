@@ -4,94 +4,45 @@ import { RouterLink } from 'vue-router'
 
 <template>
   <div class="auth-layout">
-    <div class="auth-card">
+    <div class="auth-column rise">
       <!-- Brand -->
-      <div class="auth-brand">
-        <RouterLink to="/" class="auth-brand-link">
-          <span class="auth-brand-icon" aria-hidden="true">✳</span>
-          <span class="auth-brand-name">LENTERA</span>
-        </RouterLink>
-        <p class="auth-brand-tagline">Kenali Kebutuhan, Temukan Arah.</p>
-      </div>
+      <RouterLink to="/" class="auth-brand">
+        <span class="auth-brand-icon" aria-hidden="true">✳</span>
+        <span class="auth-brand-name">LENTERA</span>
+      </RouterLink>
 
       <!-- Card content -->
-      <div class="auth-content">
+      <div class="panel auth-card">
         <slot />
       </div>
-    </div>
 
-    <!-- Subtle footer -->
-    <footer class="auth-footer">
-      <p>Prototipe Sistem Pendukung Keputusan · Penelitian Skripsi</p>
-    </footer>
+      <footer class="auth-footer">
+        <p>Kenali Kebutuhan, Temukan Arah. · Sistem pendukung keputusan jalur pendidikan · <span class="maker">oleh <span class="wordmark">roco<span class="wordmark-dot">.</span>labs</span></span></p>
+        <RouterLink to="/">← Kembali ke Beranda</RouterLink>
+      </footer>
+    </div>
   </div>
 </template>
 
 <style scoped>
 .auth-layout {
   min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 1.5rem 1rem;
+  display: grid;
+  place-items: center;
+  padding: 2.5rem 1.25rem;
   background: var(--color-background);
 }
 
-.auth-card {
-  width: 100%;
-  max-width: 420px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
-  overflow: hidden;
-}
+.auth-column { width: 100%; max-width: 27rem; }
 
-.auth-brand {
-  padding: 2rem 2rem 1.5rem;
-  text-align: center;
-  border-bottom: 1px solid var(--color-border);
-  background: var(--color-surface);
-}
+.auth-brand { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; margin-bottom: 1.25rem; }
+.auth-brand:hover { text-decoration: none; }
+.auth-brand-icon { font-size: 1.25rem; }
+.auth-brand-name { font-size: 1.25rem; font-weight: 800; color: var(--color-primary); letter-spacing: -0.03em; }
 
-.auth-brand-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  text-decoration: none;
-}
+.auth-card :deep(h1) { font-size: clamp(1.625rem, 5vw, 2rem); letter-spacing: -0.035em; line-height: 1.15; }
 
-.auth-brand-icon {
-  font-size: 1.75rem;
-}
-
-.auth-brand-name {
-  font-size: 1.625rem;
-  font-weight: 800;
-  color: var(--color-primary);
-  letter-spacing: -0.03em;
-}
-
-.auth-brand-tagline {
-  margin: 0.5rem 0 0;
-  font-size: 0.875rem;
-  color: var(--color-muted);
-  font-style: italic;
-}
-
-.auth-content {
-  padding: 2rem;
-}
-
-.auth-footer {
-  margin-top: 1.5rem;
-  text-align: center;
-}
-
-.auth-footer p {
-  font-size: 0.8125rem;
-  color: var(--color-muted);
-  margin: 0;
-}
+.auth-footer { margin-top: 1.25rem; display: grid; gap: 0.5rem; font-size: 0.8125rem; color: var(--color-muted); }
+.auth-footer p { margin: 0; }
+.auth-footer a { font-weight: 600; justify-self: start; }
 </style>

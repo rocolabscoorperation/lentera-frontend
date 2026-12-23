@@ -54,7 +54,6 @@
 
   /* Spacing rhythm */
   --nav-height: 64px;
-  --bottom-nav-height: 60px;
 }
 
 /* ============================================================
@@ -76,9 +75,12 @@
   --color-secondary-foreground: var(--color-text);
   --color-muted: var(--color-surface-2);
   --color-muted-foreground: var(--color-muted);
+  --color-popover: var(--color-surface);
+  --color-popover-foreground: var(--color-text);
   --color-accent: var(--color-surface-2);
   --color-accent-foreground: var(--color-text);
   --color-destructive: var(--color-danger);
+  --color-destructive-foreground: var(--color-danger);
   --color-border: var(--color-border);
   --color-input: var(--color-border-2);
   --color-ring: var(--color-primary);
@@ -90,6 +92,11 @@
     border-color: var(--color-border);
   }
 }
+
+/* The maker's wordmark, set as roco.one sets its own: lower case, tight, with only the dot tinted. */
+.maker { white-space: nowrap; }
+.wordmark { font-weight: 700; letter-spacing: -0.03em; color: var(--color-text); }
+.wordmark-dot { color: var(--color-primary); }
 
 /* ============================================================
    Base
@@ -120,9 +127,9 @@ body {
    Element defaults live in the base layer so Tailwind utilities can override them.
    ============================================================ */
 @layer base {
-  h1 { font-size: clamp(1.75rem, 5vw, 2.25rem); font-weight: 700; line-height: 1.25; }
-  h2 { font-size: clamp(1.375rem, 4vw, 1.75rem); font-weight: 600; line-height: 1.3; }
-  h3 { font-size: clamp(1.125rem, 3vw, 1.375rem); font-weight: 600; line-height: 1.35; }
+  h1 { font-size: clamp(2rem, 4.5vw, 3rem); font-weight: 750; letter-spacing: -0.035em; line-height: 1.1; text-wrap: balance; }
+  h2 { font-size: clamp(1.25rem, 2.6vw, 1.625rem); font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; text-wrap: balance; }
+  h3 { font-size: 1.0625rem; font-weight: 650; line-height: 1.35; }
   h4 { font-size: 1.125rem; font-weight: 600; line-height: 1.4; }
 
   p { margin: 0 0 1rem; }
@@ -179,12 +186,15 @@ body {
    Page fade-in animation
    ============================================================ */
 @keyframes fadeInUp {
-  from { opacity: 0; transform: translateY(10px); }
-  to   { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; }
+  to   { opacity: 1; }
 }
 
-.page-enter {
-  animation: fadeInUp 0.25s ease forwards;
+/* A page fades in when the route changes (the Transition in src/App.vue). The page it replaces leaves at once. */
+.page-enter-active { animation: fadeInUp 0.3s ease both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter-active { animation: none; }
 }
 
 /* ============================================================
@@ -200,4 +210,65 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .reveal { opacity: 1; transform: none; transition: none; }
+}
+
+/* ============================================================
+   Page standard (docs/style-guide.md)
+   Shared by every page: width, page head, section heads, lined lists, notes, and entrance motion.
+   ============================================================ */
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: 1.25rem; padding-right: 1.25rem; }
+
+/* An application or content page: one column of readable width under the navigation bar. */
+.page { max-width: 46rem; margin: 0 auto; padding: 2.5rem 1.25rem 4.5rem; }
+.page--narrow { max-width: 38rem; }
+.page--wide { max-width: 60rem; }
+
+.eyebrow { font-size: 0.8125rem; font-weight: 650; letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-primary); margin: 0 0 0.75rem; }
+.lede { font-size: 1.0625rem; line-height: 1.65; color: var(--color-text-2); max-width: 36rem; margin: 0; }
+.fine { font-size: 0.875rem; line-height: 1.55; color: var(--color-muted); margin: 0; }
+.number { font-variant-numeric: tabular-nums; }
+
+.page-head { margin-bottom: 2.5rem; }
+.page-head h1 { margin: 0 0 0.75rem; }
+/* A page head with one action beside the title. */
+.page-head--split { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1.25rem; }
+.page-head--split > :first-child { min-width: 0; flex: 1 1 18rem; }
+
+.back-link { display: inline-flex; align-items: center; gap: 0.375rem; min-height: 44px; margin: -0.75rem 0 0.75rem; padding: 0; border: 0; background: none; font: inherit; font-size: 0.9375rem; font-weight: 600; color: var(--color-primary); cursor: pointer; }
+.back-link:hover { text-decoration: underline; text-underline-offset: 0.25em; }
+
+/* A block of the page, separated from the one above by a thin line. */
+.page-section { padding-top: 2rem; margin-top: 2.5rem; border-top: 1px solid var(--color-border); }
+.page-section:first-of-type { margin-top: 0; }
+.section-head { max-width: 44rem; margin-bottom: 1.5rem; }
+.section-head h2 { margin: 0 0 0.5rem; }
+.section-head p:not(.eyebrow) { color: var(--color-text-2); line-height: 1.7; margin: 0; }
+
+/* A surface that groups a form or a few related elements. */
+.panel { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: clamp(1.25rem, 3.5vw, 2rem); }
+
+/* Lined rows: each item has a name, a detail, and one value or action on the right. */
+.rows { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--color-border); }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.75rem 1.25rem; padding: 1.25rem 0; border-top: 1px solid var(--color-border); }
+.row > * { min-width: 0; }
+
+.note { border-left: 3px solid var(--color-primary); padding: 0.25rem 0 0.25rem 1rem; color: var(--color-text); line-height: 1.65; margin: 0; }
+.note--muted { border-left-color: var(--color-border-2); color: var(--color-text-2); font-size: 0.9375rem; }
+
+.actions { display: flex; align-items: center; gap: 0.75rem 1.5rem; flex-wrap: wrap; }
+/* A link that looks like the main button, for public pages. Forms and application pages use BaseButton. */
+.button { display: inline-flex; align-items: center; min-height: 48px; padding: 0 1.25rem; border-radius: var(--radius-sm); background: var(--color-primary); color: var(--color-primary-foreground); font-weight: 650; transition: background-color 0.2s ease; }
+.button:hover { background: var(--color-primary-hover); text-decoration: none; }
+.text-link { font-weight: 600; text-underline-offset: 0.25em; }
+
+/* Entrance of what is already on screen when a page opens: page heads and the first rows.
+   `--i` staggers the items of a list by 70 ms, like v-reveal does for what scrolls into view. */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+.rise { animation: rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 70ms); }
+
+@media (prefers-reduced-motion: reduce) {
+  .rise { animation: none; }
 }

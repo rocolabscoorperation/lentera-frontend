@@ -19,12 +19,14 @@ withDefaults(defineProps<Props>(), {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  padding: 0.25rem 0.625rem;
-  border-radius: 9999px;
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--radius-sm);
   font-size: 0.8125rem;
-  font-weight: 600;
-  line-height: 1;
-  white-space: nowrap;
+  font-weight: 650;
+  line-height: 1.3;
+  /* A long label, such as a placement with its note, wraps instead of pushing the row wider. */
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .badge--default  { background: var(--color-surface-2); color: var(--color-text-2); }

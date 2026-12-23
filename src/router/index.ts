@@ -98,8 +98,11 @@ const routes: RouteRecordRaw[] = [
 const router = createRouter({
   history: createWebHistory(),
   routes,
-  scrollBehavior(_to, _from, savedPosition) {
+  scrollBehavior(to, _from, savedPosition) {
     if (savedPosition) return savedPosition
+    // A link to a section (the guide's table of contents, "Lihat apa yang ditanyakan" on the home page)
+    // stops below the navigation bar. Without this, every such link scrolled back to the top.
+    if (to.hash) return { el: to.hash, top: 80 }
     return { top: 0 }
   },
 })
@@ -124,8 +127,9 @@ router.beforeEach(async (to) => {
     return { name: 'login', query: { redirect: to.fullPath } }
   }
 
+  // A signed-in user who opens the login or register page goes to the home page, not to the profile form.
   if (to.meta.requiresGuest && auth.isAuthenticated) {
-    return { name: 'profile' }
+    return { name: 'home' }
   }
 })
 

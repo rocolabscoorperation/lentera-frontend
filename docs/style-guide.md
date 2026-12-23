@@ -2,7 +2,25 @@
 
 Panduan ini merangkum gaya Beranda (`src/views/HomeView.vue`) supaya halaman lain terlihat dan terbaca sama. Panduan (`src/views/GuideView.vue`) sudah mengikutinya dan bisa dipakai sebagai contoh kedua.
 
-Yang sudah menjadi milik bersama: token warna di `src/style.css`, direktif `v-reveal`, dan data instrumen di `src/content/instrument.ts`. Kelas-kelas lain di bawah ini masih berada di dalam `<style scoped>` Beranda dan Panduan. Salin polanya ke halaman baru; bila sebuah pola sudah dipakai di tiga halaman, pindahkan ke `src/style.css`.
+Yang sudah menjadi milik bersama: token warna di `src/style.css`, direktif `v-reveal`, data instrumen di `src/content/instrument.ts`, dan kelas standar halaman di `src/style.css` (lihat [Kelas bersama](#kelas-bersama)). Kelas lain di bawah ini masih berada di dalam `<style scoped>` Beranda dan Panduan. Salin polanya ke halaman baru; bila sebuah pola sudah dipakai di tiga halaman, pindahkan ke `src/style.css`.
+
+## Kelas bersama
+
+Semua halaman selain Beranda dan Panduan dibangun dari kelas berikut, yang ada di `src/style.css`.
+
+| Kelas | Dipakai untuk |
+| --- | --- |
+| `.page`, `.page--narrow`, `.page--wide` | Pembungkus halaman aplikasi: satu kolom selebar 46rem (38rem untuk form, 60rem untuk isi lebar) |
+| `.page-head`, `.page-head--split` | Kepala halaman: `.eyebrow`, `h1`, lalu `.lede`. Varian `--split` menaruh satu tombol di samping judul |
+| `.page-section`, `.section-head` | Bagian halaman yang dipisah garis atas, dengan label kecil dan `h2` |
+| `.panel` | Permukaan putih bergaris untuk form |
+| `.rows`, `.row` | Daftar baris bergaris: isi di kiri, satu nilai atau tindakan di kanan |
+| `.note`, `.note--muted` | Catatan penting dan catatan batasan |
+| `.actions`, `.button`, `.text-link`, `.back-link` | Tindakan di akhir bagian, tautan berbentuk tombol, tautan teks, dan tautan kembali |
+| `.eyebrow`, `.lede`, `.fine`, `.number` | Label kecil, pembuka, keterangan, dan angka sejajar |
+| `.rise` | Kemunculan isi yang sudah terlihat saat halaman dibuka (lihat [Gerak](#gerak)) |
+
+Ukuran dasar `h1`, `h2`, dan `h3` di `src/style.css` sudah mengikuti tabel tipografi di bawah, jadi halaman aplikasi tidak perlu menulis ulang ukuran judul. Skor ditulis lewat `formatScore` di `src/utils/score.ts`.
 
 ## Prinsip
 
@@ -158,7 +176,9 @@ Foto potret dengan perbandingan 4:5, `object-fit: cover`, sudut `--radius-sm`. T
 
 | Efek | Kapan dipakai | Cara |
 | --- | --- | --- |
-| Muncul saat masuk layar | Kepala bagian dan butir daftar di halaman publik | Direktif `v-reveal` |
+| Muncul saat halaman dibuka | Kepala halaman dan isi pertama yang sudah terlihat, di semua halaman | Kelas `.rise`; urutan diatur dengan `style="--i: 1"`, selisih 70 ms |
+| Muncul saat masuk layar | Kepala bagian dan butir daftar yang berada di bawah lipatan | Direktif `v-reveal` |
+| Halaman berganti | Setiap perpindahan rute | `Transition` bernama `page` di `src/App.vue`, pudar masuk 0,3 detik |
 | Berurutan | Butir dalam satu baris atau daftar | `v-reveal="index"`, selisih 70 ms tiap butir |
 | Batang terisi | Nilai yang dibandingkan antarbaris | `transform: scaleX()` yang dipicu kelas `is-visible` |
 | Menempel saat digulir | Penunjang yang menemani teks panjang di sebelahnya (skala, daftar isi) | `position: sticky; top: 6rem`, hanya dari 900 px |
@@ -182,7 +202,8 @@ Aturan:
 - Durasi 0,2–0,45 detik untuk perubahan status dan 0,6–0,9 detik untuk kemunculan; garis yang tergambar boleh sampai 1,4 detik. Kurva kemunculan: `cubic-bezier(0.2, 0.7, 0.2, 1)`.
 - Kemunculan dan perpindahan memakai `opacity` dan `transform`. Perubahan warna latar atau garis hanya untuk status aktif.
 - Setiap animasi baru harus dimatikan di dalam `@media (prefers-reduced-motion: reduce)`. Untuk `v-reveal` ini sudah diatur di `src/style.css`.
-- Jangan pakai `v-reveal` pada isi yang sudah terlihat saat halaman dibuka (bagian pembuka), pada form, atau pada halaman aplikasi tempat orang bekerja: profil, pengisian asesmen, hasil.
+- Isi yang sudah terlihat saat halaman dibuka memakai `.rise`, bukan `v-reveal`.
+- Di halaman aplikasi, `v-reveal` hanya untuk daftar dan bagian yang dibaca (riwayat, hasil, daftar sekolah, daftar anak). Form, pilihan jawaban, dan tombol tidak dianimasikan saat muncul, supaya orang yang sedang mengisi tidak menunggu.
 - Tidak ada animasi berulang, paralaks, atau angka yang menghitung naik.
 
 ## Menulis teks

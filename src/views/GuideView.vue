@@ -17,8 +17,16 @@ const sections = [
 // The table of contents marks the section that is crossing the upper part of the screen.
 const active = ref(sections[0].id)
 let observer: IntersectionObserver | null = null
+let chosenUntil = 0
+function choose(id: string) {
+  active.value = id
+  chosenUntil = Date.now() + 1000
+}
 onMounted(() => {
   observer = new IntersectionObserver((entries) => {
+    // Just after a click the chosen section stays marked: the last ones are too short to reach the band the
+    // observer watches, and the sections scrolled past on the way would take the mark.
+    if (Date.now() < chosenUntil) return
     for (const entry of entries) {
       if (entry.isIntersecting) active.value = entry.target.id
     }
@@ -33,7 +41,7 @@ onBeforeUnmount(() => observer?.disconnect())
 
 <template>
   <div class="guide">
-    <header class="guide-head">
+    <header class="guide-head rise">
       <p class="eyebrow">Panduan</p>
       <h1>Cara memakai LENTERA dan membaca hasilnya</h1>
       <p>Dari menyiapkan akun sampai memahami angka di halaman hasil. Semua aturan di sini mengikuti instrumen yang dipakai asesmen.</p>
@@ -43,7 +51,7 @@ onBeforeUnmount(() => observer?.disconnect())
       <nav class="toc" aria-label="Daftar isi panduan">
         <ol>
           <li v-for="(section, index) in sections" :key="section.id">
-            <a :href="`#${section.id}`" :class="{ 'is-active': active === section.id }" :aria-current="active === section.id ? 'true' : undefined">
+            <a :href="`#${section.id}`" @click="choose(section.id)" :class="{ 'is-active': active === section.id }" :aria-current="active === section.id ? 'true' : undefined">
               <span>{{ index + 1 }}</span>{{ section.title }}
             </a>
           </li>
@@ -71,7 +79,7 @@ onBeforeUnmount(() => observer?.disconnect())
               <strong>Lengkapi profil dan tandai lokasi rumah.</strong> Di halaman Profil, ketuk peta, geser penandanya, atau pakai tombol
               "Gunakan lokasi saya", lalu simpan. Lokasi dipakai untuk mencari sekolah terdekat. Tanpa lokasi, sekolah tetap tampil tetapi tidak diurutkan.
             </li>
-            <li><strong>Tambahkan data anak:</strong> nama atau inisial, tanggal lahir, dan jenis kelamin. Satu akun bisa memuat lebih dari satu anak.</li>
+            <li><strong>Tambahkan data anak:</strong> nama atau inisial, tanggal lahir, dan jenis kelamin. Satu akun untuk satu anak.</li>
           </ol>
           <p class="note">
             Tandai lokasi rumah sebelum mengirim asesmen. Sekolah terdekat dihitung saat asesmen dikirim, dan hasil yang sudah ada tidak berubah bila lokasi diganti kemudian.
@@ -186,7 +194,7 @@ onBeforeUnmount(() => observer?.disconnect())
             <li><strong>Bukan alat diagnosis.</strong> LENTERA tidak menetapkan apakah seorang anak memiliki autisme dan tidak menggantikan penilaian psikolog, dokter, atau terapis.</li>
             <li><strong>Bukan satu-satunya dasar.</strong> Hasil mendukung keputusan penempatan dan perlu dibicarakan dengan sekolah serta profesional yang mengenal anak.</li>
             <li><strong>Bergantung pada jawaban.</strong> Hasil hanya seakurat pengamatan yang dipakai untuk menjawab.</li>
-            <li><strong>Prototipe penelitian.</strong> LENTERA dikembangkan sebagai bagian dari penelitian skripsi.</li>
+            <li><strong>Berbasis penelitian.</strong> Instrumen dan aturan penempatan LENTERA disusun dalam penelitian skripsi.</li>
           </ul>
           <RouterLink class="guide-action" to="/assessment">Mulai asesmen</RouterLink>
         </section>
@@ -202,7 +210,7 @@ onBeforeUnmount(() => observer?.disconnect())
 h1 { font-size: clamp(2rem, 4.5vw, 3rem); font-weight: 750; letter-spacing: -0.035em; line-height: 1.1; margin: 0 0 1rem; text-wrap: balance; }
 .guide-head p:last-child { font-size: 1.0625rem; color: var(--color-text-2); line-height: 1.65; margin: 0; }
 
-.guide-body { display: grid; gap: 2.5rem; }
+.guide-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.5rem; }
 .toc ol { list-style: none; margin: 0; padding: 0; display: flex; gap: 0.25rem; overflow-x: auto; }
 .toc a { display: flex; gap: 0.5rem; align-items: baseline; padding: 0.5rem 0.75rem; border-radius: var(--radius-sm); color: var(--color-text-2); font-size: 0.9375rem; font-weight: 500; white-space: nowrap; transition: background-color 0.2s ease, color 0.2s ease; }
 .toc a:hover { text-decoration: none; background: var(--color-surface-2); }
@@ -235,7 +243,7 @@ td.number:first-child, th.number:first-child { text-align: left; width: 3.5rem; 
 .guide-action:hover { background: var(--color-primary-hover); text-decoration: none; }
 
 @media (min-width: 900px) {
-  .guide-body { grid-template-columns: 15rem 1fr; gap: 4rem; align-items: start; }
+  .guide-body { grid-template-columns: 15rem minmax(0, 1fr); gap: 4rem; align-items: start; }
   /* The table of contents stays beside the text while it scrolls. */
   .toc { position: sticky; top: 6rem; }
   .toc ol { flex-direction: column; overflow: visible; }

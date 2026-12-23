@@ -2,6 +2,7 @@
 import { ref, watch } from 'vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
+import BaseDatePicker from '@/components/ui/BaseDatePicker.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseAlert from '@/components/ui/BaseAlert.vue'
 import type { Child, CreateChildRequest } from '@/types/profile/child'
@@ -57,6 +58,11 @@ watch(
   { immediate: true },
 )
 
+// A message goes away once its field is filled in, instead of staying until the next submit.
+watch(() => form.value.name, () => { errors.value.name = '' })
+watch(() => form.value.birthDate, () => { errors.value.birthDate = '' })
+watch(() => form.value.gender, () => { errors.value.gender = '' })
+
 function validate(): boolean {
   errors.value = { name: '', birthDate: '', gender: '' }
   let valid = true
@@ -70,7 +76,7 @@ function validate(): boolean {
     valid = false
   }
   else if (form.value.birthDate > todayInputDate()) {
-    errors.value.birthDate = 'Tanggal lahir tidak boleh di masa depan'
+    errors.value.birthDate = 'Tanggal lahir tidak boleh melewati hari ini'
     valid = false
   }
   if (!form.value.gender) {
@@ -98,17 +104,16 @@ function handleSubmit() {
 
       <BaseInput
         v-model="form.name"
-        label="Nama Anak"
+        label="Nama anak"
         placeholder="Masukkan nama lengkap"
         :error="errors.name"
         required
         autocomplete="off"
       />
 
-      <BaseInput
+      <BaseDatePicker
         v-model="form.birthDate"
-        label="Tanggal Lahir"
-        type="date"
+        label="Tanggal lahir"
         :max="todayInputDate()"
         :error="errors.birthDate"
         required
@@ -116,7 +121,7 @@ function handleSubmit() {
 
       <BaseSelect
         v-model="form.gender"
-        label="Jenis Kelamin"
+        label="Jenis kelamin"
         placeholder="Pilih jenis kelamin"
         :options="genderOptions"
         :error="errors.gender"
@@ -128,7 +133,7 @@ function handleSubmit() {
           Batal
         </BaseButton>
         <BaseButton type="submit" variant="primary" :loading="props.isLoading">
-          {{ props.child ? 'Simpan Perubahan' : 'Tambah Anak' }}
+          {{ props.child ? 'Simpan perubahan' : 'Tambah anak' }}
         </BaseButton>
       </div>
     </div>

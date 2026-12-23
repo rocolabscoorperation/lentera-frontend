@@ -11,7 +11,8 @@
   },
   "dependencies": {
     "@iconify/vue": "^5.0.6",
-    "@turf/boolean-point-in-polygon": "^7.5.1",
+    "@internationalized/date": "^3.12.4",
+    "@lucide/vue": "^1.96.0",
     "@turf/circle": "^7.5.1",
     "@turf/helpers": "^7.5.1",
     "@vueuse/core": "^15.1.0",

@@ -42,11 +42,11 @@ const props = withDefaults(defineProps<Props>(), {
   justify-content: center;
   gap: 0.5rem;
   font-family: inherit;
-  font-weight: 600;
-  border-radius: var(--radius-md);
+  font-weight: 650;
+  border-radius: var(--radius-sm);
   border: 1px solid transparent;
   cursor: pointer;
-  transition: background-color 0.15s, color 0.15s, border-color 0.15s, opacity 0.15s;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
   white-space: nowrap;
   line-height: 1;
 }
@@ -57,9 +57,9 @@ const props = withDefaults(defineProps<Props>(), {
 }
 
 /* Sizes */
-.base-btn--sm { padding: 0.5rem 1rem; font-size: 0.875rem; min-height: 36px; }
-.base-btn--md { padding: 0.625rem 1.25rem; font-size: 1rem; min-height: 44px; }
-.base-btn--lg { padding: 0.875rem 1.75rem; font-size: 1.0625rem; min-height: 52px; }
+.base-btn--sm { padding: 0 1rem; font-size: 0.875rem; min-height: 40px; }
+.base-btn--md { padding: 0 1.25rem; font-size: 1rem; min-height: 48px; }
+.base-btn--lg { padding: 0 1.5rem; font-size: 1rem; min-height: 52px; }
 
 /* Variants */
 .base-btn--primary {
@@ -75,10 +75,11 @@ const props = withDefaults(defineProps<Props>(), {
 .base-btn--secondary {
   background: var(--color-surface);
   color: var(--color-primary);
-  border-color: var(--color-primary);
+  border-color: var(--color-border-2);
 }
 .base-btn--secondary:hover:not(:disabled) {
   background: var(--color-primary-light);
+  border-color: var(--color-primary);
 }
 
 .base-btn--ghost {

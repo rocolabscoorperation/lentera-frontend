@@ -1,33 +1,18 @@
-<script setup lang="ts">
-import { useRouter } from 'vue-router'
-import BaseButton from '@/components/ui/BaseButton.vue'
-
-const router = useRouter()
-</script>
-
 <template>
-  <div class="not-found">
-    <h1 class="nf-title">404</h1>
-    <h2 class="nf-subtitle">Halaman Tidak Ditemukan</h2>
-    <p class="nf-desc">Maaf, halaman yang Anda cari tidak ada atau telah dipindahkan.</p>
-    <BaseButton variant="primary" size="lg" @click="router.push('/')">
-      Kembali ke Beranda
-    </BaseButton>
+  <div class="page not-found">
+    <header class="page-head rise">
+      <p class="eyebrow">Halaman tidak ditemukan</p>
+      <h1>404</h1>
+      <p class="lede">Halaman yang Anda cari tidak tersedia atau telah dipindahkan.</p>
+    </header>
+    <div class="actions rise" style="--i: 1">
+      <RouterLink class="button" to="/">Kembali ke Beranda</RouterLink>
+      <RouterLink class="text-link" to="/panduan">Baca panduan</RouterLink>
+    </div>
   </div>
 </template>
 
 <style scoped>
-.not-found {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  min-height: 60vh;
-  padding: 2rem 1rem;
-}
-
-.nf-title { font-size: 6rem; font-weight: 900; color: var(--color-primary); margin: 0; line-height: 1; }
-.nf-subtitle { font-size: 1.5rem; font-weight: 700; color: var(--color-text); margin: 1rem 0 0.5rem; }
-.nf-desc { font-size: 1rem; color: var(--color-muted); margin: 0 0 2rem; max-width: 400px; }
+.not-found { min-height: 60vh; display: flex; flex-direction: column; justify-content: center; }
+h1 { font-size: clamp(4rem, 14vw, 7rem); letter-spacing: -0.05em; line-height: 1; font-variant-numeric: tabular-nums; }
 </style>

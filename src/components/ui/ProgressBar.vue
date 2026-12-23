@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Progress } from '@/components/ui/progress'
 interface Props {
   value: number
   max?: number
@@ -22,19 +23,12 @@ const percentage = () => Math.min(100, Math.max(0, (props.value / props.max) * 1
         {{ props.value }} / {{ props.max }}
       </span>
     </div>
-    <div
-      class="progress-track"
-      role="progressbar"
-      :aria-valuenow="props.value"
-      :aria-valuemin="0"
-      :aria-valuemax="props.max"
+    <Progress
+      :model-value="percentage()"
+      class="bg-border"
       :aria-label="props.label"
-    >
-      <div
-        class="progress-fill"
-        :style="{ width: `${percentage()}%` }"
-      />
-    </div>
+      :aria-valuetext="`${props.value} dari ${props.max}`"
+    />
   </div>
 </template>
 
@@ -58,17 +52,4 @@ const percentage = () => Math.min(100, Math.max(0, (props.value / props.max) * 1
   color: var(--color-muted);
 }
 
-.progress-track {
-  height: 8px;
-  background: var(--color-border);
-  border-radius: 9999px;
-  overflow: hidden;
-}
-
-.progress-fill {
-  height: 100%;
-  background: var(--color-primary);
-  border-radius: 9999px;
-  transition: width 0.3s ease;
-}
 </style>

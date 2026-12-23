@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
+import BaseDatePicker from '@/components/ui/BaseDatePicker.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseAlert from '@/components/ui/BaseAlert.vue'
 import LocationMap from '@/components/map/LocationMap.vue'
@@ -84,7 +85,7 @@ function validate(): boolean {
   let valid = true
 
   if (!form.value.name.trim()) { errors.value.name = 'Nama wajib diisi'; valid = false }
-  if (form.value.birthDate > todayInputDate()) { errors.value.birthDate = 'Tanggal lahir tidak boleh di masa depan'; valid = false }
+  if (form.value.birthDate > todayInputDate()) { errors.value.birthDate = 'Tanggal lahir tidak boleh melewati hari ini'; valid = false }
 
   return valid
 }
@@ -103,7 +104,7 @@ function handleSubmit() {
 
 function requestLocation() {
   if (!navigator.geolocation) {
-    locationStatus.value = 'Perangkat ini tidak mendukung lokasi. Alamat tetap dapat diisi manual.'
+    locationStatus.value = 'Perangkat ini tidak mendukung lokasi. Alamat tetap dapat diisi secara manual.'
     return
   }
   locating.value = true
@@ -129,23 +130,22 @@ function requestLocation() {
 
       <!-- Phone number (read-only — from users table) -->
       <div class="form-field">
-        <label class="form-label">Nomor Telepon <span class="form-badge">Akun</span></label>
+        <label class="form-label">Nomor telepon <span class="form-badge">Akun</span></label>
         <p class="form-readonly">{{ props.phoneNumber ?? '—' }}</p>
         <p class="form-hint-text">Nomor telepon tidak dapat diubah dari halaman ini.</p>
       </div>
 
       <BaseInput
         v-model="form.name"
-        label="Nama Lengkap"
+        label="Nama lengkap"
         placeholder="Masukkan nama lengkap"
         :error="errors.name"
         required
       />
 
-      <BaseInput
+      <BaseDatePicker
         v-model="form.birthDate"
-        label="Tanggal Lahir"
-        type="date"
+        label="Tanggal lahir"
         :max="todayInputDate()"
         :hint="derivedAge() ? `Usia saat ini: ${derivedAge()}` : undefined"
         :error="errors.birthDate"
@@ -153,7 +153,7 @@ function requestLocation() {
 
       <BaseSelect
         v-model="form.gender"
-        label="Jenis Kelamin"
+        label="Jenis kelamin"
         :options="genderOptions"
       />
 
@@ -167,7 +167,7 @@ function requestLocation() {
         <p class="form-label">Lokasi tempat tinggal (opsional)</p>
         <p class="form-hint-text">
           Ketuk peta untuk menandai tempat tinggal, geser penandanya, atau gunakan lokasi perangkat.
-          Lokasi dipakai untuk mencari sekolah terdekat dan dikirim saat profil disimpan.
+          Lokasi digunakan untuk mencari sekolah terdekat dan dikirim saat profil disimpan.
           Lingkaran menunjukkan jarak {{ DEFAULT_RADIUS_KM }} km dari tempat tinggal.
         </p>
         <LocationMap
@@ -179,7 +179,7 @@ function requestLocation() {
         />
         <div class="location-actions">
           <BaseButton type="button" variant="secondary" :loading="locating" @click="requestLocation">
-            Gunakan lokasi saya
+            Gunakan lokasi perangkat
           </BaseButton>
           <BaseButton v-if="home" type="button" variant="ghost" @click="setHome(null, 'Lokasi dihapus. Simpan profil untuk menerapkannya.')">
             Hapus lokasi
@@ -190,7 +190,7 @@ function requestLocation() {
 
       <div class="parent-form-actions">
         <BaseButton type="submit" variant="primary" full :loading="props.isLoading">
-          Simpan Profil
+          Simpan profil
         </BaseButton>
       </div>
     </div>

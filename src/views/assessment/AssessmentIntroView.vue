@@ -7,7 +7,6 @@ import AssessmentNavigation from '@/components/assessment/AssessmentNavigation.v
 import AssessmentReview from '@/components/assessment/AssessmentReview.vue'
 import BaseAlert from '@/components/ui/BaseAlert.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
-import BaseCard from '@/components/ui/BaseCard.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
 import LoadingState from '@/components/ui/LoadingState.vue'
@@ -36,6 +35,8 @@ const optionsError = ref('')
 const sectionStart = ref<number>()
 const startedSections = new Set<number>()
 const fillingSkipped = ref(false)
+// The question last opened from the summary, so the summary reopens on its section.
+const editedIndex = ref<number>()
 const panel = ref<HTMLElement | null>(null)
 const sheet = ref<HTMLElement | null>(null)
 const reload = ref(0)
@@ -94,14 +95,14 @@ const nextQuestionIndex = computed(() => {
 })
 const nextLabel = computed(() => {
   if (assessment.allAnswered || nextQuestionIndex.value === assessment.currentIndex) return 'Periksa jawaban'
-  if (fillingSkipped.value || nextQuestionIndex.value < assessment.currentIndex) return 'Isi yang terlewat'
-  return currentAnswer.value == null ? 'Lewati dulu' : 'Lanjut'
+  if (fillingSkipped.value || nextQuestionIndex.value < assessment.currentIndex) return 'Lengkapi yang terlewat'
+  return currentAnswer.value == null ? 'Lewati sementara' : 'Lanjut'
 })
 
 const isFilling = () => phase.value === 'questions' || phase.value === 'review'
 function confirmLeave() {
   if (assessment.isSubmitting) return false
-  return !isFilling() || window.confirm('Isian yang belum tersimpan akan hilang. Tinggalkan asesmen?')
+  return !isFilling() || window.confirm('Jawaban yang belum dikirim akan hilang. Tinggalkan asesmen?')
 }
 
 onBeforeRouteLeave((to) => to.name === 'login' || confirmLeave())
@@ -131,6 +132,7 @@ watch([() => route.params.id, () => route.query.childId, () => route.query.attem
     phase.value = 'intro'
     sectionStart.value = undefined
     startedSections.clear()
+    editedIndex.value = undefined
     fillingSkipped.value = false
     reloadingOptions.value = false
     optionsError.value = ''
@@ -144,13 +146,13 @@ watch([() => route.params.id, () => route.query.childId, () => route.query.attem
     try {
       if (!isEntityId(assessmentId) || !isEntityId(childId) ||
           (attemptId !== undefined && !isEntityId(attemptId))) {
-        throw new Error('Tautan asesmen tidak lengkap atau tidak valid. Pilih anak dan template kembali.')
+        throw new Error('Tautan asesmen tidak lengkap atau tidak valid. Silakan pilih anak dan asesmen kembali.')
       }
       if (attemptId === undefined) {
         const [child, templates] = await Promise.all([getChild(childId), getAssessments()])
         if (!current) return
         template.value = templates.find((item) => String(item.id) === assessmentId) ?? null
-        if (!template.value) throw new Error('Template asesmen tidak tersedia.')
+        if (!template.value) throw new Error('Asesmen tidak tersedia.')
         assessment.setSelectedChild(child)
         return
       }
@@ -159,7 +161,7 @@ watch([() => route.params.id, () => route.query.childId, () => route.query.attem
       if (!current) return
       if (String(detail.attempt?.id) !== attemptId || String(detail.attempt?.childId) !== childId ||
           String(detail.attempt?.assessmentId) !== assessmentId) {
-        throw new Error('Percobaan tidak sesuai dengan anak atau template yang dipilih.')
+        throw new Error('Sesi asesmen tidak sesuai dengan anak atau asesmen yang dipilih.')
       }
       if (detail.attempt.status === 'completed') {
         const results = await getResults()
@@ -169,7 +171,7 @@ watch([() => route.params.id, () => route.query.childId, () => route.query.attem
         await router.replace({ name: 'result-detail', params: { id: result.id } })
         return
       }
-      if (detail.attempt.status !== 'in_progress') throw new Error('Percobaan ini tidak dapat dilanjutkan.')
+      if (detail.attempt.status !== 'in_progress') throw new Error('Sesi asesmen ini tidak dapat dilanjutkan.')
       assessment.loadAttempt(detail)
       phase.value = assessment.allAnswered ? 'review' : 'questions'
       if (phase.value === 'questions') openSectionIntro(assessment.currentIndex)
@@ -201,7 +203,7 @@ async function handleStart() {
   try {
     const started = await startAttempt(template.value.id, assessment.selectedChild.id)
     if (from !== route.fullPath) return
-    if (!isEntityId(started?.id)) throw new Error('API belum mengembalikan ID percobaan yang valid.')
+    if (!isEntityId(started?.id)) throw new Error('Asesmen belum dapat dimulai. Silakan coba lagi.')
     await router.replace({ name: 'assessment-intro', params: route.params, query: { ...route.query, attemptId: String(started.id) } })
   } catch (error) {
     if (from !== route.fullPath) return
@@ -226,7 +228,7 @@ async function handleReloadOptions() {
     await assessment.reloadQuestions()
   } catch (error) {
     if (assessment.attempt === activeAttempt) {
-      optionsError.value = (error as ApiError).message || 'Pilihan gagal dimuat ulang. Coba lagi.'
+      optionsError.value = (error as ApiError).message || 'Pilihan gagal dimuat ulang. Silakan coba lagi.'
     }
   } finally {
     if (assessment.attempt === activeAttempt) reloadingOptions.value = false
@@ -281,6 +283,7 @@ function advance() {
 }
 
 function editAnswer(index: number) {
+  editedIndex.value = index
   phase.value = 'questions'
   goToQuestion(index)
 }
@@ -301,30 +304,33 @@ async function handleSubmit() {
 </script>
 
 <template>
-  <div class="mx-auto px-4 pt-5 pb-10 sm:pt-8"
+  <div class="mx-auto px-5 pt-8 pb-16 sm:pt-10"
     :class="isFilling() ? 'max-w-[820px]' : 'max-w-[680px]'">
-    <LoadingState v-if="loading" message="Memuat asesmen..." />
-    <div v-else-if="loadError" class="text-center">
+    <LoadingState v-if="loading" message="Memuat asesmen…" />
+    <div v-else-if="loadError" class="grid gap-4">
       <ErrorState :message="loadError" @retry="reload++" />
-      <RouterLink :to="{ name: 'assessment' }">Kembali ke pilihan asesmen</RouterLink>
+      <RouterLink class="text-link" :to="{ name: 'assessment' }">← Kembali ke pilihan asesmen</RouterLink>
     </div>
 
-    <section v-else-if="phase === 'intro' && template" class="flex flex-col gap-4">
-      <h1>{{ template.name ?? 'Asesmen' }}</h1>
-      <p v-if="template.version">Versi {{ template.version }}</p>
-      <p class="m-0"><strong>Anak yang mengikuti asesmen</strong> {{ childName }}</p>
-      <BaseCard v-if="template.description" padding="md">
-        <p class="m-0 whitespace-pre-line">{{ template.description }}</p>
-      </BaseCard>
-      <p class="m-0 text-sm text-muted-foreground">
-        Anda bisa melewati pertanyaan dan kembali sebelum mengirim. Isian yang belum dikirim akan hilang jika halaman ditutup.
+    <section v-else-if="phase === 'intro' && template" class="flex flex-col gap-5">
+      <RouterLink class="back-link self-start" :to="{ name: 'assessment' }">← Pilih anak atau asesmen lain</RouterLink>
+      <header class="rise">
+        <p class="eyebrow">Asesmen<template v-if="template.version"> · Versi {{ template.version }}</template></p>
+        <h1 class="mb-3">{{ template.name ?? 'Asesmen' }}</h1>
+        <p v-if="template.description" class="lede whitespace-pre-line">{{ template.description }}</p>
+      </header>
+      <dl class="intro-facts rise" style="--i: 1">
+        <div><dt>Anak yang mengikuti asesmen</dt><dd>{{ childName ?? '—' }}</dd></div>
+      </dl>
+      <p class="note note--muted rise" style="--i: 2">
+        Anda dapat melewati pertanyaan dan kembali mengisinya sebelum mengirim. Jawaban yang belum dikirim akan hilang apabila halaman ditutup.
       </p>
       <BaseAlert v-if="cooldownUntil" variant="warning">
         Anda dapat mencoba kembali pada {{ formatDateTime(cooldownUntil) }}.
       </BaseAlert>
       <BaseAlert v-if="actionError" variant="danger">{{ actionError }}</BaseAlert>
       <BaseButton variant="primary" size="lg" full :loading="starting" @click="handleStart">
-        {{ cooldownUntil || actionError ? 'Coba Lagi' : 'Mulai Asesmen' }}
+        {{ cooldownUntil || actionError ? 'Coba lagi' : 'Mulai asesmen' }}
       </BaseButton>
     </section>
 
@@ -337,9 +343,10 @@ async function handleSubmit() {
         <AssessmentProgress :answered="assessment.answeredCount" :total="assessment.totalQuestions" />
       </header>
 
+
       <div v-if="sectionIntro" ref="panel" class="section-intro">
         <div>
-          <p class="mb-2 text-sm font-semibold text-primary">
+          <p class="eyebrow">
             Bagian {{ sections.indexOf(sectionIntro) + 1 }} dari {{ sections.length }} · {{ sectionIntro.count }} pertanyaan
           </p>
           <h2 tabindex="-1">{{ sectionIntro.category }}</h2>
@@ -351,7 +358,7 @@ async function handleSubmit() {
           <div>
             <h3 class="text-base">Profil cara komunikasi anak <span class="text-sm font-normal text-muted-foreground">(opsional)</span></h3>
             <p class="mt-1 mb-0 text-sm text-muted-foreground">
-              Informasi pendukung untuk menentukan dukungan komunikasi di kelas. Isian ini hanya tersedia selama pengisian.
+              Informasi pendukung untuk menentukan dukungan komunikasi di kelas. Isian ini hanya tersedia selama pengisian asesmen.
             </p>
           </div>
           <BaseSelect v-model="communication" label="Cara komunikasi" :options="communicationOptions" />
@@ -386,7 +393,7 @@ async function handleSubmit() {
 
         <div class="grid gap-2">
           <p v-if="currentAnswer == null" class="m-0 text-sm text-muted-foreground">
-            Belum sempat mengamati? Amati sebentar atau tanyakan kepada guru atau terapis anak.
+            Belum pernah mengamati perilaku ini? Amati terlebih dahulu atau tanyakan kepada guru atau terapis anak.
           </p>
           <AssessmentNavigation
             :can-prev="!reloadingOptions && (assessment.currentIndex > 0 || assessment.currentIndex === communicationIndex)"
@@ -405,13 +412,14 @@ async function handleSubmit() {
           :questions="assessment.questions"
           :answers="assessment.answers"
           :is-submitting="assessment.isSubmitting"
+          :focus-index="editedIndex"
           @go-to="editAnswer"
           @submit="handleSubmit"
         />
       </div>
     </section>
 
-    <LoadingState v-else-if="phase === 'done'" message="Memuat hasil asesmen..." />
+    <LoadingState v-else-if="phase === 'done'" message="Memuat hasil asesmen…" />
   </div>
 </template>
 
@@ -420,8 +428,21 @@ async function handleSubmit() {
   --sheet-padding: clamp(1rem, 3.5vw, 2.5rem);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   scroll-margin-top: calc(var(--nav-height) + 0.75rem);
+}
+
+.intro-facts { margin: 0; border-block: 1px solid var(--color-border); }
+.intro-facts div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 1.5rem; padding: 0.875rem 0; }
+.intro-facts dt { color: var(--color-muted); }
+.intro-facts dd { margin: 0; font-weight: 650; }
+
+/* Each question and section intro fades up as it replaces the previous one. */
+.question-content, .section-intro, .review-content { animation: rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
+
+@media (prefers-reduced-motion: reduce) {
+  .question-content, .section-intro, .review-content { animation: none; }
 }
 
 .sheet-header {

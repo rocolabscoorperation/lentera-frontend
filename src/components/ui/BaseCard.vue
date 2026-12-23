@@ -20,7 +20,6 @@ withDefaults(defineProps<Props>(), {
 .base-card {
   background: var(--color-surface);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sm);
 }
 
 .base-card--border {

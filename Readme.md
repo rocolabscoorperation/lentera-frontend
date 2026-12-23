@@ -1,6 +1,6 @@
 # LENTERA frontend
 
-Frontend Vue 3, Vite, dan TypeScript untuk prototipe sistem pendukung keputusan jalur pendidikan. Perhitungan DSS, otorisasi data, rekomendasi sekolah, dan PDF berada di backend Go.
+Frontend Vue 3, Vite, dan TypeScript untuk sistem pendukung keputusan jalur pendidikan. Perhitungan DSS, otorisasi data, rekomendasi sekolah, dan PDF berada di backend Go.
 
 ## Menjalankan
 

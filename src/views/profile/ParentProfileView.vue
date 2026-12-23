@@ -30,11 +30,12 @@ async function handleSubmit(data: UpdateParentProfileRequest) {
 </script>
 
 <template>
-  <div class="page-container">
-    <div class="page-header">
-      <h1 class="page-title">Profil Saya</h1>
-      <p class="page-subtitle">Kelola informasi akun dan data pribadi Anda.</p>
-    </div>
+  <div class="page page--narrow">
+    <header class="page-head rise">
+      <p class="eyebrow">Profil</p>
+      <h1>Profil saya</h1>
+      <p class="lede">Data diri Anda dan lokasi tempat tinggal. Lokasi digunakan untuk mengurutkan sekolah dari yang terdekat.</p>
+    </header>
 
     <LoadingState v-if="parentStore.isLoading && !parentStore.hasLoaded" />
 
@@ -44,7 +45,7 @@ async function handleSubmit(data: UpdateParentProfileRequest) {
       @retry="parentStore.fetchProfile()"
     />
 
-    <div v-else class="page-card">
+    <div v-else class="panel profile-panel rise" style="--i: 1">
       <BaseAlert v-if="parentStore.error" variant="danger">
         {{ parentStore.error.message }}
       </BaseAlert>
@@ -61,18 +62,5 @@ async function handleSubmit(data: UpdateParentProfileRequest) {
 </template>
 
 <style scoped>
-.page-container { max-width: 640px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
-.page-header { margin-bottom: 1.5rem; }
-.page-title { margin: 0 0 0.25rem; }
-.page-subtitle { color: var(--color-muted); font-size: 0.9375rem; margin: 0; }
-.page-card {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  padding: 1.5rem;
-  box-shadow: var(--shadow-sm);
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-}
+.profile-panel { display: flex; flex-direction: column; gap: 1.25rem; }
 </style>

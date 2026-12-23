@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useElementBounding, useWindowSize } from '@vueuse/core'
+import AnswerOptions from '@/components/assessment/AnswerOptions.vue'
 import { aspects, levels, sampleQuestion, scores, workedExample } from '@/content/instrument'
 import { author, examiners, type Person } from '@/content/people'
 import { vReveal } from '@/directives/reveal'
@@ -12,18 +13,20 @@ const start = computed(() => auth.isAuthenticated
   : { to: '/register', label: 'Buat akun dan mulai' })
 
 const sample = sampleQuestion
+const sampleOptions = sample.options.map((description, index) => ({ value: index + 1, description }))
 const chosen = ref(3)
 const mostItems = Math.max(...aspects.map((aspect) => aspect.items))
 
 // The author first, then the examiners. Initials stand in for a missing photo; titles after a comma are left out of them.
-const people = [...(author ? [author] : []), ...examiners]
+// A person appears once their name is filled in; with none filled in the section is not shown.
+const people = [...(author ? [author] : []), ...examiners].filter((person) => person.name.trim())
 const initials = (person: Person) => person.name.split(',')[0].split(/\s+/).filter((word) => /^\p{Lu}/u.test(word) && !word.endsWith('.'))
   .slice(0, 2).map((word) => word[0]).join('')
 
 const steps = [
   { title: 'Buat akun', text: 'Cukup nomor telepon dan kata sandi.' },
   { title: 'Lengkapi profil dan tandai rumah di peta', text: 'Lokasi rumah dipakai untuk mencari sekolah terdekat. Tanpa lokasi, sekolah ditampilkan tanpa urutan.' },
-  { title: 'Tambahkan data anak', text: 'Nama atau inisial, tanggal lahir, dan jenis kelamin. Satu akun dapat memuat lebih dari satu anak.' },
+  { title: 'Tambahkan data anak', text: 'Nama atau inisial, tanggal lahir, dan jenis kelamin. Satu akun untuk satu anak.' },
   { title: 'Jawab 48 pertanyaan', text: 'Pilih satu dari empat penjelasan yang paling menggambarkan anak saat ini. Semua pertanyaan wajib dijawab.' },
   { title: 'Baca hasil dan lihat sekolah', text: 'Hasil dan sekolah yang direkomendasikan tampil di layar. Laporan PDF memuat rekap per aspek dan semua jawaban Anda.' },
 ]
@@ -60,7 +63,7 @@ const progress = computed(() => height.value ? Math.min(1, Math.max(0, (viewport
     <!-- Hero -->
     <section class="hero">
       <div class="wrap hero-grid">
-        <div>
+        <div class="rise">
           <p class="kicker">Pendukung keputusan penempatan sekolah untuk anak dengan autisme</p>
           <h1>Kenali Kebutuhan,<br />Temukan Arah.</h1>
           <p class="lede">
@@ -69,18 +72,15 @@ const progress = computed(() => height.value ? Math.min(1, Math.max(0, (viewport
           </p>
           <div class="actions">
             <RouterLink class="button" :to="start.to">{{ start.label }}</RouterLink>
-            <a class="text-link" href="#pertanyaan">Lihat apa yang ditanyakan</a>
+            <RouterLink v-if="auth.isAuthenticated" class="text-link" to="/results">Lihat riwayat hasil</RouterLink>
+            <a v-else class="text-link" href="#pertanyaan">Lihat apa yang ditanyakan</a>
           </div>
         </div>
 
-        <fieldset class="sample">
+        <fieldset class="sample rise" style="--i: 2">
           <legend>Contoh pertanyaan · {{ sample.section }}</legend>
-          <p class="sample-question">{{ sample.question }}</p>
-          <label v-for="(option, index) in sample.options" :key="index" class="sample-option" :class="{ 'is-chosen': chosen === index + 1 }">
-            <input v-model="chosen" type="radio" name="contoh" :value="index + 1" />
-            <span class="sample-score">{{ index + 1 }}</span>
-            <span>{{ option }}</span>
-          </label>
+          <p id="contoh-pertanyaan" class="sample-question">{{ sample.question }}</p>
+          <AnswerOptions v-model="chosen" :options="sampleOptions" labelledby="contoh-pertanyaan" />
           <p class="sample-note">Hanya contoh. Pilihan di sini tidak disimpan.</p>
         </fieldset>
       </div>
@@ -264,8 +264,7 @@ const progress = computed(() => height.value ? Math.min(1, Math.max(0, (viewport
           <img v-if="person.photo" :src="person.photo" :alt="`Foto ${person.name}`" loading="lazy" width="480" height="600" />
           <span v-else class="person-initials" aria-hidden="true">{{ initials(person) }}</span>
           <p class="person-role">{{ person.role }}</p>
-          <h3 v-if="person.name">{{ person.name }}</h3>
-          <p v-else class="person-pending">Nama dan foto menyusul</p>
+          <h3>{{ person.name }}</h3>
           <p v-if="person.affiliation" class="person-affiliation">{{ person.affiliation }}</p>
         </li>
       </ul>
@@ -310,13 +309,6 @@ h3 { font-size: 1.0625rem; font-weight: 650; line-height: 1.35; margin: 0; }
 .sample { border: 1px solid var(--color-border-2); border-radius: var(--radius-md); padding: 1.25rem; margin: 0; min-width: 0; background: var(--color-background); }
 .sample legend { padding: 0 0.5rem; font-size: 0.8125rem; font-weight: 650; color: var(--color-muted); }
 .sample-question { font-weight: 650; line-height: 1.45; margin: 0 0 1rem; }
-.sample-option { display: grid; grid-template-columns: auto 1fr; gap: 0.75rem; padding: 0.75rem; border: 1px solid transparent; border-radius: var(--radius-sm); font-size: 0.875rem; line-height: 1.5; color: var(--color-text-2); cursor: pointer; transition: background-color 0.2s ease, border-color 0.2s ease; }
-.sample-option input { position: absolute; opacity: 0; }
-.sample-option:hover { background: var(--color-surface); }
-.sample-option.is-chosen { background: var(--color-surface); border-color: var(--color-primary); color: var(--color-text); }
-.sample-option:has(:focus-visible) { outline: 2px solid var(--color-primary); outline-offset: 2px; }
-.sample-score { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 50%; border: 1.5px solid var(--color-border-2); font-weight: 700; font-size: 0.8125rem; color: var(--color-muted); transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease; }
-.is-chosen .sample-score { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
 .sample-note { font-size: 0.8125rem; color: var(--color-muted); margin: 0.75rem 0 0; }
 
 /* Figures */
@@ -395,7 +387,7 @@ h3 { font-size: 1.0625rem; font-weight: 650; line-height: 1.35; margin: 0; }
 .person-initials { display: grid; place-items: center; font-size: clamp(2rem, 6vw, 3rem); font-weight: 700; letter-spacing: -0.02em; color: var(--color-muted); }
 .person-role { font-size: 0.8125rem; font-weight: 650; letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-primary); margin: 0 0 0.25rem; }
 .person--author .person-role { color: var(--color-text); }
-.person-affiliation, .person-pending { margin: 0.25rem 0 0; font-size: 0.875rem; color: var(--color-muted); line-height: 1.5; }
+.person-affiliation { margin: 0.25rem 0 0; font-size: 0.875rem; color: var(--color-muted); line-height: 1.5; }
 
 /* Closing */
 .closing { padding-top: 5rem; padding-bottom: 6rem; }

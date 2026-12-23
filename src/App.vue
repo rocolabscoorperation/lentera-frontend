@@ -12,7 +12,13 @@ const layout = computed(() => route.meta.layout === 'auth' ? AuthLayout : MainLa
 
 <template>
   <component :is="layout">
-    <RouterView />
+    <RouterView v-slot="{ Component }">
+      <!-- Keyed by route name: a page fades in when the route changes, not when only its query does.
+           `out-in` removes the old page first, so two pages are never on screen together. -->
+      <Transition name="page" mode="out-in" appear>
+        <component :is="Component" :key="route.name" />
+      </Transition>
+    </RouterView>
   </component>
   <Toaster position="bottom-center" rich-colors />
 </template>
