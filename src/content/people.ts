@@ -28,10 +28,10 @@ export const supervisors: Person[] = [
 // Not known yet. Add them as `{ name: '…', role: 'Penguji 1', photo: '/tim/<file>' }`.
 export const examiners: Person[] = []
 
-// How to reach the researcher, shown on the Contact page. `phone` is written as people in Indonesia read it;
-// `phoneHref` is the same number in international form for the `tel:` link.
+// How to reach the researcher, shown on the Contact page. `phone` is a WhatsApp number, written as people in
+// Indonesia read it; `whatsappHref` opens a chat with the same number in international form.
 export const contact = {
   phone: '0812-3789-5190',
-  phoneHref: '+6281237895190',
+  whatsappHref: 'https://wa.me/6281237895190',
   email: 'trianaswaripredani@gmail.com',
 }

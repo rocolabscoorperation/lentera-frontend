@@ -17,8 +17,8 @@ import { author, contact } from '@/content/people'
           <dd>{{ author.name }}</dd>
         </div>
         <div>
-          <dt>Nomor handphone</dt>
-          <dd><a class="text-link number" :href="`tel:${contact.phoneHref}`">{{ contact.phone }}</a></dd>
+          <dt>WhatsApp</dt>
+          <dd><a class="text-link number" :href="contact.whatsappHref" target="_blank" rel="noopener">{{ contact.phone }}</a></dd>
         </div>
         <div>
           <dt>Email</dt>
