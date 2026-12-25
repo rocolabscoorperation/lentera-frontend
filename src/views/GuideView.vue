@@ -165,6 +165,7 @@ onBeforeUnmount(() => observer?.disconnect())
             <li>identitas anak dan orang tua atau wali serta tanggal hasil;</li>
             <li>cara anak berkomunikasi, bila diisi di data anak;</li>
             <li>level, penempatan, dan penjelasannya;</li>
+            <li>level kebutuhan dukungan pada tiap aspek yang diamati;</li>
             <li>semua pertanyaan dengan jawaban yang Anda pilih;</li>
             <li>sekolah yang direkomendasikan beserta alamat dan jaraknya.</li>
           </ul>

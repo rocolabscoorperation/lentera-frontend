@@ -39,3 +39,10 @@ Butir 44 revisi INSIGHTS WEBSITE (24 Desember 2026). Bergantung pada `lentera-ba
 ## Pekerjaan tersisa atau kendala
 
 - Di atas backend lama, pilihan "Versi ringkas" masih mengunduh laporan lengkap, karena backend lama mengabaikan parameternya.
+
+## Lanjutan: level per aspek di laporan PDF
+
+- Sebelum — keterangan menu unduh, halaman hasil, dan Panduan tidak menyebut level tiap aspek.
+- Sesudah — ketiganya menyebut bahwa kedua versi laporan memuat level kebutuhan dukungan pada tiap aspek.
+- Alasan — butir 44 meminta versi ringkas berisi "hasil dan rekap per aspek"; tabelnya dibuat di `lentera-backend` branch `feat/pdf-level-per-aspek`.
+- Verifikasi — `npm run build` dan `npm run check:mock` lulus.
