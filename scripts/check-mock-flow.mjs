@@ -252,6 +252,7 @@ try {
   api.defaults.adapter = adapter
   assert.equal((await results.getResults()).length, 2)
   assert.equal((await results.getResult(id)).placement, 'Sekolah Inklusi')
+  assert.ok((await results.getResult(id)).childName, 'hasil menyebut nama anaknya')
   assert.equal((await getSchoolRecommendations(id)).length, 2)
 
   const { reportFileName } = await server.ssrLoadModule('/src/composables/result/useResultPdf.ts')

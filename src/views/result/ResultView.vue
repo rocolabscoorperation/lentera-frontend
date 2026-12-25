@@ -46,7 +46,10 @@ onMounted(loadResults)
       </BaseAlert>
       <ol class="rows">
         <li v-for="({ result, level }, index) in rows" :key="result.id" v-reveal="index + 1" class="result-row">
-          <p class="fine number">{{ formatDateTime(result.createdAt) }}</p>
+          <p class="fine number">
+            <strong v-if="result.childName" class="result-child">{{ result.childName }}</strong>
+            <template v-if="result.childName"> · </template>{{ formatDateTime(result.createdAt) }}
+          </p>
           <!-- The level and the placement in the words of content/instrument.ts; other results as the API sent them. -->
           <h2 class="result-level">
             {{ level ? `${level.name} · ${level.need}` : result.classification ?? 'Menunggu hasil' }}
@@ -74,6 +77,7 @@ onMounted(loadResults)
 
 <style scoped>
 .result-row { display: grid; gap: 0.25rem; padding: 1.25rem 0; border-top: 1px solid var(--color-border); }
+.result-child { color: var(--color-text); font-weight: 600; overflow-wrap: anywhere; }
 .result-level { font-size: 1.125rem; font-weight: 650; letter-spacing: 0; line-height: 1.35; margin: 0; overflow-wrap: anywhere; }
 .result-placement { margin: 0; color: var(--color-text-2); line-height: 1.55; }
 .result-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1.25rem; margin-top: 0.5rem; }

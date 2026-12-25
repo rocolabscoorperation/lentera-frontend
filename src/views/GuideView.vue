@@ -79,7 +79,7 @@ onBeforeUnmount(() => observer?.disconnect())
               <strong>Lengkapi profil dan tandai lokasi rumah.</strong> Di halaman Profil, ketuk peta, geser penandanya, atau pakai tombol
               "Gunakan lokasi saya", lalu simpan. Lokasi dipakai untuk mencari sekolah terdekat. Tanpa lokasi, sekolah tetap tampil tetapi tidak diurutkan.
             </li>
-            <li><strong>Tambahkan data anak:</strong> nama atau inisial, tanggal lahir, dan jenis kelamin. Satu akun untuk satu anak.</li>
+            <li><strong>Tambahkan data anak:</strong> nama atau inisial, tanggal lahir, dan jenis kelamin. Satu akun bisa untuk lebih dari satu anak.</li>
           </ol>
           <p class="note">
             Lokasi rumah bisa diganti kapan saja di halaman Profil. Sekolah terdekat dihitung saat asesmen dikirim, jadi pastikan lokasinya benar sebelum mengirim. Hasil yang sudah ada tidak berubah bila lokasi diganti kemudian.
@@ -163,8 +163,8 @@ onBeforeUnmount(() => observer?.disconnect())
           <p>Di halaman detail hasil ada tombol unduh. Laporannya memuat:</p>
           <ul>
             <li>identitas anak dan orang tua atau wali serta tanggal hasil;</li>
-            <li>skor akhir, level, penempatan, dan penjelasannya;</li>
-            <li>rekap tiap bagian: jumlah pertanyaan, jumlah nilai, dan rata-rata;</li>
+            <li>cara anak berkomunikasi, bila diisi di data anak;</li>
+            <li>level, penempatan, dan penjelasannya;</li>
             <li>semua pertanyaan dengan jawaban yang Anda pilih;</li>
             <li>sekolah yang direkomendasikan beserta alamat dan jaraknya.</li>
           </ul>

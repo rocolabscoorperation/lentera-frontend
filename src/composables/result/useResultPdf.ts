@@ -6,8 +6,9 @@ import { downloadResultPdf } from '@/services/result/results'
 import type { AssessmentResult } from '@/types/result/result'
 import type { EntityId } from '@/types/common'
 
-/** The child a result belongs to. A result names its attempt, and the attempt names the child. */
+/** The child a result belongs to. An older API does not name the child, so it is read through the attempt. */
 async function childName(result: AssessmentResult): Promise<string> {
+  if (result.childName) return result.childName
   if (result.attemptId == null) return ''
   try {
     const { attempt } = await getAttempt(result.attemptId)

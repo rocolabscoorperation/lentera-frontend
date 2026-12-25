@@ -22,10 +22,8 @@ const formError = ref<string | null>(null)
 
 onMounted(() => { childrenStore.fetchChildren() })
 
-// One account holds one child. The limit lives here only: the API still accepts more, and an account that
-// already has several keeps showing all of them, each still editable.
-const MAX_CHILDREN = 1
-const canAdd = computed(() => !childrenStore.isLoading && !childrenStore.error && childrenStore.children.length < MAX_CHILDREN)
+// One account may hold several children; a child cannot be added while the list is unknown.
+const canAdd = computed(() => !childrenStore.isLoading && !childrenStore.error)
 
 function openAdd() {
   if (!canAdd.value) return
@@ -72,7 +70,7 @@ async function handleSubmit(data: CreateChildRequest) {
       <div>
         <p class="eyebrow">Profil anak</p>
         <h1>Data anak</h1>
-        <p class="lede">Anak yang akan mengikuti asesmen. Satu akun untuk satu anak.</p>
+        <p class="lede">Anak yang akan mengikuti asesmen. Satu akun bisa untuk lebih dari satu anak.</p>
       </div>
       <BaseButton v-if="canAdd" variant="primary" @click="openAdd">
         Tambah anak
