@@ -2,7 +2,7 @@
 import { computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import BaseAlert from '@/components/ui/BaseAlert.vue'
-import BaseButton from '@/components/ui/BaseButton.vue'
+import PdfDownloadMenu from '@/components/result/PdfDownloadMenu.vue'
 import LoadingState from '@/components/ui/LoadingState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -59,15 +59,13 @@ onMounted(loadResults)
           </p>
           <div class="result-actions">
             <RouterLink class="text-link" :to="`/results/${result.id}`">Lihat hasil lengkap</RouterLink>
-            <BaseButton
+            <PdfDownloadMenu
               variant="ghost"
               size="sm"
               :loading="downloadingId === result.id"
               :disabled="downloadingId !== null"
-              @click="downloadPdf(result)"
-            >
-              Unduh PDF
-            </BaseButton>
+              @select="downloadPdf(result, $event)"
+            />
           </div>
         </li>
       </ol>

@@ -81,9 +81,8 @@ const routes: RouteRecordRaw[] = [
   },
   {
     path: '/schools/:resultId',
-    name: 'school-recommendations',
-    component: () => import('@/views/schools/SchoolRecommendationView.vue'),
-    meta: { layout: 'main', requiresAuth: true },
+    // The result page lists every recommended school, so the separate list leads there. Old links keep working.
+    redirect: (to) => ({ name: 'result-detail', params: { id: to.params.resultId } }),
   },
 
   // ── 404 fallback ──────────────────────────────────────────────────────────

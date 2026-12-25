@@ -1,17 +1,17 @@
 <script setup lang="ts">
 import { onMounted, ref, computed } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
 import ResultSummary from '@/components/result/ResultSummary.vue'
 import ResultExplanation from '@/components/result/ResultExplanation.vue'
 import SchoolRecommendationCard from '@/components/result/SchoolRecommendationCard.vue'
 import SchoolRecommendationMap from '@/components/result/SchoolRecommendationMap.vue'
-import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseAlert from '@/components/ui/BaseAlert.vue'
 import LoadingState from '@/components/ui/LoadingState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import * as resultsService from '@/services/result/results'
 import { useResultPdf } from '@/composables/result/useResultPdf'
+import PdfDownloadMenu from '@/components/result/PdfDownloadMenu.vue'
 import * as schoolsService from '@/services/schools/schools'
 import type { AssessmentResultDetail } from '@/types/result/result'
 import type { SchoolRecommendationDetail } from '@/types/schools/school'
@@ -20,7 +20,6 @@ import { formatDateTime } from '@/utils/date'
 import { vReveal } from '@/directives/reveal'
 
 const route = useRoute()
-const router = useRouter()
 
 const resultId = computed(() => route.params.id as string)
 const result = ref<AssessmentResultDetail | null>(null)
@@ -101,6 +100,10 @@ onMounted(fetchResult)
           <p class="eyebrow">Sekolah di sekitar tempat tinggal</p>
           <h2>Rekomendasi sekolah</h2>
           <p>Hingga 10 sekolah terdekat yang jenisnya sesuai dengan hasil, beserta perkiraan jaraknya dari tempat tinggal. Jarak tersedia apabila lokasi tempat tinggal telah diisi di profil.</p>
+          <p class="fine">
+            Jarak dihitung sebagai garis lurus dan dapat berbeda dari jarak tempuh di jalan.
+            Daftar ini tidak memuat kuota, biaya, maupun layanan pendamping. Silakan hubungi sekolah yang bersangkutan.
+          </p>
         </header>
         <LoadingState v-if="recommendationsLoading" message="Memuat rekomendasi sekolah…" />
         <ErrorState v-else-if="recommendationError" :message="recommendationError" @retry="fetchRecommendations" />
@@ -126,14 +129,11 @@ onMounted(fetchResult)
           {{ pdfError }}
         </BaseAlert>
         <div class="actions">
-          <BaseButton variant="primary" :loading="downloadingId !== null" @click="downloadPdf(result)">
+          <PdfDownloadMenu :loading="downloadingId !== null" @select="downloadPdf(result!, $event)">
             Unduh laporan PDF
-          </BaseButton>
-          <BaseButton variant="secondary" @click="router.push(`/schools/${result.id}`)">
-            Lihat seluruh rekomendasi
-          </BaseButton>
+          </PdfDownloadMenu>
         </div>
-        <p class="fine pdf-note">Laporan PDF memuat hasil, seluruh jawaban Anda, dan daftar sekolah.</p>
+        <p class="fine pdf-note">Tersedia versi lengkap dengan seluruh jawaban Anda, dan versi ringkas berisi hasil dan daftar sekolah.</p>
       </section>
     </template>
   </div>

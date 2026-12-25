@@ -160,7 +160,7 @@ onBeforeUnmount(() => observer?.disconnect())
 
         <section id="pdf">
           <h2>7. Laporan PDF</h2>
-          <p>Di halaman detail hasil ada tombol unduh. Laporannya memuat:</p>
+          <p>Di halaman detail hasil dan di Riwayat ada tombol unduh. Saat ditekan, pilih versi lengkap atau versi ringkas. Versi lengkap memuat:</p>
           <ul>
             <li>identitas anak dan orang tua atau wali serta tanggal hasil;</li>
             <li>cara anak berkomunikasi, bila diisi di data anak;</li>
@@ -168,6 +168,7 @@ onBeforeUnmount(() => observer?.disconnect())
             <li>semua pertanyaan dengan jawaban yang Anda pilih;</li>
             <li>sekolah yang direkomendasikan beserta alamat dan jaraknya.</li>
           </ul>
+          <p>Versi ringkas memuat hal yang sama tanpa daftar pertanyaan dan jawaban.</p>
           <p>Laporan ini bisa dibawa saat berdiskusi dengan sekolah, psikolog, atau terapis.</p>
         </section>
 
