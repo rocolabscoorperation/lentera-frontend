@@ -7,12 +7,13 @@ import AssessmentNavigation from '@/components/assessment/AssessmentNavigation.v
 import AssessmentReview from '@/components/assessment/AssessmentReview.vue'
 import BaseAlert from '@/components/ui/BaseAlert.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
-import BaseInput from '@/components/ui/BaseInput.vue'
-import BaseSelect from '@/components/ui/BaseSelect.vue'
 import LoadingState from '@/components/ui/LoadingState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import { useAssessmentStore } from '@/stores/assessment/assessment'
-import { getAssessments, getAttempt, isValidAnswer, startAttempt } from '@/services/assessment/assessments'
+import { useAuthStore } from '@/stores/auth/auth'
+import { getAssessments, getAttempt, isValidAnswer, RESPONDENT_VERSION, startAttempt } from '@/services/assessment/assessments'
+import { forgetAttempt, recallAttempt, rememberAttempt } from '@/services/assessment/draft'
+import { instrumentSummary, instrumentTitle, retakeWait } from '@/content/instrument'
 import { getChild } from '@/services/profile/children'
 import { getResults } from '@/services/result/results'
 import { formatDateTime } from '@/utils/date'
@@ -23,6 +24,7 @@ import { isEntityId } from '@/types/common'
 const route = useRoute()
 const router = useRouter()
 const assessment = useAssessmentStore()
+const auth = useAuthStore()
 const phase = ref<'intro' | 'questions' | 'review' | 'done'>('intro')
 const template = ref<AssessmentTemplate | null>(null)
 const loading = ref(true)
@@ -40,15 +42,10 @@ const editedIndex = ref<number>()
 const panel = ref<HTMLElement | null>(null)
 const sheet = ref<HTMLElement | null>(null)
 const reload = ref(0)
-const communication = ref('')
-const communicationDetail = ref('')
-const communicationOptions = [
-  { value: '', label: 'Tidak diisi' },
-  ...['Lisan', 'Gestur', 'Gambar/kartu', 'Tulisan', 'AAC', 'Kombinasi'].map((value) => ({ value, label: value })),
-]
-const communicationIndex = computed(() => assessment.questions.findIndex((question) =>
-  question.category?.toLowerCase().includes('komunikasi dan interaksi sosial'),
-))
+// An attempt of this child that was left unfinished on this device, offered again on the start page.
+const unfinished = ref<{ attemptId: string; answered: number; total: number }>()
+// The respondent instrument is introduced in the words of content/instrument.ts; any other template in its own.
+const isRespondent = computed(() => template.value?.version === RESPONDENT_VERSION)
 function answeredValue(question: Question) {
   const value = assessment.getAnswer(question.id)
   return isValidAnswer(question, value) ? value : undefined
@@ -72,18 +69,29 @@ const sections = computed(() => {
   return items
 })
 const sectionIntro = computed(() => sections.value.find(({ start }) => start === sectionStart.value))
-const sectionDescriptions: Record<string, string> = {
-  'kemampuan komunikasi dan interaksi sosial':
-    'Ingat bagaimana anak memakai kata, gerakan, atau alat bantu untuk meminta sesuatu dan berinteraksi dengan orang lain.',
-  'regulasi emosi':
-    'Ingat bagaimana anak menunjukkan perasaannya, menghadapi perubahan, dan kembali tenang saat kecewa.',
-  'kemandirian (activities of daily living/adl)':
-    'Pikirkan kegiatan yang biasa anak lakukan, seperti makan, minum, menggunakan toilet, dan mandi.',
-  'kesiapan akademik':
-    'Pikirkan bagaimana anak mengenali huruf atau angka, mengikuti instruksi, dan menyelesaikan tugas sederhana.',
-  'persepsi sensorik dan kemampuan motorik':
-    'Ingat respons anak terhadap suara, cahaya, atau tekstur, serta bagaimana ia bergerak dan menggunakan tangannya.',
+// What to think of before a section, and for some a word of reassurance printed in bold.
+const sectionDescriptions: Record<string, { text: string; reassurance?: string }> = {
+  'kemampuan komunikasi dan interaksi sosial': {
+    text: 'Ingat bagaimana anak memakai kata, gerakan, atau alat bantu untuk meminta sesuatu dan berinteraksi dengan orang lain.',
+  },
+  'regulasi emosi': {
+    text: 'Ingat bagaimana anak menunjukkan perasaannya, menghadapi perubahan, dan kembali tenang saat kecewa.',
+  },
+  'kemandirian (activities of daily living/adl)': {
+    text: 'Pikirkan kegiatan yang biasa anak lakukan, seperti makan, minum, menggunakan toilet, dan mandi.',
+  },
+  'kesiapan akademik': {
+    text: 'Pikirkan bagaimana anak mengenali huruf atau angka, mengikuti instruksi, dan menyelesaikan tugas sederhana.',
+    reassurance: 'Tidak apa-apa jika anak belum bisa melakukannya. Jawablah sesuai kemampuannya saat ini.',
+  },
+  'persepsi sensorik dan kemampuan motorik': {
+    text: 'Ingat bagaimana anak bereaksi terhadap suara, cahaya, atau sentuhan, misalnya menutup telinga saat mendengar suara keras. ' +
+      'Ingat juga bagaimana ia bergerak dan menggunakan tangannya, misalnya saat berlari atau memegang sendok.',
+  },
 }
+const sectionNumber = computed(() => sectionIntro.value ? sections.value.indexOf(sectionIntro.value) + 1 : 0)
+const sectionDescription = computed(() => sectionDescriptions[sectionIntro.value?.category.toLowerCase() ?? ''] ??
+  { text: 'Pilih jawaban yang paling sesuai dengan kondisi anak saat ini.' })
 const nextQuestionIndex = computed(() => {
   if (!fillingSkipped.value && assessment.currentIndex < assessment.totalQuestions - 1) {
     return assessment.currentIndex + 1
@@ -94,15 +102,17 @@ const nextQuestionIndex = computed(() => {
   return skippedIndex === -1 ? assessment.currentIndex : skippedIndex
 })
 const nextLabel = computed(() => {
-  if (assessment.allAnswered || nextQuestionIndex.value === assessment.currentIndex) return 'Periksa jawaban'
+  if (assessment.allAnswered || nextQuestionIndex.value === assessment.currentIndex) return 'Ringkasan jawaban'
   if (fillingSkipped.value || nextQuestionIndex.value < assessment.currentIndex) return 'Lengkapi yang terlewat'
   return currentAnswer.value == null ? 'Lewati sementara' : 'Lanjut'
 })
 
 const isFilling = () => phase.value === 'questions' || phase.value === 'review'
+// Answers are saved as they are chosen, so leaving costs nothing unless a save has not got through.
+const wouldLoseAnswers = () => isFilling() && assessment.hasUnsavedAnswers()
 function confirmLeave() {
   if (assessment.isSubmitting) return false
-  return !isFilling() || window.confirm('Jawaban yang belum dikirim akan hilang. Tinggalkan asesmen?')
+  return !wouldLoseAnswers() || window.confirm('Ada jawaban yang belum tersimpan. Tinggalkan asesmen?')
 }
 
 onBeforeRouteLeave((to) => to.name === 'login' || confirmLeave())
@@ -112,7 +122,7 @@ onBeforeRouteUpdate((to, from) =>
 )
 
 function warnBeforeUnload(event: BeforeUnloadEvent) {
-  if (isFilling()) {
+  if (wouldLoseAnswers()) {
     event.preventDefault()
     event.returnValue = ''
   }
@@ -136,8 +146,7 @@ watch([() => route.params.id, () => route.query.childId, () => route.query.attem
     fillingSkipped.value = false
     reloadingOptions.value = false
     optionsError.value = ''
-    communication.value = ''
-    communicationDetail.value = ''
+    unfinished.value = undefined
     template.value = null
     loadError.value = ''
     actionError.value = ''
@@ -154,6 +163,7 @@ watch([() => route.params.id, () => route.query.childId, () => route.query.attem
         template.value = templates.find((item) => String(item.id) === assessmentId) ?? null
         if (!template.value) throw new Error('Asesmen tidak tersedia.')
         assessment.setSelectedChild(child)
+        void findUnfinished(assessmentId, childId, () => current)
         return
       }
 
@@ -164,6 +174,7 @@ watch([() => route.params.id, () => route.query.childId, () => route.query.attem
         throw new Error('Sesi asesmen tidak sesuai dengan anak atau asesmen yang dipilih.')
       }
       if (detail.attempt.status === 'completed') {
+        forgetAttempt(attemptId)
         const results = await getResults()
         if (!current) return
         const result = results.find((item) => String(item.attemptId) === attemptId)
@@ -173,6 +184,7 @@ watch([() => route.params.id, () => route.query.childId, () => route.query.attem
       }
       if (detail.attempt.status !== 'in_progress') throw new Error('Sesi asesmen ini tidak dapat dilanjutkan.')
       assessment.loadAttempt(detail)
+      if (auth.user) rememberAttempt(auth.user.id, assessmentId, childId, attemptId)
       phase.value = assessment.allAnswered ? 'review' : 'questions'
       if (phase.value === 'questions') openSectionIntro(assessment.currentIndex)
       if (String(assessment.selectedChild?.id) !== childId) {
@@ -193,6 +205,31 @@ watch([() => route.params.id, () => route.query.childId, () => route.query.attem
   },
   { immediate: true },
 )
+
+/** Look up the attempt this device remembers for the child, and offer it when it still has answers to continue from. */
+async function findUnfinished(assessmentId: string, childId: string, isCurrent: () => boolean) {
+  const attemptId = auth.user ? recallAttempt(auth.user.id, assessmentId, childId) : null
+  if (!attemptId) return
+  try {
+    const { attempt, answers, questions } = await getAttempt(attemptId)
+    if (!isCurrent()) return
+    if (attempt?.status === 'in_progress' && String(attempt.childId) === childId &&
+        String(attempt.assessmentId) === assessmentId && answers?.length) {
+      unfinished.value = { attemptId, answered: answers.length, total: questions.length }
+    } else {
+      forgetAttempt(attemptId)
+    }
+  } catch (error) {
+    // An attempt that is gone is forgotten; a network failure leaves it for the next visit.
+    const { status } = error as ApiError
+    if (status === 403 || status === 404) forgetAttempt(attemptId)
+  }
+}
+
+function resumeUnfinished() {
+  if (!unfinished.value) return
+  void router.replace({ name: 'assessment-intro', params: route.params, query: { ...route.query, attemptId: unfinished.value.attemptId } })
+}
 
 async function handleStart() {
   if (starting.value || !template.value || !assessment.selectedChild) return
@@ -216,7 +253,9 @@ async function handleStart() {
 }
 
 function handleAnswer(answer: number) {
-  if (assessment.currentQuestion) assessment.setAnswer(assessment.currentQuestion.id, answer)
+  if (!assessment.currentQuestion) return
+  assessment.setAnswer(assessment.currentQuestion.id, answer)
+  void assessment.saveProgress()
 }
 
 async function handleReloadOptions() {
@@ -246,15 +285,6 @@ function goToQuestion(index: number) {
   sectionStart.value = undefined
   assessment.navigateTo(index)
   void focusPanel()
-}
-
-function previousQuestion() {
-  if (assessment.currentIndex === communicationIndex.value) {
-    sectionStart.value = assessment.currentIndex
-    void focusPanel()
-    return
-  }
-  goToQuestion(assessment.currentIndex - 1)
 }
 
 function openSectionIntro(index: number) {
@@ -292,7 +322,9 @@ async function handleSubmit() {
   if (assessment.isSubmitting) return
   actionError.value = ''
   try {
+    const attemptId = assessment.attempt?.id
     const resultId = await assessment.submitAssessment()
+    forgetAttempt(attemptId)
     if (route.name !== 'assessment-intro' || !assessment.attempt) return
     phase.value = 'done'
     await router.replace({ name: 'result-detail', params: { id: resultId } })
@@ -315,23 +347,49 @@ async function handleSubmit() {
     <section v-else-if="phase === 'intro' && template" class="flex flex-col gap-5">
       <RouterLink class="back-link self-start" :to="{ name: 'assessment' }">← Pilih anak atau asesmen lain</RouterLink>
       <header class="rise">
-        <p class="eyebrow">Asesmen<template v-if="template.version"> · Versi {{ template.version }}</template></p>
-        <h1 class="mb-3">{{ template.name ?? 'Asesmen' }}</h1>
-        <p v-if="template.description" class="lede whitespace-pre-line">{{ template.description }}</p>
+        <p class="eyebrow">Asesmen</p>
+        <h1 class="mb-3">{{ isRespondent ? instrumentTitle : template.name ?? 'Asesmen' }}</h1>
+        <p v-if="isRespondent" class="lede">{{ instrumentSummary }}</p>
+        <p v-else-if="template.description" class="lede whitespace-pre-line">{{ template.description }}</p>
       </header>
       <dl class="intro-facts rise" style="--i: 1">
-        <div><dt>Anak yang mengikuti asesmen</dt><dd>{{ childName ?? '—' }}</dd></div>
+        <div><dt>Asesmen untuk</dt><dd>{{ childName ?? '—' }}</dd></div>
       </dl>
-      <p class="note note--muted rise" style="--i: 2">
-        Anda dapat melewati pertanyaan dan kembali mengisinya sebelum mengirim. Jawaban yang belum dikirim akan hilang apabila halaman ditutup.
-      </p>
-      <BaseAlert v-if="cooldownUntil" variant="warning">
-        Anda dapat mencoba kembali pada {{ formatDateTime(cooldownUntil) }}.
-      </BaseAlert>
-      <BaseAlert v-if="actionError" variant="danger">{{ actionError }}</BaseAlert>
-      <BaseButton variant="primary" size="lg" full :loading="starting" @click="handleStart">
-        {{ cooldownUntil || actionError ? 'Coba lagi' : 'Mulai asesmen' }}
-      </BaseButton>
+      <div class="intro-before rise" style="--i: 2">
+        <h2>Sebelum mulai</h2>
+        <ul>
+          <li>Tidak ada jawaban benar atau salah. Pilih yang paling sesuai dengan kondisi anak sehari-hari.</li>
+          <li>Pertanyaan boleh dilewati dulu, lalu diisi sebelum dikirim.</li>
+          <li><strong>Jangan tutup halaman ini sebelum mengirim, karena jawaban Anda akan hilang.</strong></li>
+          <li>
+            <strong>Jawaban tidak dapat diubah setelah dikirim. Asesmen untuk anak yang sama baru bisa diisi lagi setelah {{ retakeWait }}.</strong>
+          </li>
+          <li>Hasilnya bukan diagnosis, melainkan bahan pertimbangan untuk dibicarakan dengan sekolah dan profesional.</li>
+        </ul>
+      </div>
+
+      <!-- The next assessment is not open yet -->
+      <div v-if="cooldownUntil" class="grid gap-4">
+        <BaseAlert variant="warning">
+          <strong class="block">Asesmen berikutnya tersedia mulai {{ formatDateTime(cooldownUntil) }}</strong>
+          Jeda ini memberi waktu agar perkembangan anak dapat terlihat. Hasil sebelumnya tetap bisa dilihat di Riwayat.
+        </BaseAlert>
+        <RouterLink class="text-link" :to="{ name: 'results' }">Lihat riwayat asesmen →</RouterLink>
+      </div>
+      <template v-else>
+        <BaseAlert v-if="actionError" variant="danger">{{ actionError }}</BaseAlert>
+        <div v-if="unfinished" class="grid gap-3">
+          <p class="note">
+            Pengisian sebelumnya belum selesai:
+            <strong class="number">{{ unfinished.answered }} dari {{ unfinished.total }}</strong> pertanyaan sudah dijawab dan tersimpan.
+          </p>
+          <BaseButton variant="primary" size="lg" full :disabled="starting" @click="resumeUnfinished">Lanjutkan pengisian</BaseButton>
+          <BaseButton variant="ghost" full :loading="starting" @click="handleStart">Mulai dari awal</BaseButton>
+        </div>
+        <BaseButton v-else variant="primary" size="lg" full :loading="starting" @click="handleStart">
+          {{ actionError ? 'Coba lagi' : 'Mulai asesmen' }}
+        </BaseButton>
+      </template>
     </section>
 
     <section v-else-if="isFilling()" ref="sheet" class="assessment-sheet" aria-labelledby="assessment-title">
@@ -340,40 +398,42 @@ async function handleSubmit() {
           <h1 id="assessment-title" class="text-xl sm:text-2xl">Asesmen</h1>
           <p v-if="childName" class="mt-0.5 mb-0 text-sm break-words text-muted-foreground">{{ childName }}</p>
         </div>
-        <AssessmentProgress :answered="assessment.answeredCount" :total="assessment.totalQuestions" />
+        <div class="grid gap-1">
+          <AssessmentProgress :answered="assessment.answeredCount" :total="assessment.totalQuestions" />
+          <p class="save-state" :class="{ 'is-error': assessment.saveState === 'error' }" role="status">
+            <template v-if="assessment.saveState === 'error'">
+              Jawaban terakhir belum tersimpan.
+              <button type="button" class="save-retry" @click="assessment.saveProgress()">Simpan lagi</button>
+            </template>
+            <template v-else-if="assessment.saveState === 'saving'">Menyimpan…</template>
+            <template v-else>Jawaban tersimpan otomatis</template>
+          </p>
+        </div>
       </header>
 
 
       <div v-if="sectionIntro" ref="panel" class="section-intro">
         <div>
           <p class="eyebrow">
-            Bagian {{ sections.indexOf(sectionIntro) + 1 }} dari {{ sections.length }} · {{ sectionIntro.count }} pertanyaan
+            {{ sectionNumber === sections.length ? 'Bagian terakhir' : `Bagian ${sectionNumber} dari ${sections.length}` }}
+            · {{ sectionIntro.count }} pertanyaan
           </p>
           <h2 tabindex="-1">{{ sectionIntro.category }}</h2>
           <p class="mt-2 mb-0 text-muted-foreground">
-            {{ sectionDescriptions[sectionIntro.category.toLowerCase()] ?? 'Pilih jawaban yang paling sesuai dengan kondisi anak saat ini.' }}
+            {{ sectionDescription.text }}
+            <strong v-if="sectionDescription.reassurance" class="section-reassurance">{{ sectionDescription.reassurance }}</strong>
           </p>
         </div>
-        <section v-if="sectionIntro.start === communicationIndex" class="communication">
-          <div>
-            <h3 class="text-base">Profil cara komunikasi anak <span class="text-sm font-normal text-muted-foreground">(opsional)</span></h3>
-            <p class="mt-1 mb-0 text-sm text-muted-foreground">
-              Informasi pendukung untuk menentukan dukungan komunikasi di kelas. Isian ini hanya tersedia selama pengisian asesmen.
-            </p>
-          </div>
-          <BaseSelect v-model="communication" label="Cara komunikasi" :options="communicationOptions" />
-          <BaseInput v-if="communication === 'Kombinasi'" v-model="communicationDetail" label="Rincian kombinasi" />
-        </section>
         <div class="flex flex-wrap items-center justify-between gap-3">
           <BaseButton
             v-if="sectionIntro.start > 0"
             variant="ghost"
             @click="goToQuestion(sectionIntro.start - 1)"
           >
-            Kembali
+            Kembali ke bagian {{ sectionNumber - 1 }}
           </BaseButton>
           <BaseButton class="ms-auto" @click="beginSection(sectionIntro.start)">
-            Mulai bagian
+            Mulai bagian {{ sectionNumber }}
           </BaseButton>
         </div>
       </div>
@@ -396,11 +456,11 @@ async function handleSubmit() {
             Belum pernah mengamati perilaku ini? Amati terlebih dahulu atau tanyakan kepada guru atau terapis anak.
           </p>
           <AssessmentNavigation
-            :can-prev="!reloadingOptions && (assessment.currentIndex > 0 || assessment.currentIndex === communicationIndex)"
+            :can-prev="!reloadingOptions && assessment.currentIndex > 0"
             :can-next="!reloadingOptions && (assessment.allAnswered || nextQuestionIndex !== assessment.currentIndex)"
             :has-answer="currentAnswer != null"
             :next-label="nextLabel"
-            @prev="previousQuestion"
+            @prev="goToQuestion(assessment.currentIndex - 1)"
             @next="advance"
           />
         </div>
@@ -413,6 +473,7 @@ async function handleSubmit() {
           :answers="assessment.answers"
           :is-submitting="assessment.isSubmitting"
           :focus-index="editedIndex"
+          :retake-wait="retakeWait"
           @go-to="editAnswer"
           @submit="handleSubmit"
         />
@@ -466,12 +527,15 @@ async function handleSubmit() {
 .section-intro,
 .review-content { max-width: 48rem; margin-inline: auto; }
 
-.communication {
-  display: grid;
-  gap: 0.75rem;
-  border-top: 1px solid var(--color-border);
-  padding-top: 1rem;
-}
+.intro-before h2 { font-size: 1.0625rem; font-weight: 650; letter-spacing: 0; margin: 0 0 0.75rem; }
+.intro-before ul { list-style: disc; margin: 0; padding-left: 1.25rem; display: grid; gap: 0.5rem; color: var(--color-text-2); line-height: 1.65; }
+.intro-before strong { color: var(--color-text); }
+
+.section-reassurance { display: block; margin-top: 0.5rem; color: var(--color-text); }
+
+.save-state { margin: 0; font-size: 0.8125rem; color: var(--color-muted); text-align: right; }
+.save-state.is-error { color: var(--color-danger); font-weight: 600; }
+.save-retry { padding: 0; border: 0; background: none; font: inherit; color: var(--color-primary); text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
 
 @media (min-width: 860px) {
   .sheet-header {

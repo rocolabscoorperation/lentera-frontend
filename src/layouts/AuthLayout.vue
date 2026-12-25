@@ -7,7 +7,7 @@ import { RouterLink } from 'vue-router'
     <div class="auth-column rise">
       <!-- Brand -->
       <RouterLink to="/" class="auth-brand">
-        <span class="auth-brand-icon" aria-hidden="true">✳</span>
+        <img class="auth-brand-icon" src="/logo.svg" alt="" width="24" height="24" />
         <span class="auth-brand-name">LENTERA</span>
       </RouterLink>
 
@@ -37,7 +37,7 @@ import { RouterLink } from 'vue-router'
 
 .auth-brand { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; margin-bottom: 1.25rem; }
 .auth-brand:hover { text-decoration: none; }
-.auth-brand-icon { font-size: 1.25rem; }
+.auth-brand-icon { width: 1.5rem; height: 1.5rem; }
 .auth-brand-name { font-size: 1.25rem; font-weight: 800; color: var(--color-primary); letter-spacing: -0.03em; }
 
 .auth-card :deep(h1) { font-size: clamp(1.625rem, 5vw, 2rem); letter-spacing: -0.035em; line-height: 1.15; }

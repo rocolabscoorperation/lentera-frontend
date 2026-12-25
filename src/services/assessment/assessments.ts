@@ -16,7 +16,8 @@ export interface SubmitAttemptResponse {
   resultId?: EntityId
 }
 
-const RESPONDENT_VERSION = 'responden-v1'
+/** The `version` of the respondent instrument's template. */
+export const RESPONDENT_VERSION = 'responden-v1'
 
 /** Scores accepted for templates without an option catalogue. */
 const LEGACY_ANSWER_VALUES = [1, 2, 3, 4, 5]
@@ -104,8 +105,8 @@ export async function getAttempt(attemptId: EntityId): Promise<AssessmentAttempt
 
 /**
  * POST /assessments/attempt/:id/answers
- * Submit collected answers for an attempt.
- * The frontend collects answers but does NOT calculate DSS.
+ * Save answers of an attempt: one or a few while the assessment is being filled in, all of them before it is sent.
+ * An answer sent again replaces the earlier one. The frontend collects answers but does NOT calculate DSS.
  */
 export async function submitAnswers(
   attemptId: string | number,

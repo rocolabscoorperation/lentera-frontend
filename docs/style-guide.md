@@ -20,7 +20,7 @@ Semua halaman selain Beranda dan Panduan dibangun dari kelas berikut, yang ada d
 | `.eyebrow`, `.lede`, `.fine`, `.number` | Label kecil, pembuka, keterangan, dan angka sejajar |
 | `.rise` | Kemunculan isi yang sudah terlihat saat halaman dibuka (lihat [Gerak](#gerak)) |
 
-Ukuran dasar `h1`, `h2`, dan `h3` di `src/style.css` sudah mengikuti tabel tipografi di bawah, jadi halaman aplikasi tidak perlu menulis ulang ukuran judul. Skor ditulis lewat `formatScore` di `src/utils/score.ts`.
+Ukuran dasar `h1`, `h2`, dan `h3` di `src/style.css` sudah mengikuti tabel tipografi di bawah, jadi halaman aplikasi tidak perlu menulis ulang ukuran judul.
 
 ## Prinsip
 
@@ -69,7 +69,7 @@ Satu keluarga huruf (`--font-sans`). Hierarki dibangun dari ukuran, ketebalan, d
 
 - Lebar baris teks paling banyak 44rem. Paragraf yang melebar penuh di layar lebar sulit dibaca.
 - Semua angka yang dibandingkan (skor, jumlah, jarak) memakai `font-variant-numeric: tabular-nums`.
-- Judul bagian ditulis sebagai kalimat yang sudah memberi tahu isinya, misalnya "Satu skor akhir antara 1,00 dan 4,00", bukan "Tentang Skor".
+- Judul bagian ditulis sebagai kalimat yang sudah memberi tahu isinya, misalnya "Tiga tingkat kebutuhan dukungan", bukan "Tentang Hasil".
 
 ## Tata letak
 
@@ -210,11 +210,12 @@ Aturan:
 
 - Sapa pembaca dengan "Anda". Kalimat pendek, satu gagasan per kalimat.
 - Tulis yang dilakukan aplikasi, dengan angkanya: "sepuluh sekolah terdekat", bukan "rekomendasi sekolah terbaik".
-- Desimal memakai koma (`2,65`) dan rentang memakai tanda pisah (`2,01 – 3,00`), seperti di instrumen.
+- Skor tidak ditampilkan kepada orang tua, baik skor akhir maupun nilai 1–4 di pilihan jawaban. Yang ditampilkan adalah level, kebutuhan dukungan, dan penempatan dari `src/content/instrument.ts`.
+- Desimal memakai koma (`0,6 km`).
 - Sebut batasan secara terus terang: jarak garis lurus, daftar sekolah hanya Denpasar, hasil bukan diagnosis.
 - Jangan menjanjikan hal yang belum ada di aplikasi. Bila perilaku aplikasi merepotkan pengguna, tulis apa adanya (lihat catatan tentang jawaban yang hilang di Panduan) dan catat untuk diperbaiki.
 - Hindari kata pemasaran dan penguat kosong seperti "canggih", "terbaik", "solusi", "mudah dan cepat".
-- Istilah mengikuti instrumen: "pertanyaan" untuk pembaca umum, "aspek" atau "bagian" untuk kelima kelompoknya, "Level 1–3", "Sekolah Inklusi", "Sekolah Khusus (SLB)".
+- Istilah mengikuti instrumen: "pertanyaan" untuk pembaca umum, "aspek" atau "bagian" untuk kelima kelompoknya, "Level 1–3", "Sekolah inklusi dengan dukungan ringan", "Sekolah inklusi dengan pendampingan rutin", "Sekolah khusus (SLB)".
 
 ## Aksesibilitas
 

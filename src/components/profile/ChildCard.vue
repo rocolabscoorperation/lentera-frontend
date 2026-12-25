@@ -4,6 +4,7 @@ import { initials } from '@/utils/text'
 import BaseBadge from '@/components/ui/BaseBadge.vue'
 import { calculateAge, formatDate } from '@/utils/date'
 import type { Child } from '@/types/profile/child'
+import { communicationModes } from '@/content/instrument'
 
 interface Props {
   child: Child
@@ -20,6 +21,12 @@ const emit = defineEmits<{
   select: [child: Child]
   edit: [child: Child]
 }>()
+
+// The child's ways of communicating in list order, then the parent's own description.
+const communication = () => [
+  ...communicationModes.filter((mode) => props.child.communicationModes?.includes(mode.value)).map((mode) => mode.label),
+  ...(props.child.communicationOther ? [props.child.communicationOther] : []),
+].join(', ')
 
 const age = () => {
   const a = calculateAge(props.child.birthDate)
@@ -55,6 +62,7 @@ const age = () => {
         <span v-if="child.birthDate">{{ formatDate(child.birthDate) }}</span>
         <span v-if="age()" class="child-age">({{ age() }})</span>
       </div>
+      <div v-if="communication()" class="child-meta">Cara komunikasi: {{ communication() }}</div>
     </div>
 
     <div v-if="!props.selectable" class="child-actions" @click.stop>

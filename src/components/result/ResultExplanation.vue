@@ -1,17 +1,23 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import { levelOf } from '@/content/instrument'
 import type { AssessmentResultDetail } from '@/types/result/result'
 
 interface Props {
   result: AssessmentResultDetail
 }
 
-defineProps<Props>()
+const props = defineProps<Props>()
+
+// A result on one of the three levels is already explained by the summary above, in the words of
+// content/instrument.ts. Any other result keeps the interpretation the API sent.
+const level = computed(() => levelOf(props.result.classification))
 </script>
 
 <template>
   <div class="result-explanation">
     <!-- Interpretation -->
-    <section v-if="result.interpretation" class="explanation-section">
+    <section v-if="!level && result.interpretation" class="explanation-section">
       <h3>Interpretasi hasil</h3>
       <p>{{ result.interpretation }}</p>
     </section>
@@ -24,8 +30,8 @@ defineProps<Props>()
 
     <!-- Research disclaimer -->
     <p class="note">
-      <strong>Bukan alat diagnosis.</strong> LENTERA adalah sistem pendukung keputusan.
-      Hasil ini dimaksudkan sebagai pertimbangan awal dan tidak menggantikan penilaian profesional.
+      <strong>Bukan diagnosis.</strong> Gunakan hasil ini sebagai bahan diskusi dengan sekolah dan profesional
+      yang mengenal anak Anda. Hasil ini tidak menggantikan penilaian psikolog, dokter, atau terapis.
     </p>
   </div>
 </template>

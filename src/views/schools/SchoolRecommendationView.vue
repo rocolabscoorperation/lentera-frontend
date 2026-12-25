@@ -43,7 +43,7 @@ onMounted(fetchRecommendations)
       <p class="eyebrow">Sekolah di sekitar tempat tinggal</p>
       <h1>Rekomendasi sekolah</h1>
       <p class="lede">
-        Sepuluh sekolah terdekat yang jenisnya sesuai dengan hasil asesmen, beserta jaraknya dari tempat tinggal. Jarak tersedia apabila lokasi tempat tinggal telah diisi di profil.
+        Hingga 10 sekolah terdekat yang jenisnya sesuai dengan hasil asesmen, beserta perkiraan jaraknya dari tempat tinggal. Jarak tersedia apabila lokasi tempat tinggal telah diisi di profil.
       </p>
     </header>
 

@@ -3,8 +3,9 @@ import { useId } from 'vue'
 import { RadioGroupItem, RadioGroupRoot } from 'reka-ui'
 
 /**
- * The four answers of a question. The score in its box is the control itself: there is no separate radio button.
- * It remains a radio group, so the arrow keys move between the answers and a screen reader announces "1 dari 4".
+ * The four answers of a question, each with a round mark that fills when chosen. The score behind an answer is
+ * not shown, so the choice does not read as a mark on a test. It is a radio group: the arrow keys move between
+ * the answers and a screen reader announces "1 dari 4".
  * Used by the assessment and by the sample question on the home page, so both look the same.
  */
 interface Option {
@@ -46,12 +47,11 @@ function select(value: unknown) {
       <RadioGroupItem
         :id="`${groupId}-${option.value}`"
         :value="option.value"
-        :aria-label="[option.value, option.description].filter(Boolean).join(' ')"
-        class="answer-score number"
-      >
-        {{ option.value }}
-      </RadioGroupItem>
-      <span class="answer-text">{{ option.description }}</span>
+        :aria-label="option.description || String(option.value)"
+        class="answer-mark"
+      />
+      <!-- A template without descriptions has only its numbers to show. -->
+      <span class="answer-text">{{ option.description || option.value }}</span>
     </label>
   </RadioGroupRoot>
 </template>
@@ -80,7 +80,7 @@ function select(value: unknown) {
 .answer-option:last-child { border-end-start-radius: inherit; border-end-end-radius: inherit; }
 .answer-option + .answer-option { border-top: 1px solid var(--color-border); }
 .answer-option:hover { background: var(--color-background); }
-.answer-option:hover .answer-score:not([data-state="checked"]) { border-color: var(--color-primary); color: var(--color-primary); }
+.answer-option:hover .answer-mark:not([data-state="checked"]) { border-color: var(--color-primary); }
 
 .answer-option:has([data-state="checked"]) {
   background: var(--color-primary-light);
@@ -88,33 +88,33 @@ function select(value: unknown) {
   color: var(--color-text);
 }
 
-/* The score is the answer that gets recorded and the control that records it. */
-.answer-score {
-  display: grid;
-  place-items: center;
-  width: 2rem;
-  height: 2rem;
+/* The mark is the control that records the answer: an empty circle, filled when chosen. */
+.answer-mark {
+  position: relative;
+  width: 1.375rem;
+  height: 1.375rem;
+  margin-top: 0.125rem;
   padding: 0;
-  border: 1.5px solid var(--color-border-2);
-  border-radius: var(--radius-sm);
+  border: 2px solid var(--color-border-2);
+  border-radius: 50%;
   background: var(--color-surface);
-  color: var(--color-text);
-  font: inherit;
-  font-size: 1rem;
-  font-weight: 750;
-  line-height: 1;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition: border-color 0.15s ease;
 }
-.answer-score[data-state="checked"] {
-  border-color: var(--color-primary);
+.answer-mark::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
   background: var(--color-primary);
-  color: var(--color-primary-foreground);
+  transform: scale(0);
+  transition: transform 0.15s ease;
 }
-.answer-score:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
-.answer-text { padding-top: 0.1875rem; }
+.answer-mark[data-state="checked"] { border-color: var(--color-primary); }
+.answer-mark[data-state="checked"]::after { transform: scale(1); }
+.answer-mark:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .answer-score { transition: none; }
+  .answer-mark, .answer-mark::after { transition: none; }
 }
 </style>

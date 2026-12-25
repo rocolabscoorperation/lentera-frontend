@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
-import { aspects, levels, scores, workedExample } from '@/content/instrument'
+import { aspects, levels, retakeWait, scores } from '@/content/instrument'
 
 const sections = [
   { id: 'untuk-siapa', title: 'Untuk siapa' },
@@ -11,7 +11,7 @@ const sections = [
   { id: 'sekolah', title: 'Rekomendasi sekolah' },
   { id: 'pdf', title: 'Laporan PDF' },
   { id: 'mengulang', title: 'Mengulang asesmen' },
-  { id: 'batasan', title: 'Batasan' },
+  { id: 'batasan', title: 'Yang perlu diingat' },
 ]
 
 // The table of contents marks the section that is crossing the upper part of the screen.
@@ -44,7 +44,7 @@ onBeforeUnmount(() => observer?.disconnect())
     <header class="guide-head rise">
       <p class="eyebrow">Panduan</p>
       <h1>Cara memakai LENTERA dan membaca hasilnya</h1>
-      <p>Dari menyiapkan akun sampai memahami angka di halaman hasil. Semua aturan di sini mengikuti instrumen yang dipakai asesmen.</p>
+      <p>Dari menyiapkan akun sampai memahami halaman hasil. Semua aturan di sini mengikuti instrumen yang dipakai asesmen.</p>
     </header>
 
     <div class="guide-body">
@@ -63,7 +63,7 @@ onBeforeUnmount(() => observer?.disconnect())
           <h2>1. Untuk siapa</h2>
           <p>
             LENTERA dibuat untuk orang tua atau wali anak dengan autisme yang sedang menimbang jenis sekolah:
-            sekolah inklusi, sekolah inklusi dengan bantuan tertentu, atau sekolah khusus (SLB).
+            sekolah inklusi dengan dukungan ringan, sekolah inklusi dengan pendampingan rutin, atau sekolah khusus (SLB).
           </p>
           <p>
             Yang mengisi sebaiknya orang yang paling sering mendampingi anak sehari-hari, karena pertanyaannya menanyakan
@@ -82,7 +82,7 @@ onBeforeUnmount(() => observer?.disconnect())
             <li><strong>Tambahkan data anak:</strong> nama atau inisial, tanggal lahir, dan jenis kelamin. Satu akun untuk satu anak.</li>
           </ol>
           <p class="note">
-            Tandai lokasi rumah sebelum mengirim asesmen. Sekolah terdekat dihitung saat asesmen dikirim, dan hasil yang sudah ada tidak berubah bila lokasi diganti kemudian.
+            Lokasi rumah bisa diganti kapan saja di halaman Profil. Sekolah terdekat dihitung saat asesmen dikirim, jadi pastikan lokasinya benar sebelum mengirim. Hasil yang sudah ada tidak berubah bila lokasi diganti kemudian.
           </p>
         </section>
 
@@ -99,54 +99,45 @@ onBeforeUnmount(() => observer?.disconnect())
           <ul>
             <li>Pilih penjelasan yang paling menggambarkan anak <strong>saat ini</strong>, bukan yang Anda harapkan atau yang pernah terjadi sekali.</li>
             <li>Bila sebuah perilaku belum pernah Anda amati, amati sebentar atau tanyakan kepada guru atau terapis anak sebelum menjawab.</li>
-            <li>Setelah pertanyaan terakhir, semua jawaban tampil untuk ditinjau dan masih bisa diubah.</li>
+            <li>Pertanyaan boleh dilewati dulu, tetapi semuanya harus terisi sebelum dikirim.</li>
+            <li>Setelah pertanyaan terakhir, ringkasan jawaban tampil per bagian dan jawaban masih bisa diubah.</li>
             <li>Setelah dikirim, jawaban tidak bisa diubah lagi.</li>
           </ul>
           <p class="note">
-            Jawaban baru tersimpan saat asesmen dikirim. Bila halaman ditutup atau ditinggalkan di tengah pengisian, jawaban yang sudah dipilih hilang, jadi sediakan waktu untuk menyelesaikannya dalam satu kali duduk.
+            Jawaban tersimpan otomatis setiap kali Anda memilih. Bila pengisian terhenti, buka kembali asesmen di perangkat yang sama dan pilih "Lanjutkan pengisian".
           </p>
         </section>
 
         <section id="skor">
           <h2>4. Arti empat pilihan</h2>
           <p>
-            Setiap pertanyaan punya empat pilihan bernilai 1 sampai 4. Di asesmen, tiap pilihan ditulis sebagai kejadian nyata untuk pertanyaan itu.
-            Arti umumnya sama di semua pertanyaan:
+            Setiap pertanyaan punya empat pilihan, berurutan dari belum muncul sampai mandiri. Di asesmen, tiap pilihan ditulis sebagai
+            contoh perilaku untuk pertanyaan itu. Arti umumnya sama di semua pertanyaan:
           </p>
           <table>
-            <thead><tr><th scope="col" class="number">Nilai</th><th scope="col">Arti</th><th scope="col">Penjelasan</th></tr></thead>
+            <thead><tr><th scope="col">Pilihan</th><th scope="col">Penjelasan</th></tr></thead>
             <tbody>
-              <tr v-for="score in scores" :key="score.value"><td class="number">{{ score.value }}</td><td><strong>{{ score.name }}</strong></td><td>{{ score.meaning }}</td></tr>
+              <tr v-for="score in scores" :key="score.value"><td><strong>{{ score.name }}</strong></td><td>{{ score.meaning }}</td></tr>
             </tbody>
           </table>
-          <p>
-            Satu pertanyaan di bagian Regulasi Emosi menanyakan lama waktu anak kembali tenang setelah tantrum. Pilihannya berupa rentang waktu,
-            dari lebih dari 30 menit (nilai 1) sampai kurang dari 5 menit (nilai 4).
-          </p>
         </section>
+
+        <section id="hasil">        </section>
 
         <section id="hasil">
           <h2>5. Membaca hasil</h2>
           <p>
-            Nilai jawaban di tiap bagian dirata-ratakan. Kelima rata-rata itu lalu dirata-ratakan lagi menjadi satu skor akhir antara 1,00 dan 4,00.
-            Kelima bagian berbobot sama. Skor yang lebih tinggi berarti kemampuan anak lebih baik, sehingga kebutuhan dukungannya lebih rendah.
+            Dari 48 jawaban Anda, LENTERA menentukan satu dari tiga tingkat kebutuhan dukungan. Kelima bagian berbobot sama.
+            Setiap tingkat disertai jenis sekolah yang disarankan untuk dipertimbangkan.
           </p>
           <table>
-            <thead><tr><th scope="col">Skor akhir</th><th scope="col">Level</th><th scope="col">Kebutuhan dukungan</th><th scope="col">Penempatan</th></tr></thead>
+            <thead><tr><th scope="col">Level</th><th scope="col">Kebutuhan dukungan</th><th scope="col">Gambaran anak</th><th scope="col">Penempatan</th></tr></thead>
             <tbody>
-              <tr v-for="level in [...levels].reverse()" :key="level.name">
-                <td class="nowrap">{{ level.range }}</td><td class="nowrap"><strong>{{ level.name }}</strong></td><td>{{ level.need }}</td><td>{{ level.placement }}</td>
+              <tr v-for="level in levels" :key="level.name">
+                <td class="nowrap"><strong>{{ level.name }}</strong></td><td>{{ level.need }}</td><td>{{ level.description }}</td><td>{{ level.placement }}</td>
               </tr>
             </tbody>
           </table>
-          <h3>Contoh</h3>
-          <p>
-            Seorang anak mendapat rata-rata
-            <template v-for="(row, index) in workedExample.averages" :key="row.aspect">
-              {{ row.average }} ({{ row.aspect }}){{ index < workedExample.averages.length - 1 ? ', ' : '.' }}
-            </template>
-            Jumlahnya dibagi lima menghasilkan {{ workedExample.score }}. {{ workedExample.conclusion }}
-          </p>
           <p>Halaman hasil menampilkan skor akhir, level, penempatan, dan penjelasannya.</p>
         </section>
 
@@ -183,18 +174,18 @@ onBeforeUnmount(() => observer?.disconnect())
         <section id="mengulang">
           <h2>8. Mengulang asesmen</h2>
           <p>
-            Asesmen bisa diisi lagi untuk anak yang sama, misalnya setelah beberapa bulan terapi. Hasil lama tetap tersimpan di Riwayat.
-            Bila ada masa tunggu antara dua asesmen, aplikasi menampilkan tanggal Anda bisa mencoba lagi.
+            Asesmen untuk anak yang sama baru bisa diisi lagi setelah {{ retakeWait }}. Jeda ini memberi waktu agar perkembangan anak dapat terlihat.
+            Bila Anda mencoba lebih awal, aplikasi menampilkan tanggal asesmen berikutnya tersedia. Hasil sebelumnya tetap bisa dilihat di Riwayat.
           </p>
         </section>
 
         <section id="batasan">
-          <h2>9. Batasan</h2>
+          <h2>9. Yang perlu diingat</h2>
           <ul>
-            <li><strong>Bukan alat diagnosis.</strong> LENTERA tidak menetapkan apakah seorang anak memiliki autisme dan tidak menggantikan penilaian psikolog, dokter, atau terapis.</li>
-            <li><strong>Bukan satu-satunya dasar.</strong> Hasil mendukung keputusan penempatan dan perlu dibicarakan dengan sekolah serta profesional yang mengenal anak.</li>
+            <li><strong>Bukan alat diagnosis.</strong> LENTERA tidak menentukan apakah seorang anak memiliki autisme dan tidak menggantikan penilaian psikolog, dokter, atau terapis.</li>
+            <li><strong>Bukan satu-satunya dasar.</strong> Gunakan hasil ini sebagai bahan diskusi dengan sekolah dan profesional yang mengenal anak Anda.</li>
             <li><strong>Bergantung pada jawaban.</strong> Hasil hanya seakurat pengamatan yang dipakai untuk menjawab.</li>
-            <li><strong>Berbasis penelitian.</strong> Instrumen dan aturan penempatan LENTERA disusun dalam penelitian skripsi.</li>
+            <li><strong>Berbasis penelitian.</strong> Instrumen dan aturan penempatan LENTERA disusun dalam penelitian tesis.</li>
           </ul>
           <RouterLink class="guide-action" to="/assessment">Mulai asesmen</RouterLink>
         </section>
@@ -236,7 +227,6 @@ th, td { text-align: left; vertical-align: top; padding: 0.625rem 0.75rem 0.625r
 th { font-size: 0.8125rem; font-weight: 650; color: var(--color-muted); border-bottom-color: var(--color-border-2); }
 tfoot td { font-weight: 700; color: var(--color-text); border-bottom: 0; }
 .number { text-align: right; font-variant-numeric: tabular-nums; width: 6rem; }
-td.number:first-child, th.number:first-child { text-align: left; width: 3.5rem; }
 .nowrap { white-space: nowrap; }
 
 .guide-action { display: inline-flex; align-items: center; min-height: 48px; margin-top: 1rem; padding: 0 1.25rem; border-radius: var(--radius-sm); background: var(--color-primary); color: #fff; font-weight: 650; }

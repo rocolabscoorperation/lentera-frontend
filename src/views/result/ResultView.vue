@@ -1,17 +1,23 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import BaseAlert from '@/components/ui/BaseAlert.vue'
+import BaseButton from '@/components/ui/BaseButton.vue'
 import LoadingState from '@/components/ui/LoadingState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import { useResultHistory } from '@/composables/result/useResultHistory'
+import { useResultPdf } from '@/composables/result/useResultPdf'
+import { levelOf } from '@/content/instrument'
 import { formatDateTime } from '@/utils/date'
-import { formatScore } from '@/utils/score'
 import { vReveal } from '@/directives/reveal'
 
 const router = useRouter()
 
 const { results, isLoading, error, loadResults } = useResultHistory()
+const { downloadingId, pdfError, downloadPdf } = useResultPdf()
+// Each result with the level its classification names, if it names one of the three.
+const rows = computed(() => results.value.map((result) => ({ result, level: levelOf(result.classification) })))
 onMounted(loadResults)
 </script>
 
@@ -19,8 +25,8 @@ onMounted(loadResults)
   <div class="page">
     <header class="page-head rise">
       <p class="eyebrow">Riwayat</p>
-      <h1>Hasil asesmen</h1>
-      <p class="lede">Seluruh asesmen yang telah Anda kirim, diurutkan dari yang terbaru. Buka salah satu hasil untuk melihat penjelasan dan sekolah yang direkomendasikan.</p>
+      <h1>Riwayat asesmen</h1>
+      <p class="lede">Semua asesmen yang sudah Anda kirim, mulai dari yang terbaru. Buka hasilnya untuk melihat penjelasan dan daftar sekolah.</p>
     </header>
 
     <LoadingState v-if="isLoading" />
@@ -29,35 +35,48 @@ onMounted(loadResults)
       v-else-if="results.length === 0"
       class="rise"
       style="--i: 1"
-      title="Belum ada hasil"
-      message="Hasil akan tampil di halaman ini setelah Anda mengirim asesmen pertama."
+      title="Belum ada asesmen"
+      message="Hasil akan muncul di sini setelah Anda mengirim asesmen pertama."
       cta-text="Mulai asesmen"
       @action="router.push('/assessment')"
     />
-    <ol v-else class="rows">
-      <li v-for="(result, index) in results" :key="result.id" v-reveal="index + 1" class="row result-row">
-        <div class="result-info">
+    <template v-else>
+      <BaseAlert v-if="pdfError" variant="danger" dismissible class="pdf-error" @dismiss="pdfError = null">
+        {{ pdfError }}
+      </BaseAlert>
+      <ol class="rows">
+        <li v-for="({ result, level }, index) in rows" :key="result.id" v-reveal="index + 1" class="result-row">
           <p class="fine number">{{ formatDateTime(result.createdAt) }}</p>
-          <h2 class="result-placement">{{ result.placement ?? 'Menunggu hasil' }}</h2>
-          <p v-if="result.classification" class="result-level">{{ result.classification }}</p>
-        </div>
-        <div v-if="result.totalScore != null" class="result-score">
-          <span class="result-score-label">Skor</span>
-          <span class="result-score-value number">{{ formatScore(result.totalScore) }}</span>
-        </div>
-        <RouterLink class="text-link result-link" :to="`/results/${result.id}`">Lihat detail →</RouterLink>
-      </li>
-    </ol>
+          <!-- The level and the placement in the words of content/instrument.ts; other results as the API sent them. -->
+          <h2 class="result-level">
+            {{ level ? `${level.name} · ${level.need}` : result.classification ?? 'Menunggu hasil' }}
+          </h2>
+          <p v-if="level || result.placement" class="result-placement">
+            Rekomendasi: {{ level?.placement ?? result.placement }}
+          </p>
+          <div class="result-actions">
+            <RouterLink class="text-link" :to="`/results/${result.id}`">Lihat hasil lengkap</RouterLink>
+            <BaseButton
+              variant="ghost"
+              size="sm"
+              :loading="downloadingId === result.id"
+              :disabled="downloadingId !== null"
+              @click="downloadPdf(result)"
+            >
+              Unduh PDF
+            </BaseButton>
+          </div>
+        </li>
+      </ol>
+    </template>
   </div>
 </template>
 
 <style scoped>
-.result-row { align-items: start; }
-.result-info { display: grid; gap: 0.25rem; }
-.result-placement { font-size: 1.125rem; font-weight: 650; letter-spacing: 0; line-height: 1.35; margin: 0; overflow-wrap: anywhere; }
-.result-level { margin: 0; color: var(--color-text-2); font-weight: 600; }
-.result-score { display: grid; justify-items: end; gap: 0.125rem; }
-.result-score-label { font-size: 0.8125rem; font-weight: 650; letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-muted); }
-.result-score-value { font-size: 1.75rem; font-weight: 750; letter-spacing: -0.03em; line-height: 1; color: var(--color-primary); }
-.result-link { grid-column: 1 / -1; justify-self: start; display: inline-flex; align-items: center; min-height: 44px; margin-block: -0.5rem; }
+.result-row { display: grid; gap: 0.25rem; padding: 1.25rem 0; border-top: 1px solid var(--color-border); }
+.result-level { font-size: 1.125rem; font-weight: 650; letter-spacing: 0; line-height: 1.35; margin: 0; overflow-wrap: anywhere; }
+.result-placement { margin: 0; color: var(--color-text-2); line-height: 1.55; }
+.result-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1.25rem; margin-top: 0.5rem; }
+.result-actions .text-link { display: inline-flex; align-items: center; min-height: 44px; }
+.pdf-error { margin-bottom: 1rem; }
 </style>

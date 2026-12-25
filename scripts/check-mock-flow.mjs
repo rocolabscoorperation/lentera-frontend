@@ -185,6 +185,32 @@ try {
   } finally {
     api.defaults.adapter = adapter
   }
+  // Simpan otomatis: jawaban yang dipilih dikirim saat itu juga, sehingga attempt yang terhenti bisa dilanjutkan.
+  assert.equal(flow.hasUnsavedAnswers(), true)
+  api.defaults.adapter = async (config) => { throw { config, response: { status: 500 } } }
+  await flow.saveProgress()
+  assert.equal(flow.saveState, 'error')
+  assert.equal(flow.hasUnsavedAnswers(), true)
+  api.defaults.adapter = adapter
+  await flow.saveProgress()
+  assert.equal(flow.saveState, 'saved')
+  assert.equal(flow.hasUnsavedAnswers(), false)
+  assert.deepEqual((await assessments.getAttempt(attempt.id)).answers, [{ questionId: firstQuestion.id, answer: 2 }])
+  flow.setAnswer(firstQuestion.id, 1)
+  flow.setAnswer(firstQuestion.id, 4)
+  await Promise.all([flow.saveProgress(), flow.saveProgress()])
+  assert.deepEqual((await assessments.getAttempt(attempt.id)).answers, [{ questionId: firstQuestion.id, answer: 4 }])
+  // Attempt yang terhenti diingat per pengguna, anak, dan asesmen.
+  const draft = await server.ssrLoadModule('/src/services/assessment/draft.ts')
+  draft.rememberAttempt(auth.user.id, template.id, child.id, attempt.id)
+  assert.equal(draft.recallAttempt(auth.user.id, template.id, child.id), attempt.id)
+  assert.equal(draft.recallAttempt('pengguna-lain', template.id, child.id), null)
+  assert.equal(draft.recallAttempt(auth.user.id, template.id, 'anak-lain'), null)
+  draft.forgetAttempt('attempt-lain')
+  assert.equal(draft.recallAttempt(auth.user.id, template.id, child.id), attempt.id)
+  draft.forgetAttempt(attempt.id)
+  assert.equal(draft.recallAttempt(auth.user.id, template.id, child.id), null)
+
   for (const question of [...flow.questions].reverse()) flow.setAnswer(question.id, 3)
   // INS-03: pilihan durasi yang diganti memakai nilai terakhir dan ID pertanyaan dari template.
   flow.setAnswer(duration.id, 4)
@@ -228,6 +254,10 @@ try {
   assert.equal((await results.getResult(id)).placement, 'Sekolah Inklusi')
   assert.equal((await getSchoolRecommendations(id)).length, 2)
 
+  const { reportFileName } = await server.ssrLoadModule('/src/composables/result/useResultPdf.ts')
+  assert.equal(reportFileName('Ni Ketut dianaswari', '2026-12-24T06:12:00Z'), 'LENTERA-RiwayatAsesmen-NiKetutDianaswari-24-12-2026.pdf')
+  assert.equal(reportFileName(' A/B. ', '2026-12-24'), 'LENTERA-RiwayatAsesmen-AB-24-12-2026.pdf')
+  assert.equal(reportFileName('', 'bukan-tanggal'), 'LENTERA-RiwayatAsesmen.pdf')
   const pdf = new Blob(['%PDF-1.4'], { type: 'application/pdf' })
   api.defaults.adapter = async (config) => {
     assert.equal(config.responseType, 'blob')
@@ -287,7 +317,7 @@ try {
   const assessment = useAssessmentStore()
   await childrenStore.fetchChildren()
   assert.equal(childrenStore.children.length, 0)
-  const childInput = { name: 'Anak Satu', birthDate: '2018-03-04', gender: 'Laki-laki' }
+  const childInput = { name: 'Anak Satu', birthDate: '2018-03-04', gender: 'Laki-laki', communicationModes: ['lisan', 'gambar'], communicationOther: '' }
   const first = await childrenStore.createChild(childInput)
   const second = await childrenStore.createChild({ ...childInput, name: 'Anak Dua', gender: 'Perempuan' })
   assessment.setSelectedChild(second)
@@ -297,6 +327,7 @@ try {
   assert.equal(assessment.selectedChild.name, 'Anak Dua Baru')
   await childrenStore.fetchChildren()
   assert.deepEqual(childrenStore.children.map((child) => child.name), ['Anak Satu Baru', 'Anak Dua Baru'])
+  assert.deepEqual(childrenStore.children[0].communicationModes, ['lisan', 'gambar'])
   await assert.rejects(getChild('demo-child-1'), (error) => error.status === 404)
   await assert.rejects(childrenStore.updateChild('demo-child-1', childInput), (error) => error.status === 404)
   await auth.logout()
@@ -323,7 +354,7 @@ try {
   await rejected.initialize()
   assert.equal(rejected.isAuthenticated, false)
   assert.equal(storage.has('lentera_token'), false)
-  console.log('Alur mock: validasi akun, pemulihan sesi, profil, attempt, cooldown, hasil dan PDF lulus.')
+  console.log('Alur mock: validasi akun, pemulihan sesi, profil, attempt, simpan otomatis, cooldown, hasil dan PDF lulus.')
 } finally {
   await server.close()
 }
