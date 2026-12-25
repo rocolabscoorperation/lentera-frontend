@@ -259,9 +259,12 @@ try {
   assert.equal(reportFileName('Ni Ketut dianaswari', '2026-12-24T06:12:00Z'), 'LENTERA-RiwayatAsesmen-NiKetutDianaswari-24-12-2026.pdf')
   assert.equal(reportFileName(' A/B. ', '2026-12-24'), 'LENTERA-RiwayatAsesmen-AB-24-12-2026.pdf')
   assert.equal(reportFileName('', 'bukan-tanggal'), 'LENTERA-RiwayatAsesmen.pdf')
+  assert.equal(reportFileName('Alya Putri', '2026-12-25', 'short'), 'LENTERA-RiwayatAsesmen-AlyaPutri-25-12-2026-Ringkas.pdf')
   const pdf = new Blob(['%PDF-1.4'], { type: 'application/pdf' })
+  const variants = []
   api.defaults.adapter = async (config) => {
     assert.equal(config.responseType, 'blob')
+    variants.push(config.params?.variant ?? 'full')
     if (config.url.endsWith('/missing/pdf')) {
       const data = new Blob([JSON.stringify({ error: { code: 'NOT_FOUND' } })], { type: 'application/json' })
       throw { config, response: { status: 404, data } }
@@ -271,6 +274,8 @@ try {
   }
   try {
     assert.equal(await results.downloadResultPdf(id), pdf)
+    assert.equal(await results.downloadResultPdf(id, 'short'), pdf)
+    assert.deepEqual(variants, ['full', 'short'])
     await assert.rejects(results.downloadResultPdf('missing'), (error) => error.status === 404 && error.code === 'NOT_FOUND')
     await assert.rejects(results.downloadResultPdf('wrong-format'), (error) => error.message === 'Server tidak mengirim dokumen PDF.')
   } finally {

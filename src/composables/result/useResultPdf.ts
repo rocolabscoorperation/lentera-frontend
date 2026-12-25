@@ -2,7 +2,7 @@ import { ref } from 'vue'
 import { format, isValid, parseISO } from 'date-fns'
 import { getAttempt } from '@/services/assessment/assessments'
 import { getChild } from '@/services/profile/children'
-import { downloadResultPdf } from '@/services/result/results'
+import { downloadResultPdf, type PdfVariant } from '@/services/result/results'
 import type { AssessmentResult } from '@/types/result/result'
 import type { EntityId } from '@/types/common'
 
@@ -21,14 +21,15 @@ async function childName(result: AssessmentResult): Promise<string> {
 
 /**
  * The name the report is saved under: `LENTERA-RiwayatAsesmen-<NamaAnak>-<tanggal tes>.pdf`,
- * for example `LENTERA-RiwayatAsesmen-AlyaPutri-25-12-2026.pdf`. A part that is not known is left out.
+ * for example `LENTERA-RiwayatAsesmen-AlyaPutri-25-12-2026.pdf`. A part that is not known is left out,
+ * and the short report ends in `-Ringkas`.
  */
-export function reportFileName(name: string, createdAt: string): string {
+export function reportFileName(name: string, createdAt: string, variant: PdfVariant = 'full'): string {
   // Letters and digits only, each word capitalised, so the name is safe on every file system.
   const child = name.normalize('NFKD').split(/[^\p{L}\p{N}]+/u).filter(Boolean)
     .map((word) => word[0].toUpperCase() + word.slice(1)).join('')
   const date = parseISO(createdAt)
-  return ['LENTERA', 'RiwayatAsesmen', child, isValid(date) ? format(date, 'dd-MM-yyyy') : '']
+  return ['LENTERA', 'RiwayatAsesmen', child, isValid(date) ? format(date, 'dd-MM-yyyy') : '', variant === 'short' ? 'Ringkas' : '']
     .filter(Boolean).join('-') + '.pdf'
 }
 
@@ -38,16 +39,16 @@ export function useResultPdf() {
   const downloadingId = ref<EntityId | null>(null)
   const pdfError = ref<string | null>(null)
 
-  async function downloadPdf(result: AssessmentResult) {
+  async function downloadPdf(result: AssessmentResult, variant: PdfVariant = 'full') {
     if (downloadingId.value !== null) return
     downloadingId.value = result.id
     pdfError.value = null
     try {
-      const [blob, name] = await Promise.all([downloadResultPdf(result.id), childName(result)])
+      const [blob, name] = await Promise.all([downloadResultPdf(result.id, variant), childName(result)])
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.href = url
-      link.download = reportFileName(name, result.createdAt)
+      link.download = reportFileName(name, result.createdAt, variant)
       link.click()
       setTimeout(() => URL.revokeObjectURL(url), 1000)
     } catch {
