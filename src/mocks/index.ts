@@ -53,10 +53,12 @@ export function setupMocks() {
     return options?.some((option) => option.value === answer) ?? false
   }
 
-  function sampleResult(id: string, attemptId: EntityId, createdAt: string): AssessmentResultDetail {
+  function sampleResult(id: string, attemptId: EntityId, createdAt: string, child?: Child): AssessmentResultDetail {
     return {
       id,
       attemptId,
+      childId: child?.id,
+      childName: child?.name,
       totalScore: 3.4,
       classification: 'Level 1',
       placement: 'Sekolah Inklusi',
@@ -89,6 +91,10 @@ export function setupMocks() {
   }
 
   const demoUser: User = { id: 'demo-user', phoneNumber: '+6281234567890', createdAt: now() }
+  const demoChildren: Child[] = [
+    { id: 'demo-child-1', parentId: 'demo-parent', name: 'Alya Putri', birthDate: '2015-05-21', gender: 'Perempuan', createdAt: now() },
+    { id: 'demo-child-2', parentId: 'demo-parent', name: 'Bima Putra', birthDate: '2019-02-08', gender: 'Laki-laki', createdAt: now() },
+  ]
   const demoAccount: DemoAccount = {
     user: demoUser,
     password: 'Lentera123',
@@ -96,11 +102,8 @@ export function setupMocks() {
       id: 'demo-parent', userId: demoUser.id, name: 'Nadia Putri',
       birthDate: '1988-09-12', gender: 'Perempuan', address: 'Denpasar, Bali', createdAt: now(),
     },
-    children: [
-      { id: 'demo-child-1', parentId: 'demo-parent', name: 'Alya Putri', birthDate: '2015-05-21', gender: 'Perempuan', createdAt: now() },
-      { id: 'demo-child-2', parentId: 'demo-parent', name: 'Bima Putra', birthDate: '2019-02-08', gender: 'Laki-laki', createdAt: now() },
-    ],
-    results: [sampleResult('demo-result-history', 'demo-attempt-history', new Date(Date.now() - 14 * 86400000).toISOString())],
+    children: demoChildren,
+    results: [sampleResult('demo-result-history', 'demo-attempt-history', new Date(Date.now() - 14 * 86400000).toISOString(), demoChildren[0])],
     attempts: new Map(),
   }
   const accounts = new Map<string, DemoAccount>([[demoUser.phoneNumber, demoAccount]])
@@ -205,7 +208,8 @@ export function setupMocks() {
     if (!attempt) return [404, {}]
     if (attempt.attempt.status !== 'in_progress' || attempt.answers.size !== questions.length) return [409, {}]
     const resultId = `demo-result-${++sequence}`
-    const result = sampleResult(resultId, id, now())
+    const child = account.children.find((item) => String(item.id) === String(attempt.attempt.childId))
+    const result = sampleResult(resultId, id, now(), child)
     account.results.unshift(result)
     attempt.attempt.status = 'completed'
     attempt.attempt.completedAt = result.createdAt

@@ -70,7 +70,9 @@ onMounted(fetchResult)
     <header class="page-head rise">
       <p class="eyebrow">Hasil asesmen</p>
       <h1>Detail hasil asesmen</h1>
-      <p v-if="result" class="lede number">Dikirim {{ formatDateTime(result.createdAt) }}</p>
+      <p v-if="result" class="lede number">
+        <template v-if="result.childName">{{ result.childName }} · </template>Dikirim {{ formatDateTime(result.createdAt) }}
+      </p>
     </header>
 
     <LoadingState v-if="isLoading" />
@@ -131,7 +133,7 @@ onMounted(fetchResult)
             Lihat seluruh rekomendasi
           </BaseButton>
         </div>
-        <p class="fine pdf-note">Laporan PDF memuat rekap skor per bagian, seluruh jawaban Anda, dan daftar sekolah.</p>
+        <p class="fine pdf-note">Laporan PDF memuat hasil, seluruh jawaban Anda, dan daftar sekolah.</p>
       </section>
     </template>
   </div>

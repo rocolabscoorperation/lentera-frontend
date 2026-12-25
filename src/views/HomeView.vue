@@ -25,7 +25,7 @@ const initials = (person: Person) => person.name.split(',')[0].split(/\s+/).filt
 const steps = [
   { title: 'Buat akun', text: 'Cukup dengan nomor telepon dan kata sandi.' },
   { title: 'Lengkapi profil dan tandai lokasi rumah', text: 'Lokasi dipakai untuk mencari sekolah terdekat. Jika tidak diisi, daftar sekolah tetap tampil, tetapi tidak diurutkan berdasarkan jarak.' },
-  { title: 'Tambahkan data anak', text: 'Isi nama atau inisial, tanggal lahir, dan jenis kelamin. Satu akun hanya untuk satu anak.' },
+  { title: 'Tambahkan data anak', text: 'Isi nama atau inisial, tanggal lahir, dan jenis kelamin. Satu akun bisa untuk lebih dari satu anak.' },
   { title: 'Jawab 48 pertanyaan', text: 'Pilih jawaban yang paling menggambarkan anak saat ini. Pertanyaan boleh dilewati dulu, tetapi semuanya harus terisi sebelum dikirim.' },
   { title: 'Lihat hasil dan rekomendasi sekolah', text: 'Hasil langsung tampil di layar dan dapat diunduh sebagai laporan PDF.' },
 ]

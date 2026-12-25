@@ -7,6 +7,9 @@ import type { SchoolRecommendationDetail } from '../schools/school'
 export interface AssessmentResult {
   id: EntityId
   attemptId?: EntityId | null
+  /** Whose result it is. An older API leaves both out. */
+  childId?: EntityId | null
+  childName?: string | null
   /** Backend-calculated. Do NOT compute on the frontend. */
   totalScore?: number | null
   /** Backend-provided string. Values not yet finalised. */
