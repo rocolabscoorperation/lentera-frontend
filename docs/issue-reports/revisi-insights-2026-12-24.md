@@ -108,7 +108,7 @@ Tiga hal berlaku di semua halaman:
 - **Backend, masa tunggu 3 bulan (33, 48).** API sudah menghitungnya dari tanggal asesmen terakhir, tetapi baru aktif bila `ASSESSMENT_COOLDOWN_DAYS=90` dipasang di server. Teks di layar sudah menyebut 3 bulan.
 - **Backend, laporan PDF (2, 40, 44).** PDF masih memuat skor dan istilah level lama, dan versi ringkas belum ada. Dokumen masukan tidak memberi teks untuk PDF, jadi belum diubah.
 - **Urutan rilis profil cara komunikasi (22, 24).** Jalankan `migrations/20261225_add_child_communication.sql` di basis data, rilis backend, baru kemudian frontend. Backend baru gagal membaca data anak bila kolomnya belum ada; frontend baru di atas backend lama tidak menyimpan pilihan cara komunikasi.
-- **Keputusan, kontak (9).** Halaman Kontak belum diubah; menunggu nomor atau email yang boleh ditampilkan.
+- **Kontak (9).** Dikerjakan, lihat `kontak-peneliti.md`.
 - **Satu akun untuk beberapa anak (43).** Dikerjakan, lihat `beberapa-anak-dan-pdf-tanpa-skor.md`.
 - **Keputusan, ringkasan dengan AI (36).** Belum dikerjakan.
 - Simpan otomatis hanya bisa dilanjutkan dari perangkat yang sama, karena API belum punya daftar attempt yang belum selesai.
