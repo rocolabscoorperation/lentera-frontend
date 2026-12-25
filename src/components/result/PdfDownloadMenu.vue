@@ -21,8 +21,8 @@ withDefaults(defineProps<Props>(), { variant: 'primary', size: 'md', loading: fa
 const emit = defineEmits<{ select: [variant: PdfVariant] }>()
 
 const choices: { value: PdfVariant; title: string; text: string }[] = [
-  { value: 'full', title: 'Versi lengkap', text: 'Hasil, seluruh jawaban Anda, dan daftar sekolah.' },
-  { value: 'short', title: 'Versi ringkas', text: 'Hasil dan daftar sekolah, tanpa jawaban per pertanyaan.' },
+  { value: 'full', title: 'Versi lengkap', text: 'Hasil, level tiap aspek, seluruh jawaban Anda, dan daftar sekolah.' },
+  { value: 'short', title: 'Versi ringkas', text: 'Hasil, level tiap aspek, dan daftar sekolah, tanpa jawaban per pertanyaan.' },
 ]
 </script>
 

@@ -133,7 +133,7 @@ onMounted(fetchResult)
             Unduh laporan PDF
           </PdfDownloadMenu>
         </div>
-        <p class="fine pdf-note">Tersedia versi lengkap dengan seluruh jawaban Anda, dan versi ringkas berisi hasil dan daftar sekolah.</p>
+        <p class="fine pdf-note">Tersedia versi lengkap dengan seluruh jawaban Anda, dan versi ringkas berisi hasil, level tiap aspek, dan daftar sekolah.</p>
       </section>
     </template>
   </div>
