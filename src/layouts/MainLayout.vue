@@ -65,7 +65,8 @@ const userInitial = computed(() => auth.isAuthenticated ? initials(parent.profil
       <div class="navbar-inner">
         <!-- Brand -->
         <RouterLink to="/" class="navbar-brand">
-          <span class="navbar-brand-icon" aria-hidden="true">✳</span>
+          <!-- An image, not the ✳ character: phones draw that character as a green emoji. -->
+          <img class="navbar-brand-icon" src="/logo.svg" alt="" width="24" height="24" />
           <span class="navbar-brand-text">LENTERA</span>
         </RouterLink>
 
@@ -209,8 +210,8 @@ const userInitial = computed(() => auth.isAuthenticated ? initials(parent.profil
 }
 
 .navbar-brand-icon {
-  font-size: 1.35rem;
-  color: var(--color-primary);
+  width: 1.5rem;
+  height: 1.5rem;
 }
 
 .navbar-brand-text {

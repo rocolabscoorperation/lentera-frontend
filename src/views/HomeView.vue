@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useElementBounding, useWindowSize } from '@vueuse/core'
 import AnswerOptions from '@/components/assessment/AnswerOptions.vue'
-import { aspects, levels, sampleQuestion, scores, workedExample } from '@/content/instrument'
+import { aspects, levels, sampleQuestion, scores } from '@/content/instrument'
 import { author, examiners, supervisors, type Person } from '@/content/people'
 import { vReveal } from '@/directives/reveal'
 import { useAuthStore } from '@/stores/auth/auth'
@@ -17,17 +17,17 @@ const sampleOptions = sample.options.map((description, index) => ({ value: index
 const chosen = ref(3)
 const mostItems = Math.max(...aspects.map((aspect) => aspect.items))
 
-// The author first, then the supervisors and the examiners. Initials stand in for a missing photo; titles after a comma are left out of them.
+// The researcher first, then the supervisors and the examiners. Initials stand in for a missing photo; titles after a comma are left out of them.
 const people = [...(author ? [author] : []), ...supervisors, ...examiners]
 const initials = (person: Person) => person.name.split(',')[0].split(/\s+/).filter((word) => /^\p{Lu}/u.test(word) && !word.endsWith('.'))
   .slice(0, 2).map((word) => word[0]).join('')
 
 const steps = [
-  { title: 'Buat akun', text: 'Cukup nomor telepon dan kata sandi.' },
-  { title: 'Lengkapi profil dan tandai rumah di peta', text: 'Lokasi rumah dipakai untuk mencari sekolah terdekat. Tanpa lokasi, sekolah ditampilkan tanpa urutan.' },
-  { title: 'Tambahkan data anak', text: 'Nama atau inisial, tanggal lahir, dan jenis kelamin. Satu akun untuk satu anak.' },
-  { title: 'Jawab 48 pertanyaan', text: 'Pilih satu dari empat penjelasan yang paling menggambarkan anak saat ini. Semua pertanyaan wajib dijawab.' },
-  { title: 'Baca hasil dan lihat sekolah', text: 'Hasil dan sekolah yang direkomendasikan tampil di layar. Laporan PDF memuat rekap per aspek dan semua jawaban Anda.' },
+  { title: 'Buat akun', text: 'Cukup dengan nomor telepon dan kata sandi.' },
+  { title: 'Lengkapi profil dan tandai lokasi rumah', text: 'Lokasi dipakai untuk mencari sekolah terdekat. Jika tidak diisi, daftar sekolah tetap tampil, tetapi tidak diurutkan berdasarkan jarak.' },
+  { title: 'Tambahkan data anak', text: 'Isi nama atau inisial, tanggal lahir, dan jenis kelamin. Satu akun hanya untuk satu anak.' },
+  { title: 'Jawab 48 pertanyaan', text: 'Pilih jawaban yang paling menggambarkan anak saat ini. Pertanyaan boleh dilewati dulu, tetapi semuanya harus terisi sebelum dikirim.' },
+  { title: 'Lihat hasil dan rekomendasi sekolah', text: 'Hasil langsung tampil di layar dan dapat diunduh sebagai laporan PDF.' },
 ]
 
 // Positions of the ten schools in the diagram, as [x, y] inside a 240 by 240 box around the home.
@@ -36,7 +36,7 @@ const dots = [[150, 96], [92, 104], [134, 152], [78, 146], [170, 138], [112, 62]
 // ── Scroll effects ───────────────────────────────────────────────────────────────────────────
 // The level the reader is on: the card closest to the middle of the screen moves the marker on the scale.
 const levelCards = ref<HTMLElement[]>([])
-const activeLevel = ref(1)
+const activeLevel = ref(0)
 // (Template refs in a v-for are not promised in source order, so each card carries its own index.)
 let levelObserver: IntersectionObserver | null = null
 
@@ -66,18 +66,18 @@ const progress = computed(() => height.value ? Math.min(1, Math.max(0, (viewport
           <p class="kicker">Pendukung keputusan penempatan sekolah untuk anak dengan autisme</p>
           <h1>Kenali Kebutuhan,<br />Temukan Arah.</h1>
           <p class="lede">
-            Jawab 48 pertanyaan tentang keseharian anak Anda. LENTERA menghitung tingkat kebutuhan dukungannya,
-            menunjukkan jenis sekolah yang sesuai, dan menampilkan sekolah terdekat dari rumah.
+            Jawab 48 pertanyaan tentang keseharian anak Anda. LENTERA membantu mengenali kebutuhan dukungannya,
+            memberi rekomendasi jenis sekolah untuk dipertimbangkan, dan menampilkan pilihan sekolah terdekat dari rumah.
           </p>
           <div class="actions">
             <RouterLink class="button" :to="start.to">{{ start.label }}</RouterLink>
             <RouterLink v-if="auth.isAuthenticated" class="text-link" to="/results">Lihat riwayat hasil</RouterLink>
-            <a v-else class="text-link" href="#pertanyaan">Lihat apa yang ditanyakan</a>
+            <a v-else class="text-link" href="#pertanyaan">Lihat contoh pertanyaan</a>
           </div>
         </div>
 
         <fieldset class="sample rise" style="--i: 2">
-          <legend>Contoh pertanyaan · {{ sample.section }}</legend>
+          <legend>Contoh pertanyaan dan jawaban</legend>
           <p id="contoh-pertanyaan" class="sample-question">{{ sample.question }}</p>
           <AnswerOptions v-model="chosen" :options="sampleOptions" labelledby="contoh-pertanyaan" />
           <p class="sample-note">Hanya contoh. Pilihan di sini tidak disimpan.</p>
@@ -88,9 +88,9 @@ const progress = computed(() => height.value ? Math.min(1, Math.max(0, (viewport
     <!-- The instrument in four numbers -->
     <section class="wrap">
       <dl class="figures">
-        <div v-reveal><dt>48</dt><dd>pertanyaan tentang perilaku sehari-hari</dd></div>
-        <div v-reveal="1"><dt>5</dt><dd>aspek perkembangan</dd></div>
-        <div v-reveal="2"><dt>4</dt><dd>pilihan jawaban, masing-masing dengan penjelasan</dd></div>
+        <div v-reveal><dt>48</dt><dd>pertanyaan tentang keseharian anak</dd></div>
+        <div v-reveal="1"><dt>5</dt><dd>aspek yang diamati</dd></div>
+        <div v-reveal="2"><dt>4</dt><dd>pilihan jawaban di setiap pertanyaan</dd></div>
         <div v-reveal="3"><dt>3</dt><dd>tingkat kebutuhan dukungan</dd></div>
       </dl>
     </section>
@@ -100,7 +100,7 @@ const progress = computed(() => height.value ? Math.min(1, Math.max(0, (viewport
       <header v-reveal class="section-head">
         <p class="eyebrow">Yang ditanyakan</p>
         <h2>Lima aspek, dari cara anak merespons panggilan sampai cara ia memakai alat tulis</h2>
-        <p>Setiap pertanyaan menanyakan satu perilaku yang bisa Anda amati sehari-hari, dan pilihan jawabannya ditulis sebagai kejadian nyata.</p>
+        <p>Setiap pertanyaan membahas satu perilaku yang bisa Anda amati sehari-hari. Pilihan jawabannya berupa contoh perilaku, sehingga Anda tinggal memilih yang paling mirip dengan anak Anda.</p>
       </header>
       <ol class="aspects">
         <li v-for="(aspect, index) in aspects" :key="aspect.name" v-reveal="index" class="aspect">
@@ -143,10 +143,10 @@ const progress = computed(() => height.value ? Math.min(1, Math.max(0, (viewport
       <div class="result-sticky">
         <header v-reveal class="section-head">
           <p class="eyebrow">Dari jawaban ke hasil</p>
-          <h2>Satu skor akhir antara 1,00 dan 4,00</h2>
+          <h2>Tiga tingkat kebutuhan dukungan</h2>
           <p>
-            Jawaban tiap aspek dirata-ratakan, lalu kelima rata-rata itu dirata-ratakan lagi.
-            Skor yang lebih tinggi berarti kemampuan anak lebih baik, sehingga kebutuhan dukungannya lebih rendah.
+            LENTERA merangkum jawaban Anda menjadi satu dari tiga tingkat kebutuhan dukungan.
+            Setiap tingkat disertai jenis sekolah yang disarankan untuk dipertimbangkan.
           </p>
         </header>
         <div v-reveal class="scale" aria-hidden="true">
@@ -154,7 +154,6 @@ const progress = computed(() => height.value ? Math.min(1, Math.max(0, (viewport
             <span v-for="(level, index) in levels" :key="level.name" :class="{ 'is-active': activeLevel === index }">{{ level.name }}</span>
             <i class="scale-marker" :style="{ '--position': activeLevel }" />
           </div>
-          <div class="scale-ticks"><span>1,00</span><span>2,00</span><span>3,00</span><span>4,00</span></div>
         </div>
       </div>
 
@@ -167,22 +166,10 @@ const progress = computed(() => height.value ? Math.min(1, Math.max(0, (viewport
           class="level"
           :class="{ 'is-active': activeLevel === index }"
         >
-          <p class="level-range">Skor {{ level.range }}</p>
           <h3>{{ level.name }} · {{ level.need }}</h3>
+          <p>{{ level.description }}</p>
           <p>Penempatan yang disarankan: <strong>{{ level.placement }}</strong>.</p>
         </article>
-
-        <aside v-reveal class="worked">
-          <h3>Contoh hitungan</h3>
-          <p>Seorang anak mendapat rata-rata berikut di tiap aspek:</p>
-          <table>
-            <tbody>
-              <tr v-for="row in workedExample.averages" :key="row.aspect"><th scope="row">{{ row.aspect }}</th><td>{{ row.average }}</td></tr>
-            </tbody>
-            <tfoot><tr><th scope="row">Skor akhir (rata-rata kelimanya)</th><td>{{ workedExample.score }}</td></tr></tfoot>
-          </table>
-          <p>{{ workedExample.conclusion }}</p>
-        </aside>
       </div>
     </section>
 
@@ -191,12 +178,12 @@ const progress = computed(() => height.value ? Math.min(1, Math.max(0, (viewport
       <div class="wrap section nearby">
         <header v-reveal class="section-head">
           <p class="eyebrow">Sekolah di sekitar rumah</p>
-          <h2>Sepuluh sekolah terdekat yang jenisnya sesuai hasil</h2>
+          <h2>Temukan sekolah terdekat yang sesuai rekomendasi</h2>
           <p>
-            Tandai lokasi rumah di profil. Saat asesmen dikirim, LENTERA mengukur jarak garis lurus dari rumah ke setiap sekolah
-            yang jenisnya sesuai, lalu menampilkan sepuluh yang terdekat di peta dan dalam daftar, lengkap dengan alamat dan jaraknya.
+            Tandai lokasi rumah di profil. Setelah asesmen dikirim, LENTERA menampilkan hingga 10 sekolah terdekat,
+            lengkap dengan alamat dan perkiraan jaraknya.
           </p>
-          <p class="fine">Daftar sekolah saat ini mencakup Kota Denpasar. Jarak garis lurus bisa berbeda dari jarak tempuh di jalan.</p>
+          <p class="fine">Saat ini tersedia untuk sekolah di Kota Denpasar. Jarak diukur dengan garis lurus, jadi jarak tempuh di jalan bisa lebih jauh.</p>
         </header>
         <figure v-reveal class="diagram">
           <svg viewBox="0 0 240 240" role="img" aria-label="Ilustrasi: rumah di tengah lingkaran radius, dikelilingi sepuluh sekolah bernomor">
@@ -232,20 +219,20 @@ const progress = computed(() => height.value ? Math.min(1, Math.max(0, (viewport
       <div class="wrap section">
         <header v-reveal class="section-head">
           <p class="eyebrow">Yang perlu diingat</p>
-          <h2>Hasil ini bahan pertimbangan, bukan keputusan</h2>
+          <h2>Hasil ini bahan pertimbangan, bukan keputusan akhir</h2>
         </header>
         <ul class="limits">
           <li v-reveal>
-            <strong>Bukan alat diagnosis.</strong>
-            LENTERA tidak menetapkan apakah seorang anak memiliki autisme dan tidak menggantikan penilaian psikolog, dokter, atau terapis.
+            <strong>Bukan alat diagnosis</strong>
+            LENTERA tidak menentukan apakah seorang anak memiliki autisme dan tidak menggantikan penilaian psikolog, dokter, atau terapis.
           </li>
           <li v-reveal="1">
-            <strong>Bukan satu-satunya dasar.</strong>
-            Hasil mendukung keputusan penempatan. Bicarakan dengan sekolah dan profesional yang mengenal anak Anda.
+            <strong>Bukan satu-satunya dasar</strong>
+            Gunakan hasil ini sebagai bahan diskusi dengan sekolah dan profesional yang mengenal anak Anda.
           </li>
           <li v-reveal="2">
-            <strong>Hubungi sekolahnya.</strong>
-            Daftar sekolah tidak memuat kuota, biaya, atau layanan pendamping. Tanyakan langsung sebelum memutuskan.
+            <strong>Hubungi sekolah lebih dulu</strong>
+            Daftar sekolah belum memuat informasi kuota, biaya, dan layanan pendamping. Tanyakan langsung sebelum memutuskan.
           </li>
         </ul>
       </div>
@@ -255,8 +242,8 @@ const progress = computed(() => height.value ? Math.min(1, Math.max(0, (viewport
     <section v-if="people.length" class="wrap section">
       <header v-reveal class="section-head">
         <p class="eyebrow">Di balik LENTERA</p>
-        <h2>Dikembangkan sebagai penelitian skripsi</h2>
-        <p>LENTERA disusun oleh penulis dengan arahan dosen pembimbing.</p>
+        <h2>Dikembangkan sebagai penelitian tesis</h2>
+        <p>LENTERA disusun oleh peneliti dengan arahan dosen pembimbing.</p>
       </header>
       <ul class="people">
         <li v-for="(person, index) in people" :key="person.role" v-reveal="index" class="person" :class="{ 'person--author': person === author }">
@@ -338,19 +325,12 @@ h3 { font-size: 1.0625rem; font-weight: 650; line-height: 1.35; margin: 0; }
 .scale-track { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; }
 .scale-track span { padding: 0.625rem 0; text-align: center; font-size: 0.8125rem; font-weight: 650; color: var(--color-muted); background: var(--color-surface-2); border-radius: 3px; transition: background-color 0.35s ease, color 0.35s ease; }
 .scale-track span.is-active { background: var(--color-primary); color: #fff; }
+.scale { padding-bottom: 1rem; }
 .scale-marker { position: absolute; top: calc(100% + 4px); left: calc((var(--position) + 0.5) * 100% / 3); width: 0; height: 0; margin-left: -6px; border: 6px solid transparent; border-bottom-color: var(--color-text); transition: left 0.45s cubic-bezier(0.2, 0.7, 0.2, 1); }
-.scale-ticks { display: flex; justify-content: space-between; margin-top: 1.25rem; font-size: 0.8125rem; color: var(--color-muted); font-variant-numeric: tabular-nums; }
 .levels { display: grid; gap: 1rem; }
 .level { padding: 1.5rem; border: 1px solid var(--color-border); border-left: 3px solid var(--color-border-2); border-radius: var(--radius-sm); background: var(--color-surface); transition: border-color 0.35s ease, box-shadow 0.35s ease; }
 .level.is-active { border-left-color: var(--color-primary); box-shadow: var(--shadow-md); }
-.level-range { font-size: 0.8125rem; font-weight: 650; color: var(--color-muted); margin: 0 0 0.375rem; font-variant-numeric: tabular-nums; }
-.level p:last-child { margin: 0.5rem 0 0; color: var(--color-text-2); }
-.worked { margin-top: 1rem; padding-top: 1.5rem; border-top: 1px solid var(--color-border); }
-.worked p { color: var(--color-text-2); margin: 0.5rem 0 0; line-height: 1.6; }
-.worked table { width: 100%; max-width: 26rem; margin-top: 1rem; border-collapse: collapse; font-size: 0.9375rem; }
-.worked th { text-align: left; font-weight: 400; color: var(--color-text-2); padding: 0.375rem 0; }
-.worked td { text-align: right; font-variant-numeric: tabular-nums; }
-.worked tfoot th, .worked tfoot td { font-weight: 700; color: var(--color-text); border-top: 1px solid var(--color-border-2); padding-top: 0.625rem; }
+.level p { margin: 0.5rem 0 0; color: var(--color-text-2); line-height: 1.6; }
 
 /* Nearby */
 .nearby { display: grid; gap: 2.5rem; align-items: center; }

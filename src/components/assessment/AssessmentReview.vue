@@ -2,6 +2,7 @@
 import BaseButton from '@/components/ui/BaseButton.vue'
 import { computed, nextTick, ref } from 'vue'
 import BaseAlert from '@/components/ui/BaseAlert.vue'
+import BaseModal from '@/components/ui/BaseModal.vue'
 import type { AssessmentQuestion, AssessmentAnswerInput } from '@/types/assessment/assessment'
 
 interface Props {
@@ -10,6 +11,8 @@ interface Props {
   isSubmitting: boolean
   /** Index of the question the user just came back from editing; its section opens first. */
   focusIndex?: number
+  /** How long until the same child can be assessed again, for example "3 bulan". */
+  retakeWait?: string
 }
 
 const props = defineProps<Props>()
@@ -38,13 +41,17 @@ const sections = computed(() => {
 })
 
 // One section is open at a time, so the summary stays short; the list of sections is the navigation between them.
-// It opens on the section just edited, else on the first one with an unanswered question, else on the first.
+// The summary opens with every section closed, so the send button is in view. It opens on a section only when the
+// user comes back from editing an answer in it, or when it still has an unanswered question.
 function initialSection() {
   const edited = sections.value.findIndex((section) => section.items.some(({ index }) => index === props.focusIndex))
   if (edited !== -1) return edited
-  return Math.max(0, sections.value.findIndex((section) => section.answered < section.items.length))
+  const incomplete = sections.value.findIndex((section) => section.answered < section.items.length)
+  return incomplete === -1 ? null : incomplete
 }
 const open = ref<number | null>(initialSection())
+// Sending cannot be undone, so it is confirmed once.
+const confirming = ref(false)
 const allOpen = ref(false)
 const isOpen = (sectionIndex: number) => allOpen.value || open.value === sectionIndex
 
@@ -66,6 +73,11 @@ async function goToSection(sectionIndex: number) {
   head?.focus({ preventScroll: true })
   head?.scrollIntoView({ block: 'start', behavior: 'auto' })
 }
+
+function send() {
+  confirming.value = false
+  emit('submit')
+}
 </script>
 
 <template>
@@ -74,7 +86,10 @@ async function goToSection(sectionIndex: number) {
       <p class="eyebrow">Sebelum mengirim</p>
       <h2 tabindex="-1">Ringkasan jawaban</h2>
       <p class="mt-2 mb-0 text-muted-foreground">
-        Jawaban dikelompokkan per bagian. Buka satu bagian untuk memeriksa jawabannya sebelum mengirim.
+        <template v-if="unansweredCount === 0">
+          Semua pertanyaan sudah dijawab. Buka tiap bagian jika ingin memeriksa atau mengubah jawaban, lalu kirim untuk melihat hasilnya.
+        </template>
+        <template v-else>Buka bagian yang belum lengkap untuk menjawab pertanyaan yang tersisa.</template>
       </p>
     </div>
 
@@ -126,12 +141,10 @@ async function goToSection(sectionIndex: number) {
             <li v-for="({ question, selected, index }, order) in section.items" :key="question.id" class="review-item">
               <span class="review-number" aria-hidden="true">{{ order + 1 }}</span>
               <div>
-                <p class="mb-1 text-sm font-medium">{{ question.questionText }}</p>
-                <p class="m-0 text-sm text-muted-foreground" :class="{ 'review-missing': !selected }">
-                  <template v-if="selected">
-                    <strong>{{ selected.value }}</strong>
-                    {{ selected.description }}
-                  </template>
+                <p class="review-question">{{ question.questionText }}</p>
+                <p class="review-answer" :class="{ 'review-missing': !selected }">
+                  <!-- The score behind the answer stays hidden; a template without descriptions has only its number. -->
+                  <template v-if="selected">{{ selected.description || selected.value }}</template>
                   <template v-else>
                     {{ question.optionsSource === 'invalid' ? 'Pilihan jawaban tidak dapat ditampilkan' : 'Belum dijawab' }}
                   </template>
@@ -168,16 +181,32 @@ async function goToSection(sectionIndex: number) {
       </section>
     </div>
 
-    <BaseButton
-      variant="primary"
-      size="lg"
-      class="justify-self-end"
-      :loading="props.isSubmitting"
-      :disabled="unansweredCount > 0"
-      @click="emit('submit')"
-    >
-      Kirim asesmen
-    </BaseButton>
+    <div class="review-send">
+      <div>
+        <h3>Periksa kembali sebelum mengirim</h3>
+        <p>
+          Setelah dikirim, jawaban tidak dapat diubah.
+          <template v-if="props.retakeWait">Asesmen untuk anak yang sama baru bisa diisi lagi setelah {{ props.retakeWait }}.</template>
+        </p>
+      </div>
+      <BaseButton
+        variant="primary"
+        size="lg"
+        :loading="props.isSubmitting"
+        :disabled="unansweredCount > 0"
+        @click="confirming = true"
+      >
+        Kirim dan lihat hasil
+      </BaseButton>
+    </div>
+
+    <BaseModal v-if="confirming" title="Kirim jawaban sekarang?" size="sm" @close="confirming = false">
+      <p class="m-0 text-muted-foreground">Jawaban tidak dapat diubah setelah dikirim.</p>
+      <template #footer>
+        <BaseButton variant="ghost" @click="confirming = false">Periksa lagi</BaseButton>
+        <BaseButton variant="primary" @click="send">Ya, kirim</BaseButton>
+      </template>
+    </BaseModal>
   </div>
 </template>
 
@@ -233,7 +262,15 @@ async function goToSection(sectionIndex: number) {
 
 .review-item + .review-item { border-top: 1px solid var(--color-border); }
 .review-number { font-size: 0.875rem; font-weight: 700; color: var(--color-muted); font-variant-numeric: tabular-nums; }
-.review-missing { color: var(--color-warning); font-weight: 600; }
+/* The answer is what gets checked, so it carries the weight; the question above it is the quieter label. */
+.review-question { margin: 0 0 0.25rem; font-size: 0.875rem; line-height: 1.5; color: var(--color-muted); }
+.review-answer { margin: 0; font-size: 1rem; line-height: 1.55; font-weight: 500; color: var(--color-text); }
+.review-answer.review-missing { color: var(--color-warning); font-weight: 600; }
+
+.review-send { display: grid; gap: 1rem; padding-top: 1.25rem; border-top: 1px solid var(--color-border); }
+.review-send h3 { margin: 0 0 0.25rem; font-size: 1rem; }
+.review-send p { margin: 0; color: var(--color-text-2); line-height: 1.6; }
+.review-send :deep(.base-btn) { justify-self: end; }
 
 .review-edit {
   min-height: 44px;

@@ -1,5 +1,5 @@
 // Facts of the respondent instrument that public pages quote: the sections and their item counts,
-// the meaning of the four scores, the level table, and the worked example of "Anak A".
+// the meaning of the four scores, and the three levels.
 // Source: references/Instrumen Rekomendasi Penentuan Keputusan Versi Responden (WEB DEVELOPER).docx.
 // The assessment itself takes its questions and options from the API, not from this file.
 
@@ -29,19 +29,52 @@ export const scores = [
   { value: 4, name: 'Mandiri', meaning: 'Perilaku konsisten muncul tanpa bantuan.' },
 ]
 
-/** Lowest score first, the order of the scale from left to right. */
+/**
+ * The three levels of support need, lightest first, in the words shown to parents.
+ * The API names the level ("Level 2") in a result's classification; the need, the picture of the child,
+ * and the placement shown on screen come from here. The score behind a level is not shown anywhere.
+ */
 export const levels = [
-  { name: 'Level 3', range: '1,00 – 2,00', need: 'Perlu dukungan sangat substansial', placement: 'Sekolah Khusus (SLB)' },
-  { name: 'Level 2', range: '2,01 – 3,00', need: 'Perlu dukungan substansial', placement: 'Sekolah Inklusi dengan bantuan tertentu' },
-  { name: 'Level 1', range: '3,01 – 4,00', need: 'Perlu dukungan', placement: 'Sekolah Inklusi' },
+  {
+    name: 'Level 1',
+    need: 'Kebutuhan dukungan ringan',
+    description: 'Anak dapat melakukan banyak kegiatan sendiri, dengan sedikit bantuan atau pengingat.',
+    placement: 'Sekolah inklusi dengan dukungan ringan',
+  },
+  {
+    name: 'Level 2',
+    need: 'Kebutuhan dukungan sedang',
+    description: 'Anak memerlukan bantuan rutin dalam beberapa kegiatan sehari-hari.',
+    placement: 'Sekolah inklusi dengan pendampingan rutin',
+  },
+  {
+    name: 'Level 3',
+    need: 'Kebutuhan dukungan tinggi',
+    description: 'Anak memerlukan bantuan hampir sepanjang waktu dalam banyak kegiatan.',
+    placement: 'Sekolah khusus (SLB)',
+  },
 ]
 
-export const workedExample = {
-  averages: [
-    { aspect: 'Komunikasi dan Interaksi Sosial', average: '2,73' }, { aspect: 'Regulasi Emosi', average: '2,14' },
-    { aspect: 'Kemandirian', average: '3,25' }, { aspect: 'Kesiapan Akademik', average: '2,22' },
-    { aspect: 'Sensorik dan Motorik', average: '2,92' },
-  ],
-  score: '2,65',
-  conclusion: '2,65 berada di antara 2,01 dan 3,00: Level 2, sekolah inklusi dengan bantuan tertentu.',
+/** The level a result's classification names, or undefined for a result that names none of the three. */
+export function levelOf(classification?: string | null) {
+  return levels.find((level) => classification?.toLowerCase().includes(level.name.toLowerCase()))
 }
+
+/** The respondent instrument as parents see it. The API's own name and description are written for researchers. */
+export const instrumentTitle = 'Pendukung Keputusan Penempatan Pendidikan Anak dengan Autisme'
+export const questionCount = aspects.reduce((sum, aspect) => sum + aspect.items, 0)
+export const instrumentSummary = `${questionCount} pertanyaan tentang keseharian anak`
+/** The same on the card that starts the assessment, in the wording the researcher gave for it. */
+export const instrumentCardSummary = `${questionCount} pernyataan tentang keseharian anak`
+
+/** The wait before the same child can be assessed again. The API enforces it (ASSESSMENT_COOLDOWN_DAYS=90). */
+export const retakeWait = '3 bulan'
+
+/** The ways a child may communicate, asked on the child's profile. The keys are the ones the API stores. */
+export const communicationModes = [
+  { value: 'lisan', label: 'Berbicara (lisan)' },
+  { value: 'gestur', label: 'Gerakan tubuh atau menunjuk (gestur)' },
+  { value: 'isyarat', label: 'Bahasa isyarat' },
+  { value: 'gambar', label: 'Gambar atau kartu bergambar' },
+  { value: 'alat_bantu', label: 'Aplikasi atau alat bantu komunikasi' },
+]

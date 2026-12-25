@@ -11,6 +11,7 @@ import LoadingState from '@/components/ui/LoadingState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import * as resultsService from '@/services/result/results'
+import { useResultPdf } from '@/composables/result/useResultPdf'
 import * as schoolsService from '@/services/schools/schools'
 import type { AssessmentResultDetail } from '@/types/result/result'
 import type { SchoolRecommendationDetail } from '@/types/schools/school'
@@ -25,8 +26,7 @@ const resultId = computed(() => route.params.id as string)
 const result = ref<AssessmentResultDetail | null>(null)
 const isLoading = ref(false)
 const error = ref<string | null>(null)
-const isPdfDownloading = ref(false)
-const pdfError = ref<string | null>(null)
+const { downloadingId, pdfError, downloadPdf } = useResultPdf()
 const recommendations = ref<SchoolRecommendationDetail[]>([])
 const recommendationError = ref<string | null>(null)
 const recommendationsLoading = ref(false)
@@ -57,24 +57,6 @@ async function fetchResult() {
     error.value = (e as ApiError).message
   } finally {
     isLoading.value = false
-  }
-}
-
-async function downloadPdf() {
-  isPdfDownloading.value = true
-  pdfError.value = null
-  try {
-    const blob = await resultsService.downloadResultPdf(resultId.value)
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `hasil-asesmen-${resultId.value}.pdf`
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
-  } catch {
-    pdfError.value = 'Laporan PDF gagal diunduh. Silakan coba lagi.'
-  } finally {
-    isPdfDownloading.value = false
   }
 }
 
@@ -116,7 +98,7 @@ onMounted(fetchResult)
         <header class="section-head">
           <p class="eyebrow">Sekolah di sekitar tempat tinggal</p>
           <h2>Rekomendasi sekolah</h2>
-          <p>Sepuluh sekolah terdekat yang jenisnya sesuai dengan hasil, beserta jaraknya dari tempat tinggal. Jarak tersedia apabila lokasi tempat tinggal telah diisi di profil.</p>
+          <p>Hingga 10 sekolah terdekat yang jenisnya sesuai dengan hasil, beserta perkiraan jaraknya dari tempat tinggal. Jarak tersedia apabila lokasi tempat tinggal telah diisi di profil.</p>
         </header>
         <LoadingState v-if="recommendationsLoading" message="Memuat rekomendasi sekolah…" />
         <ErrorState v-else-if="recommendationError" :message="recommendationError" @retry="fetchRecommendations" />
@@ -142,7 +124,7 @@ onMounted(fetchResult)
           {{ pdfError }}
         </BaseAlert>
         <div class="actions">
-          <BaseButton variant="primary" :loading="isPdfDownloading" @click="downloadPdf">
+          <BaseButton variant="primary" :loading="downloadingId !== null" @click="downloadPdf(result)">
             Unduh laporan PDF
           </BaseButton>
           <BaseButton variant="secondary" @click="router.push(`/schools/${result.id}`)">

@@ -9,6 +9,7 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import { useChildrenStore } from '@/stores/profile/children'
 import { useAssessmentStore } from '@/stores/assessment/assessment'
 import * as assessmentService from '@/services/assessment/assessments'
+import { instrumentCardSummary, instrumentTitle } from '@/content/instrument'
 import type { AssessmentTemplate } from '@/types/assessment/assessment'
 import type { Child } from '@/types/profile/child'
 import type { ApiError } from '@/types/api'
@@ -57,7 +58,7 @@ function startAssessment(templateId: string | number) {
     <header class="page-head rise">
       <p class="eyebrow">Asesmen</p>
       <h1>Mulai asesmen</h1>
-      <p class="lede">Pilih anak yang akan dinilai, kemudian pilih asesmennya. Jawaban baru tersimpan setelah asesmen dikirim.</p>
+      <p class="lede">Pilih anak yang akan dinilai, kemudian mulai mengisi. Jawaban tersimpan otomatis selama pengisian.</p>
     </header>
 
     <!-- Step 1: Select child -->
@@ -110,13 +111,19 @@ function startAssessment(templateId: string | number) {
       </div>
       <ul v-else class="rows templates-list">
         <li v-for="t in templates" :key="t.id" class="row template-card">
-          <div>
+          <!-- The respondent instrument is introduced in plain words; any other template in its own. -->
+          <div v-if="t.version === assessmentService.RESPONDENT_VERSION">
+            <h3 class="template-name">{{ instrumentTitle }}</h3>
+            <p class="template-desc">
+              {{ instrumentCardSummary }}. Tidak ada jawaban benar atau salah, pilih yang paling sesuai dengan kondisi anak.
+            </p>
+          </div>
+          <div v-else>
             <h3 class="template-name">{{ t.name ?? 'Asesmen' }}</h3>
             <p v-if="t.description" class="template-desc">{{ t.description }}</p>
-            <p v-if="t.version" class="fine">Versi {{ t.version }}</p>
           </div>
           <BaseButton variant="primary" @click="startAssessment(t.id)">
-            Pilih asesmen
+            Mulai mengisi
           </BaseButton>
         </li>
       </ul>
@@ -127,7 +134,7 @@ function startAssessment(templateId: string | number) {
 <style scoped>
 .children-list { display: flex; flex-direction: column; gap: 0.75rem; }
 .template-name { margin: 0 0 0.25rem; }
-.template-desc { color: var(--color-text-2); line-height: 1.6; margin: 0 0 0.25rem; }
+.template-desc { color: var(--color-text-2); line-height: 1.6; margin: 0; }
 @media (max-width: 479px) {
   .template-card { grid-template-columns: minmax(0, 1fr); }
   .template-card :deep(.base-btn) { justify-self: start; }

@@ -46,7 +46,7 @@ const emit = defineEmits<{
       @update:model-value="emit('update:modelValue', $event)"
     />
     <p v-if="props.question.optionsSource === 'legacy'" class="text-muted-foreground m-0 text-sm">
-      Asesmen ini tidak menyertakan deskripsi pilihan. Ikuti petunjuk skor dari penyelenggara asesmen.
+      Asesmen ini tidak menyertakan deskripsi pilihan. Ikuti petunjuk dari penyelenggara asesmen.
     </p>
   </div>
 </template>

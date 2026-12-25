@@ -8,6 +8,7 @@ import BaseAlert from '@/components/ui/BaseAlert.vue'
 import type { Child, CreateChildRequest } from '@/types/profile/child'
 import type { Gender } from '@/types/common'
 import { todayInputDate } from '@/utils/date'
+import { communicationModes } from '@/content/instrument'
 
 interface Props {
   child?: Child | null
@@ -35,7 +36,11 @@ const form = ref({
   name: '',
   birthDate: '',
   gender: '' as Gender | '',
+  communicationModes: [] as string[],
+  communicationOther: '',
 })
+// "Lainnya" is ticked for a child who already has a description of their own.
+const hasOther = ref(false)
 
 const errors = ref({
   name: '',
@@ -51,9 +56,12 @@ watch(
       form.value.name = child.name ?? ''
       form.value.birthDate = child.birthDate?.slice(0, 10) ?? ''
       form.value.gender = (child.gender ?? '') as Gender | ''
+      form.value.communicationModes = [...(child.communicationModes ?? [])]
+      form.value.communicationOther = child.communicationOther ?? ''
     } else {
-      form.value = { name: '', birthDate: '', gender: '' }
+      form.value = { name: '', birthDate: '', gender: '', communicationModes: [], communicationOther: '' }
     }
+    hasOther.value = !!form.value.communicationOther
   },
   { immediate: true },
 )
@@ -93,6 +101,8 @@ function handleSubmit() {
     name: form.value.name.trim(),
     birthDate: form.value.birthDate,
     gender: form.value.gender as Gender,
+    communicationModes: form.value.communicationModes,
+    communicationOther: hasOther.value ? form.value.communicationOther.trim() : '',
   })
 }
 </script>
@@ -128,6 +138,29 @@ function handleSubmit() {
         required
       />
 
+      <fieldset class="communication">
+        <legend>Bagaimana anak biasanya berkomunikasi? <span>(opsional)</span></legend>
+        <p class="fine">
+          Boleh pilih lebih dari satu. Isian ini tidak memengaruhi rekomendasi, tetapi akan ditampilkan di laporan
+          sebagai informasi untuk membantu sekolah menyiapkan dukungan.
+        </p>
+        <label v-for="mode in communicationModes" :key="mode.value" class="communication-option">
+          <input v-model="form.communicationModes" type="checkbox" :value="mode.value" />
+          {{ mode.label }}
+        </label>
+        <label class="communication-option">
+          <input v-model="hasOther" type="checkbox" />
+          Lainnya
+        </label>
+        <BaseInput
+          v-if="hasOther"
+          v-model="form.communicationOther"
+          label="Cara komunikasi lainnya"
+          maxlength="100"
+          autocomplete="off"
+        />
+      </fieldset>
+
       <div class="child-form-actions">
         <BaseButton type="button" variant="ghost" @click="emit('cancel')">
           Batal
@@ -146,6 +179,13 @@ function handleSubmit() {
   flex-direction: column;
   gap: 1.25rem;
 }
+
+.communication { display: grid; gap: 0.25rem; margin: 0; padding: 1rem 0 0; border: 0; border-top: 1px solid var(--color-border); min-width: 0; }
+.communication legend { float: left; width: 100%; padding: 0; font-weight: 600; color: var(--color-text); }
+.communication legend span { font-weight: 400; color: var(--color-muted); }
+.communication .fine { clear: both; margin-bottom: 0.5rem; }
+.communication-option { display: flex; align-items: center; gap: 0.625rem; min-height: 44px; color: var(--color-text-2); cursor: pointer; }
+.communication-option input { width: 1.125rem; height: 1.125rem; flex-shrink: 0; accent-color: var(--color-primary); }
 
 .child-form-actions {
   display: flex;

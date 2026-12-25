@@ -1,4 +1,4 @@
-// The people behind LENTERA, shown at the end of the home page: the author, the supervisors, then the examiners.
+// The people behind LENTERA, shown at the end of the home page: the researcher, the supervisors, then the examiners.
 // Only people whose name is known are listed. Do not put a made-up name here.
 //
 // To add a person: write the name and the role, put the photo in public/tim/, and write its path as `photo: '/tim/<file>'`.
@@ -7,7 +7,7 @@
 export interface Person {
   /** Full name with academic titles, as it should be printed. Empty while the name is not known. */
   name: string
-  /** For example 'Penulis', 'Pembimbing 1', or 'Penguji 1'. Shown above the name and unique per person. */
+  /** For example 'Peneliti dan Pengembang', 'Pembimbing 1', or 'Penguji 1'. Shown above the name and unique per person. */
   role: string
   /** Study programme or institution; optional. */
   affiliation?: string
@@ -16,7 +16,7 @@ export interface Person {
 
 export const author: Person | null = {
   name: 'Ni Nyoman Trianaswari Predani, S.Pd.',
-  role: 'Penulis',
+  role: 'Peneliti dan Pengembang',
   photo: '/tim/ni-nyoman-trianaswari-predani.jpg',
 }
 

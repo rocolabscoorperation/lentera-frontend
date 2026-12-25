@@ -57,9 +57,10 @@ export function setupMocks() {
     return {
       id,
       attemptId,
-      totalScore: 72,
+      totalScore: 3.4,
+      classification: 'Level 1',
       placement: 'Sekolah Inklusi',
-      interpretation: 'Ini simulasi respons hasil dari backend mock. Skor dan jalur yang ditampilkan bukan hasil perhitungan atas jawaban Anda dan bukan kesimpulan penelitian.',
+      interpretation: 'Ini simulasi respons hasil dari backend mock. Level dan jalur yang ditampilkan bukan hasil perhitungan atas jawaban Anda dan bukan kesimpulan penelitian.',
       recommendationExplanation: 'Penjelasan contoh untuk menguji tampilan hasil. Penjelasan nyata harus disediakan oleh backend setelah metode penelitian ditetapkan.',
       createdAt,
       recommendedSchools: [

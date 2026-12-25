@@ -56,10 +56,10 @@ const routes: RouteRecordRaw[] = [
     meta: { layout: 'main', requiresAuth: true },
   },
   {
+    // The old address of the history; it is the same list as /results.
     path: '/assessment/history',
     name: 'assessment-history',
-    component: () => import('@/views/assessment/AssessmentHistoryView.vue'),
-    meta: { layout: 'main', requiresAuth: true },
+    redirect: { name: 'results' },
   },
   {
     path: '/assessment/:id',
