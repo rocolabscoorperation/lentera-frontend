@@ -5,6 +5,7 @@ import BaseSelect from '@/components/ui/BaseSelect.vue'
 import BaseDatePicker from '@/components/ui/BaseDatePicker.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseAlert from '@/components/ui/BaseAlert.vue'
+import DataConsent from '@/components/ui/DataConsent.vue'
 import type { Child, CreateChildRequest } from '@/types/profile/child'
 import type { Gender } from '@/types/common'
 import { todayInputDate } from '@/utils/date'
@@ -41,11 +42,14 @@ const form = ref({
 })
 // "Lainnya" is ticked for a child who already has a description of their own.
 const hasOther = ref(false)
+// Asked when a child is added; a child being edited was saved with this consent already.
+const consent = ref(false)
 
 const errors = ref({
   name: '',
   birthDate: '',
   gender: '',
+  consent: '',
 })
 
 // Populate form if editing
@@ -62,6 +66,7 @@ watch(
       form.value = { name: '', birthDate: '', gender: '', communicationModes: [], communicationOther: '' }
     }
     hasOther.value = !!form.value.communicationOther
+    consent.value = false
   },
   { immediate: true },
 )
@@ -70,9 +75,10 @@ watch(
 watch(() => form.value.name, () => { errors.value.name = '' })
 watch(() => form.value.birthDate, () => { errors.value.birthDate = '' })
 watch(() => form.value.gender, () => { errors.value.gender = '' })
+watch(consent, () => { errors.value.consent = '' })
 
 function validate(): boolean {
-  errors.value = { name: '', birthDate: '', gender: '' }
+  errors.value = { name: '', birthDate: '', gender: '', consent: '' }
   let valid = true
 
   if (!form.value.name.trim()) {
@@ -89,6 +95,10 @@ function validate(): boolean {
   }
   if (!form.value.gender) {
     errors.value.gender = 'Jenis kelamin wajib dipilih'
+    valid = false
+  }
+  if (!props.child && !consent.value) {
+    errors.value.consent = 'Centang persetujuan ini untuk menyimpan data anak'
     valid = false
   }
 
@@ -160,6 +170,17 @@ function handleSubmit() {
           autocomplete="off"
         />
       </fieldset>
+
+      <DataConsent
+        v-if="!props.child"
+        id="child-consent"
+        v-model="consent"
+        label="Saya setuju data anak ini disimpan dan digunakan untuk keperluan tersebut."
+        :error="errors.consent"
+      >
+        LENTERA menyimpan nama, tanggal lahir, jenis kelamin, dan cara komunikasi anak. Data ini digunakan untuk
+        menyusun hasil asesmen dan rekomendasi sekolah, dan hanya dapat dibuka melalui akun Anda.
+      </DataConsent>
 
       <div class="child-form-actions">
         <BaseButton type="button" variant="ghost" @click="emit('cancel')">

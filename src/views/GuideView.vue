@@ -44,7 +44,7 @@ onBeforeUnmount(() => observer?.disconnect())
     <header class="guide-head rise">
       <p class="eyebrow">Panduan</p>
       <h1>Cara memakai LENTERA dan membaca hasilnya</h1>
-      <p>Dari menyiapkan akun sampai memahami halaman hasil. Semua aturan di sini mengikuti instrumen yang dipakai asesmen.</p>
+      <p>Panduan langkah demi langkah, mulai dari membuat akun, mengisi asesmen, hingga memahami hasil dan rekomendasi sekolah.</p>
     </header>
 
     <div class="guide-body">
