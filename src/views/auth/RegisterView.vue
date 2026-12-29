@@ -6,6 +6,7 @@ import circleAlert from '@iconify-icons/lucide/circle-alert'
 import loaderCircle from '@iconify-icons/lucide/loader-circle'
 import { toast } from 'vue-sonner'
 import PasswordInput from '@/components/auth/PasswordInput.vue'
+import DataConsent from '@/components/ui/DataConsent.vue'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Field, FieldError, FieldLabel } from '@/components/ui/field'
@@ -17,12 +18,12 @@ import { PHONE_PATTERN, normalizePhone } from '@/utils/phone'
 const router = useRouter()
 const auth = useAuthStore()
 
-const form = ref({ phoneNumber: '', password: '', confirmPassword: '' })
-const errors = ref({ phoneNumber: '', password: '', confirmPassword: '' })
+const form = ref({ phoneNumber: '', password: '', confirmPassword: '', consent: false })
+const errors = ref({ phoneNumber: '', password: '', confirmPassword: '', consent: '' })
 const submitError = ref<string | null>(null)
 
 function validate(): boolean {
-  errors.value = { phoneNumber: '', password: '', confirmPassword: '' }
+  errors.value = { phoneNumber: '', password: '', confirmPassword: '', consent: '' }
   let valid = true
 
   if (!form.value.phoneNumber.trim()) {
@@ -45,6 +46,11 @@ function validate(): boolean {
   }
   if (form.value.password !== form.value.confirmPassword) {
     errors.value.confirmPassword = 'Konfirmasi kata sandi tidak sesuai'
+    valid = false
+  }
+  // Nothing is sent to the API until the user has agreed to the data-use notice.
+  if (!form.value.consent) {
+    errors.value.consent = 'Centang persetujuan ini untuk membuat akun'
     valid = false
   }
 
@@ -122,6 +128,16 @@ async function handleSubmit() {
         />
         <FieldError v-if="errors.confirmPassword" id="register-confirm-error">{{ errors.confirmPassword }}</FieldError>
       </Field>
+
+      <DataConsent
+        id="register-consent"
+        v-model="form.consent"
+        label="Saya sudah membaca pemberitahuan ini dan setuju data saya disimpan dan digunakan untuk keperluan tersebut."
+        :error="errors.consent"
+      >
+        LENTERA menyimpan nomor telepon, profil Anda, data anak, dan jawaban asesmen yang Anda isi. Data ini digunakan
+        untuk menyusun hasil asesmen dan rekomendasi sekolah, dan hanya dapat dibuka melalui akun Anda.
+      </DataConsent>
 
       <Button type="submit" class="h-12 w-full text-base" :disabled="auth.isLoading" :aria-busy="auth.isLoading">
         <Icon v-if="auth.isLoading" :icon="loaderCircle" class="animate-spin" aria-hidden="true" />
